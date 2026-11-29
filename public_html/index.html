@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="./css/style.css?v=native-cursor-1">
     <link rel="stylesheet" href="./css/typography.css?v=3-shatter-identity">
     <link rel="stylesheet" href="./css/music-player.css?v=10-borderless-lyrics">
+    <link rel="stylesheet" href="./css/music-visualizer.css?v=1-real-spectrum">
     <link rel="stylesheet" href="./css/dock.css?v=2-responsive-hover">
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
@@ -856,6 +857,8 @@
             </div>
         </div>
 
+        <canvas id="music-visualizer" class="music-visualizer" width="600" height="52" aria-hidden="true"></canvas>
+
         <div class="music-lyrics" id="music-lyrics" role="region" aria-label="Lời bài hát" data-state="idle">
             <div class="music-lyrics-head">
                 <span><i class="fas fa-align-left" aria-hidden="true"></i> <span data-vi="Lời bài hát" data-en="Lyrics">Lời bài hát</span></span>
@@ -934,7 +937,8 @@
     <script src="./js/music-covers.js?v=3-playlists"></script>
     <script src="./js/music-lyrics.js?v=6-line-transitions"></script>
     <script src="./js/music-library.js?v=2-vietnamese-titles"></script>
-    <script src="./js/script.js?v=remove-security-lab-1"></script>
+    <script src="./js/music-visualizer.js?v=1-real-spectrum"></script>
+    <script src="./js/script.js?v=music-visualizer-1"></script>
     <script src="./js/dock.js?v=4-quick-home"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>
     <script src="./js/music-select.js?v=1-themed-playlists"></script>

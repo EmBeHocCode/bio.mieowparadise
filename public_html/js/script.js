@@ -877,6 +877,7 @@ function initMusicPlayer() {
             audioContext = new AudioCtx();
             sourceNode = audioContext.createMediaElementSource(audio);
             gainNode = audioContext.createGain();
+            gainNode.gain.value = gainValue;
             sourceNode.connect(gainNode);
             gainNode.connect(audioContext.destination);
         }
@@ -886,11 +887,20 @@ function initMusicPlayer() {
         }
 
         if (gainNode) {
+            audio.volume = 1;
             gainNode.gain.value = gainValue;
         } else {
             audio.volume = Math.min(gainValue, 1);
         }
     };
+
+    const visualizerController = window.createMusicVisualizer?.({
+        audio, panel, canvas: document.getElementById('music-visualizer'),
+        getAudioGraph: async() => {
+            await ensureAudioGraph();
+            return { context: audioContext, source: sourceNode, gain: gainNode };
+        }
+    });
 
     const showAutoplayPrompt = (textKey = 'start') => {
         if (!subtitleEl) return;
@@ -1346,6 +1356,7 @@ function initMusicPlayer() {
         panel.classList.toggle('active', open);
         panel.inert = !open;
         lyricsController?.setOpen(open);
+        visualizerController?.setOpen(open);
         backdrop?.classList.toggle('active', open);
         document.body.classList.toggle('music-is-open', open);
         if (wasOpen !== open) {

@@ -47,7 +47,7 @@
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
     <link rel="stylesheet" href="./css/page-arrival.css?v=3-profile-identity">
     <link rel="stylesheet" href="./css/profile-layout.css?v=3-artwork-toggle">
-    <link rel="stylesheet" href="./css/music-artwork.css?v=1-split-spectrum">
+    <link rel="stylesheet" href="./css/music-artwork.css?v=2-compact-controls">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
 </head>
 
@@ -845,7 +845,8 @@
             <button id="music-next" class="ctrl-btn ctrl-btn-wide" type="button" title="Bài tiếp theo"
                 aria-label="Bài tiếp theo"><i class="fas fa-forward-step"></i></button>
           </div>
-            <label class="music-setting music-volume-inline" for="music-volume">
+            <button id="music-volume-toggle" class="music-volume-toggle" type="button" aria-controls="music-volume-controls" aria-expanded="false" aria-label="Âm lượng"><i class="fas fa-volume-high" aria-hidden="true"></i><span>100%</span></button>
+            <label id="music-volume-controls" class="music-setting music-volume-inline" for="music-volume">
                 <div class="music-setting-head">
                     <span>Volume Boost</span>
                     <strong id="music-volume-value">100%</strong>
@@ -942,7 +943,7 @@
     <script src="./js/music-analysis.js?v=2-panel-independent"></script>
     <script src="./js/music-visualizer.js?v=5-split-spectrum"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
-    <script src="./js/profile-music-stage.js?v=3-shared-artwork"></script>
+    <script src="./js/profile-music-stage.js?v=4-volume-disclosure"></script>
     <script src="./js/script.js?v=centered-profile-player-4"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>

@@ -6,7 +6,30 @@
         const nodes = [panel.querySelector('.music-player-top'), panel.querySelector('#music-visualizer'), panel.querySelector('#music-lyrics')].filter(Boolean);
         const marker = document.createComment('shared music presentation'); panel.insertBefore(marker, panel.querySelector('.music-extras'));
         const events = new AbortController();
+        const volumeButton = document.getElementById('music-volume-toggle');
+        const volumePanel = document.getElementById('music-volume-controls');
+        const volumeInput = document.getElementById('music-volume');
+        const transport = volumeButton?.parentElement;
+        let volumeCompact = false, volumeOpen = false;
         let consoleOpen = false, visible = null, inlineWidth = 0;
+        function volumeLabel() {
+            if (!volumeButton || !volumeInput) return;
+            const percent = `${Math.round(Number(volumeInput.value) * 100)}%`;
+            volumeButton.querySelector('span').textContent = percent;
+            const label = `${document.documentElement.lang.startsWith('en') ? 'Volume' : 'Âm lượng'}: ${percent}`;
+            volumeButton.setAttribute('aria-label', label); volumeButton.title = label;
+        }
+        function setVolumeOpen(value, focus = false) {
+            if (!volumePanel || !volumeButton) return;
+            volumeOpen = volumeCompact && value;
+            const below = volumeOpen && transport.getBoundingClientRect().top < volumePanel.offsetHeight + 16;
+            transport.classList.toggle('volume-opens-below', below);
+            transport.classList.toggle('volume-is-open', volumeOpen);
+            volumeButton.setAttribute('aria-expanded', String(volumeOpen));
+            volumePanel.inert = volumeCompact && !volumeOpen;
+            volumePanel.setAttribute('aria-hidden', String(volumePanel.inert));
+            if (focus && volumeCompact) (volumeOpen ? volumeInput : volumeButton)?.focus({ preventScroll: true });
+        }
         function sync() {
             const inline = document.documentElement.dataset.profileView === 'overview' &&
                 document.documentElement.dataset.overviewMusic !== 'hidden' && !consoleOpen;
@@ -17,6 +40,8 @@
             }
             const spectrum = nodes.find(node => node.id === 'music-visualizer');
             const layout = inline && document.documentElement.dataset.musicLayout === 'album' ? 'split' : 'bars';
+            volumeCompact = layout === 'split';
+            setVolumeOpen(false); volumeLabel();
             if (spectrum && spectrum.dataset.layout !== layout) {
                 spectrum.dataset.layout = layout;
                 spectrum.dispatchEvent(new Event('bio:musiclayoutchange'));
@@ -32,11 +57,25 @@
         });
         size.observe(host);
         document.addEventListener('bio:profileviewchange', sync, { signal: events.signal });
+        volumeButton?.addEventListener('click', () => setVolumeOpen(!volumeOpen, true), { signal: events.signal });
+        volumeInput?.addEventListener('input', volumeLabel, { signal: events.signal });
+        document.addEventListener('bio:languagechange', volumeLabel, { signal: events.signal });
+        document.addEventListener('pointerdown', event => {
+            if (volumeOpen && !volumePanel.contains(event.target) && !volumeButton.contains(event.target)) setVolumeOpen(false);
+        }, { capture: true, signal: events.signal });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && volumeOpen) {
+                event.preventDefault(); event.stopPropagation(); setVolumeOpen(false, true);
+            }
+        }, { capture: true, signal: events.signal });
+        transport?.addEventListener('focusout', () => queueMicrotask(() => {
+            if (!events.signal.aborted && volumeOpen && !transport.contains(document.activeElement)) setVolumeOpen(false);
+        }), { signal: events.signal });
         window.addEventListener('pageshow', sync, { signal: events.signal });
         sync();
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { events.abort(); size.disconnect(); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { events.abort(); size.disconnect(); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

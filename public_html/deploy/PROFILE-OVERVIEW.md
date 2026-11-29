@@ -20,6 +20,8 @@ Lyrics và spectrum dùng controller gốc; IntersectionObserver của spectrum 
 
 Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Renderer `split` vẽ hai dải tần bên trái/phải ảnh: bass ở góc trái dưới và góc phải trên, tạo nhịp chéo ngược chiều. Giá trị vẫn lấy từ cùng FFT, không nhân đôi AudioContext/analyser/RAF. Đổi sang console tự trả về renderer thanh ngang và đổi lại khi đóng. Bật reduced motion cho sóng đứng yên.
 
+Ở dạng Bìa lớn, back/play-pause/next và nút âm lượng nằm trên một hàng. Nút âm lượng hiển thị phần trăm hiện tại và mở slider gốc trong popup, không đẩy lyrics xuống. Escape hoặc bấm ra ngoài đóng popup; focus bàn phím được trả về nút âm lượng khi dùng Escape. Đổi dạng, ẩn nhạc hoặc mở console tự đóng popup. Console và dạng gọn vẫn giữ thanh volume trực tiếp. Khu vực lyrics được dành ít nhất 168px và dòng hiện tại có thể xuống ba dòng.
+
 `css/focus-stability.css` giữ avatar Current focus ở mọi dạng hồ sơ. Bubble ngày/giờ/vị trí có hàng cao 30px riêng phía trên; nội dung Current focus ở hàng cố định bên dưới, không trôi ngang khi bubble đổi độ dài.
 
 Canvas Shatter của tên đo kích thước CSS cục bộ và baseline theo offsetTop, tránh lấy kích thước viewport đã bị FLIP scale. Khi đổi dạng ngang/vuông/sidebar, hiệu ứng giữ đúng dòng tên. Hover từ trạng thái nghỉ khởi động bằng timestep khác 0.

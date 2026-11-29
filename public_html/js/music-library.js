@@ -6,9 +6,12 @@
  * Không cần sửa bộ điều khiển phát nhạc trong script.js.
  */
 window.MEOW_MUSIC_LIBRARY = {
-    // 'random': chọn một playlist CÓ BÀI mỗi lần mở web.
+    // 'random': chọn đều giữa các playlist CÓ BÀI trong startupRandomPlaylists.
     // Hoặc dùng id như 'chill'. Lựa chọn lưu trên trình duyệt được ưu tiên.
     startupPlaylist: 'random',
+    startupRandomPlaylists: ['chill', 'remix'],
+    // Đổi phiên bản khi muốn chuyển lựa chọn tự phát cũ về mặc định mới một lần.
+    startupPreferenceVersion: 'chill-remix-v1',
     playlists: [
         {
             id: 'drill',

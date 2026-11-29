@@ -18,3 +18,9 @@ Website https://bio.mieowparadise.io.vn/ được GitHub Pages tự build và de
 5. Muốn có lyrics: thêm file `.lrc` cùng thư mục và cùng tên gốc, ví dụ `ten-bai-moi.lrc`. Không có LRC vẫn nghe nhạc bình thường. Ảnh bìa được lấy từ `public_html/assets/cover-png/`; ảnh mới cũng được nhận sau build.
 
 Không cần sửa HTML hoặc tự tăng version JavaScript: build tự đổi URL danh sách nhạc theo nội dung. Nếu workflow báo đỏ, mở job lỗi để xem nguyên nhân; bản deploy thành công trước đó vẫn tiếp tục chạy.
+
+## Tự phát ngẫu nhiên khi reload
+
+Mặc định chọn đều giữa **Chill-music** và **Remix-music**, rồi chọn ngẫu nhiên một bài trong playlist đó. Drill vẫn chọn nghe thủ công được. Hết bài/nhấn Next tiếp tục trong playlist đang phát. Ngẫu nhiên có thể chọn lại cùng playlist ở hai lần reload liên tiếp.
+
+Trong `music-library.js`, `startupRandomPlaylists: ['chill', 'remix']` xác định nhóm tự phát. Bản cập nhật `chill-remix-v1` đưa lựa chọn lưu cũ về `random` một lần; nếu sau đó chọn playlist cố định ở **Tự phát khi mở web**, lựa chọn mới vẫn được lưu. Để trở về ngẫu nhiên, chọn **Ngẫu nhiên: Chill / Remix**.

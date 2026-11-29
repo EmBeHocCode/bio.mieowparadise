@@ -352,6 +352,7 @@ const STATIC_VIEW_STORAGE_KEY = 'bio_bei_static_views';
 const STATIC_VIEW_SESSION_KEY = 'bio_bei_static_viewed';
 const STATIC_VIEW_BASE = 0;
 const MUSIC_STARTUP_PLAYLIST_KEY = 'bio_music_startup_playlist';
+const MUSIC_STARTUP_VERSION_KEY = 'bio_music_startup_version';
 
 function updateLanguage(lang) {
     translatableElements.forEach(el => {
@@ -1261,7 +1262,11 @@ function initMusicPlayer() {
         if (startupSelect) {
             const random = document.createElement('option');
             random.value = 'random';
-            random.textContent = currentLang === 'vi' ? 'Ngẫu nhiên playlist có bài' : 'Random non-empty playlist';
+            const config = window.MEOW_MUSIC_LIBRARY || {};
+            const poolNames = library.filter(entry => entry.tracks.length &&
+                (!Array.isArray(config.startupRandomPlaylists) || config.startupRandomPlaylists.includes(entry.id)))
+                .map(entry => entry.name.replace(/-music$/i, '')).join(' / ');
+            random.textContent = currentLang === 'vi' ? `Ngẫu nhiên: ${poolNames || 'playlist có bài'}` : `Random: ${poolNames || 'non-empty playlists'}`;
             startupSelect.append(random);
         }
         library.forEach(entry => {
@@ -1324,11 +1329,19 @@ function initMusicPlayer() {
             return [{ id: entry.id, name: entry.name || entry.id, tracks }];
         });
         const available = library.filter(entry => entry.tracks.length);
+        const randomPool = Array.isArray(config.startupRandomPlaylists)
+            ? available.filter(entry => config.startupRandomPlaylists.includes(entry.id))
+            : available;
         const canAutoplay = id => id === 'random' || available.some(entry => entry.id === id);
-        const saved = localStorage.getItem(MUSIC_STARTUP_PLAYLIST_KEY);
+        let saved = localStorage.getItem(MUSIC_STARTUP_PLAYLIST_KEY);
+        if (config.startupPreferenceVersion && localStorage.getItem(MUSIC_STARTUP_VERSION_KEY) !== config.startupPreferenceVersion) {
+            saved = config.startupPlaylist || 'random';
+            localStorage.setItem(MUSIC_STARTUP_PLAYLIST_KEY, saved);
+            localStorage.setItem(MUSIC_STARTUP_VERSION_KEY, config.startupPreferenceVersion);
+        }
         startupPlaylist = canAutoplay(saved) ? saved : canAutoplay(config.startupPlaylist) ? config.startupPlaylist : 'random';
         renderPlaylistSelectors();
-        const initial = available.find(entry => entry.id === startupPlaylist) || available[Math.floor(Math.random() * available.length)];
+        const initial = available.find(entry => entry.id === startupPlaylist) || randomPool[Math.floor(Math.random() * randomPool.length)];
         if (initial) {
             selectPlaylist(initial.id, false);
             playCurrent({ allowMutedFallback: true });

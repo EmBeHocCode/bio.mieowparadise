@@ -72,12 +72,35 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         assert.equal(await page.locator('#global-letter-glitch').evaluate(el => el.hidden), true);
         assert.equal(await page.locator('#section-particles').evaluate(el => el.hidden), true);
         assert.ok(Math.abs((await page.locator('#bg-music').evaluate(a => a.currentTime)) - audioBefore.time) < .05);
+        const owner = await context.newPage();
+        await owner.goto(api, { waitUntil: 'domcontentloaded' });
+        await owner.getByLabel('Tên đăng nhập', { exact: true }).fill('integration-owner');
+        await owner.getByLabel('Mật khẩu', { exact: true }).fill(password);
+        await owner.locator('#login-submit').click(); await owner.locator('#app').waitFor({ state: 'visible' });
+        await owner.locator('[data-tab="music"]').click();
+        await owner.locator('.cover-editor input[type="range"]').first().evaluate(input => { input.value = '1.75'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+        await owner.locator('.cover-editor select').first().selectOption('contain');
+        assert.equal(await owner.locator('.cover-scale-value').first().textContent(), '175%');
+        await owner.locator('#save-button').click();
+        await page.waitForFunction(() => window.MeowLiveContent.config.covers[0].scale === 1.75);
+        await page.evaluate(() => window.MeowProfileLayout.setMusicHidden(false));
+        await page.waitForFunction(() => document.querySelector('#music-cover-image').naturalWidth > 0 && document.querySelector('.music-cover').clientWidth > 0);
+        const coverSize = await page.locator('#music-cover-image').evaluate(image => ({ image: image.getBoundingClientRect().width, frame: image.parentElement.getBoundingClientRect().width }));
+        assert.ok(coverSize.image > coverSize.frame * 1.65 && coverSize.image < coverSize.frame * 1.85);
         for (const width of [1440, 900, 780, 390, 320]) {
             await page.setViewportSize({ width, height: 1000 });
+            await owner.setViewportSize({ width, height: 1000 });
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Bio overflow at ${width}`);
+            assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Cover editor overflow at ${width}`);
         }
-        if (process.env.BIO_QA_OUTPUT) await page.screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'bio-cms-mobile.png'), fullPage: true });
+        if (process.env.BIO_QA_OUTPUT) {
+            await page.screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'bio-cms-mobile.png'), fullPage: true });
+            await owner.locator('.cover-editor').first().screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'admin-cover-scale-mobile.png') });
+        }
+        await page.evaluate(() => window.MeowProfileLayout.setDetails(true));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Expanded mobile Bio overflow');
         assert.deepEqual(errors, []);
+        await owner.close(); await page.close(); app.server.closeAllConnections();
         await app.close();
         const fallback = await context.newPage();
         await fallback.route(preview, async route => {
@@ -86,7 +109,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await fallback.goto(preview, { waitUntil: 'domcontentloaded' });
         await fallback.waitForFunction(() => document.querySelector('#bg-music').getAttribute('src'), { timeout: 12000 });
         assert.equal(await fallback.locator('.name').textContent(), 'Meow Bebyboi');
-        console.log(JSON.stringify({ passed: true, liveContent: true, noHtmlInjection: true, metadata: true, audioTimePreserved: true, lyricsLive: true, coverUpload: true, backgroundsToggle: true, mobile: [1440, 900, 780, 390, 320], offlineFallback: true, errors }));
+        console.log(JSON.stringify({ passed: true, liveContent: true, noHtmlInjection: true, metadata: true, audioTimePreserved: true, lyricsLive: true, coverUpload: true, coverScale: true, backgroundsToggle: true, mobile: [1440, 900, 780, 390, 320], offlineFallback: true, errors }));
     } finally {
         await browser.close(); app.server.closeAllConnections();
         if (app.server.listening) await app.close();

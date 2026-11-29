@@ -8,17 +8,34 @@ const base = 'https://embehoccode.github.io/bio.mieowparadise/';
 const coverFolder = base + 'assets/cover-png/';
 const response = (images, ok = true) => ({ ok, headers: { get: () => 'application/json' }, json: async () => ({ images }) });
 
-async function create(fetcher) {
+test('small and non-square managed covers fill the frame; each saved scale applies without changing assignment', async () => {
+    const values = {}, cover = { id: 'owner-cover', url: 'https://media.example/cover.png', fit: 'cover', scale: 1 };
+    const fixture = await create(() => { throw new Error('Managed covers must not fetch a static catalog'); }, {
+        window: { MeowLiveContent: { config: { covers: [cover] } } },
+        image: { parentElement: { clientWidth: 320, clientHeight: 320 }, naturalWidth: 64, naturalHeight: 32, style: { setProperty(key, value) { values[key] = value; } } }
+    });
+    fixture.controller.setTrack('track-one', 'Track');
+    assert.equal(values['--cover-image-width'], '640px'); assert.equal(values['--cover-image-height'], '320px');
+    assert.equal(fixture.image.src, cover.url);
+    cover.fit = 'contain'; cover.scale = 1.5;
+    fixture.document.dispatchEvent(new Event('bio:coverschange'));
+    assert.equal(values['--cover-image-width'], '480px'); assert.equal(values['--cover-image-height'], '240px');
+    assert.equal(fixture.image.src, cover.url); assert.equal(fixture.requests.length, 0);
+    fixture.controller.dispose();
+});
+
+async function create(fetcher, options = {}) {
     const requests = [];
-    const window = { addEventListener() {}, removeEventListener() {} };
-    const image = { src: coverFolder + 'avt1.png', alt: '', addEventListener() {}, removeEventListener() {} };
+    const window = { addEventListener() {}, removeEventListener() {}, ...options.window };
+    const image = { src: coverFolder + 'avt1.png', alt: '', addEventListener() {}, removeEventListener() {}, ...options.image };
+    const document = Object.assign(new EventTarget(), { baseURI: base });
     vm.runInNewContext(source, {
-        window, document: { baseURI: base, addEventListener() {}, removeEventListener() {} }, URL, AbortController, setTimeout, clearTimeout,
+        window, document, URL, AbortController, setTimeout, clearTimeout,
         fetch: async (url, options) => { requests.push(url); return fetcher(url, options); },
     });
     const controller = window.createMusicCoverController(image);
     await new Promise(resolve => setImmediate(resolve));
-    return { image, controller, requests };
+    return { image, controller, requests, window, document };
 }
 
 test('static cover catalog works under a GitHub project subpath without PHP', async () => {

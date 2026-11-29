@@ -116,3 +116,14 @@ test('production sessions use Secure cookies and do not expose setup to the publ
     assert.equal((await f.request('/api/admin/setup', 'POST', { username: 'owner', password: 'not-used-fixture' }, { Origin: 'https://bio-admin.example', Host: 'bio-admin.example' })).status, 403);
     const login = await f.login(); assert.match(login.headers.getSetCookie()[0], /; Secure/); assert.match(login.headers.getSetCookie()[0], /^__Host-/);
 });
+
+test('cover fit and per-image scale persist; invalid zoom or fit are refused', async t => {
+    const f = await fixture(t); await f.login(); const before = await f.snapshot();
+    before.config.covers[0].fit = 'contain'; before.config.covers[0].scale = 1.65;
+    assert.equal((await f.request('/api/admin/config', 'PUT', before.config, { 'If-Match': before.revision })).status, 200);
+    const data = await (await f.request('/api/public/site')).json();
+    assert.equal(data.config.covers[0].fit, 'contain'); assert.equal(data.config.covers[0].scale, 1.65);
+    const invalid = structuredClone(before.config); invalid.covers[0].scale = 9;
+    assert.throws(() => validateConfig(invalid)); invalid.covers[0].scale = 1; invalid.covers[0].fit = 'stretch';
+    assert.throws(() => validateConfig(invalid));
+});

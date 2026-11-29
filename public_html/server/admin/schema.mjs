@@ -67,7 +67,7 @@ export function validateConfig(input) {
     if (new Set(trackIds).size !== trackIds.length) fail('music: ID bài hát bị trùng');
     return {
         schemaVersion: 1, profile, content, appearance, music,
-        covers: array(v.covers, 'covers', (c, path) => ({ id: id(c.id, `${path}.id`), name: text(c.name, `${path}.name`, 250), url: safeUrl(c.url, `${path}.url`, { empty: false }), enabled: bool(c.enabled, `${path}.enabled`) }), 1000),
+        covers: array(v.covers, 'covers', (c, path) => ({ id: id(c.id, `${path}.id`), name: text(c.name, `${path}.name`, 250), url: safeUrl(c.url, `${path}.url`, { empty: false }), enabled: bool(c.enabled, `${path}.enabled`), fit: c.fit === undefined ? 'cover' : ['cover', 'contain'].includes(c.fit) ? c.fit : fail(`${path}.fit`), scale: number(c.scale ?? 1, `${path}.scale`, .5, 3) }), 1000),
         services: array(v.services, 'services', card), focus: array(v.focus, 'focus', card),
         tools: array(v.tools || seed.config.tools || [], 'tools', (s, path) => ({ id: id(s.id, `${path}.id`), title: text(s.title, `${path}.title`, 160, true), icon: icon(s.icon, `${path}.icon`), enabled: bool(s.enabled, `${path}.enabled`) })),
         skills: array(v.skills, 'skills', (s, path) => ({ id: id(s.id, `${path}.id`), title: locale(s.title, `${path}.title`, 250), level: locale(s.level, `${path}.level`, 150), progress: number(s.progress, `${path}.progress`, 0, 100), enabled: bool(s.enabled, `${path}.enabled`) })),

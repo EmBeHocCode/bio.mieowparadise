@@ -36,9 +36,10 @@ body:has(.music-player.active) .theme-manager-panel.active { z-index: 1008; }
     overflow: hidden; background: #111; border: 1px solid #ffffff12;
 }
 .music-cover img {
-    display: block; position: absolute; inset: 0; margin: auto;
+    display: block; position: absolute; top: 50%; left: 50%; margin: 0;
+    transform: translate(-50%, -50%);
     width: var(--cover-image-width, 100%); height: var(--cover-image-height, 100%);
-    max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto;
+    max-width: none; max-height: none; object-fit: contain; image-rendering: auto;
 }
 /* Reflective sweep stays inside the rounded artwork; no glow outside the image. */
 .music-player .music-cover::after {

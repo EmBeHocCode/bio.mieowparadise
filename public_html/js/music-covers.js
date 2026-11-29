@@ -16,12 +16,12 @@
     window.createMusicCoverController = (image) => {
         if (!image) return null;
         const frame = image.parentElement;
+        let fitMode = 'cover', zoom = 1;
         function fitCover() {
             if (!frame || !image.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
-            // Keep original detail for small raster files; contain every aspect ratio.
-            // SVG placeholders remain scalable. Frame dimensions never depend on the image.
-            const vector = /\.svg(?:[?#]|$)/i.test(image.currentSrc || image.src);
-            const scale = Math.min(vector ? Infinity : 1, frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight);
+            // Fill small images too; preserve aspect ratio and clip inside the frame.
+            const factor = fitMode === 'contain' ? Math.min : Math.max;
+            const scale = factor(frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight) * zoom;
             const dpr = window.devicePixelRatio || 1;
             image.style.setProperty('--cover-image-width', `${Math.floor(image.naturalWidth * scale * dpr) / dpr}px`);
             image.style.setProperty('--cover-image-height', `${Math.floor(image.naturalHeight * scale * dpr) / dpr}px`);
@@ -55,9 +55,12 @@
         function paint() {
             if (!current || disposed) return;
             const cover = pick(current.id);
+            fitMode = cover?.fit === 'contain' ? 'contain' : 'cover';
+            zoom = Math.max(.5, Math.min(3, Number(cover?.scale) || 1));
             const source = cover ? cover.src : placeholder;
             image.alt = `Ảnh bìa: ${current.title}`;
             if (image.src !== source) image.src = source;
+            fitCover();
         }
 
         async function readCatalog(response) {
@@ -81,7 +84,7 @@
 
         async function refresh(force = false) {
             const managed = window.MeowLiveContent?.config?.covers;
-            if (managed) { applyCatalog(managed.map(c => ({ file: c.id, src: new URL(c.url, document.baseURI).href }))); return; }
+            if (managed) { applyCatalog(managed.map(c => ({ file: c.id, src: new URL(c.url, document.baseURI).href, fit: c.fit, scale: c.scale }))); return; }
             if (disposed || request || (!force && Date.now() - lastFetch < 30000)) return;
             lastFetch = Date.now();
             const controller = new AbortController();
@@ -165,8 +168,10 @@
         return {
             clearTrack(title = '') {
                 current = null;
+                fitMode = 'cover'; zoom = 1;
                 image.alt = title;
                 image.src = placeholder;
+                fitCover();
             },
             setTrack(id, title) {
                 current = { id, title };

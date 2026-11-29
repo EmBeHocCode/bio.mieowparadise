@@ -785,20 +785,26 @@ function initMusicPlayer() {
         return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(fraction).padStart(2, '0')}`;
     };
 
-    const ensureAudioGraph = async() => {
-        if (!window.AudioContext && !window.webkitAudioContext) return;
+    const ensureAudioGraph = async({ allowResume = navigator.userActivation?.hasBeenActive === true } = {}) => {
+        if (!window.AudioContext && !window.webkitAudioContext) return false;
         if (!audioContext) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             audioContext = new AudioCtx();
+        }
+
+        // Probe autoplay without rerouting MP3 into a suspended context.
+        // Create the source only when audio output can actually run.
+        if (audioContext.state !== 'running') {
+            if (!allowResume || audioContext.state === 'closed') return false;
+            await audioContext.resume();
+        }
+        if (audioContext.state !== 'running') return false;
+        if (!sourceNode) {
             sourceNode = audioContext.createMediaElementSource(audio);
             gainNode = audioContext.createGain();
             gainNode.gain.value = gainValue;
             sourceNode.connect(gainNode);
             gainNode.connect(audioContext.destination);
-        }
-
-        if (audioContext.state === 'suspended') {
-            await audioContext.resume();
         }
 
         if (gainNode) {
@@ -807,13 +813,14 @@ function initMusicPlayer() {
         } else {
             audio.volume = Math.min(gainValue, 1);
         }
+        return true;
     };
 
     const musicAnalysis = window.createMusicAnalysis?.({
         audio,
-        getAudioGraph: async() => {
-            await ensureAudioGraph();
-            return { context: audioContext, source: sourceNode, gain: gainNode };
+        getAudioGraph: async(options) => {
+            const ready = await ensureAudioGraph(options);
+            return ready ? { context: audioContext, source: sourceNode, gain: gainNode } : null;
         }
     });
     window.MeowMusicAnalysis = musicAnalysis;

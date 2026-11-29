@@ -9,6 +9,7 @@
         const result = { active: false, rms: 0, bass: 0, mid: 0, treble: 0, loudness: 0, pulse: 0, beat: 0 };
         let graph = null, pending = null, disposed = false, away = false, last = -Infinity, lastBeat = -Infinity;
         let bassAverage = 0, rmsAverage = 0, beatArmed = true;
+        let gestureSeen = navigator.userActivation?.hasBeenActive === true;
         const permitted = () => !disposed && !away && !document.hidden && !reduced.matches;
         const audible = () => permitted() && !audio.paused && !audio.ended && !audio.seeking && !audio.muted && audio.volume > 0 && audio.readyState >= 2 && (!graph?.gain || graph.gain.gain.value > 0);
         const notify = () => listeners.forEach(fn => fn());
@@ -19,12 +20,12 @@
             graph?.bins.fill(0); graph?.waveform.fill(0);
         }
         async function connect() {
-            if (!permitted() || !audible() || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return null;
+            if (!permitted() || !audible()) return null;
             if (pending) return pending;
             if (graph?.context.state === 'running') return graph;
             pending = (async () => {
                 try {
-                    const next = await getAudioGraph();
+                    const next = await getAudioGraph({ allowResume: gestureSeen || navigator.userActivation?.hasBeenActive === true });
                     if (disposed || !next?.context || !next?.source) return null;
                     if (!graph) {
                         const analyser = next.context.createAnalyser();
@@ -80,7 +81,10 @@
         }
         ['playing', 'pause', 'ended', 'seeking', 'seeked', 'waiting', 'emptied', 'volumechange', 'ratechange'].forEach(name => on(audio, name, sync));
         // A plain click/keypress can unlock analysis while the music panel stays closed.
-        const unlock = () => { if (!graph && audible()) void connect(); };
+        const unlock = event => {
+            if (event.isTrusted) gestureSeen = true;
+            if (audible() && (!graph || graph.context.state !== 'running')) void connect();
+        };
         on(document, 'pointerdown', unlock, { passive: true }); on(document, 'keydown', unlock);
         on(document, 'visibilitychange', sync); on(reduced, 'change', sync);
         on(window, 'pagehide', () => { away = true; reset(); });

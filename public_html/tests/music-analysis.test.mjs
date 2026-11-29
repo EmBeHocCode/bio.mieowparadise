@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 const source = readFileSync(new URL('../js/music-analysis.js', import.meta.url), 'utf8');
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function fixture({ activated = true, fail = false } = {}) {
+function fixture({ activated = true, fail = false, requiresGesture = false } = {}) {
     const window = new EventTarget(), document = new EventTarget(), audio = new EventTarget(), context = new EventTarget();
     const reduced = Object.assign(new EventTarget(), { matches: false });
     const activation = { hasBeenActive: activated };
@@ -26,18 +26,25 @@ function fixture({ activated = true, fail = false } = {}) {
     const sourceNode = { connect(node) { assert.equal(node, analyser); counters.connects++; }, disconnect(node) { assert.equal(node, analyser); counters.disconnects++; } };
     const gain = { gain: { value: 1 } };
     vm.runInNewContext(source, { window, document, navigator: { userActivation: activation }, matchMedia: query => query.includes('reduced-motion') ? reduced : { matches: false }, AbortController, performance });
-    const service = window.createMusicAnalysis({ audio, getAudioGraph: async () => { counters.graphRequests++; if (fail) throw Error('unavailable'); return { context, source: sourceNode, gain }; } });
+    const service = window.createMusicAnalysis({ audio, getAudioGraph: async ({ allowResume } = {}) => { counters.graphRequests++; if (fail) throw Error('unavailable'); if (requiresGesture && !allowResume) return null; return { context, source: sourceNode, gain }; } });
     return { service, audio, context, document, window, reduced, counters, signal, gain, activation };
 }
-test('analysis waits for a user gesture, reuses one branch and shares cached FFT reads', async () => {
-    const f = fixture({ activated: false });
-    await tick(); assert.equal(f.counters.graphRequests, 0);
+test('suspended audio is not routed before a gesture, then one branch shares cached FFT reads', async () => {
+    const f = fixture({ activated: false, requiresGesture: true });
+    await tick(); assert.equal(f.counters.graphRequests, 1); assert.equal(f.counters.connects, 0); assert.equal(f.service.read(900).active, false);
     f.activation.hasBeenActive = true; f.document.dispatchEvent(new Event('pointerdown')); await tick();
     await Promise.all([f.service.connect(), f.service.connect()]);
     assert.equal(f.counters.creates, 1); assert.equal(f.counters.connects, 1);
     assert.equal(f.service.read(1000).active, true);
     f.service.read(1001); assert.equal(f.counters.reads, 1);
     f.service.dispose(); assert.equal(f.counters.disconnects, 2);
+});
+test('permitted autoplay starts analysis without a gesture or opening a player panel', async () => {
+    const f = fixture({ activated: false }); await tick();
+    assert.equal(f.activation.hasBeenActive, false);
+    assert.equal(f.counters.creates, 1); assert.equal(f.counters.connects, 1);
+    assert.equal(f.service.read(1000).active, true); assert.equal(f.audio.paused, false);
+    f.service.dispose();
 });
 test('loud passages drive more energy than quiet passages; sustained tones do not generate repeated beats', async () => {
     const f = fixture(); await tick();

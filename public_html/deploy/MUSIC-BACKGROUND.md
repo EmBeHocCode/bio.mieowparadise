@@ -8,7 +8,7 @@ Chỉ sửa nền Letter Glitch; card, sidebar, lyrics, Particles và bố cục
 
 Sóng nhạc trong controller và Letter Glitch dùng chung FFT/PCM. Các lần đọc gần nhau được dùng lại, tối đa 60 mẫu/giây trên desktop, 30 trên mobile. Bộ phân tích không tạo vòng requestAnimationFrame riêng; hai renderer dùng lịch vẽ hiện có. Controller đóng thì canvas sóng ngừng vẽ, nền vẫn đọc mẫu khi nhạc phát.
 
-Trình duyệt cần một tương tác người dùng để mở Web Audio. Nếu chưa tương tác hoặc Web Audio không khả dụng, nhạc dùng luồng phát cũ và nền giữ chuyển động thường. Không xin microphone, không gửi âm thanh lên dịch vụ nào.
+Nền không phụ thuộc việc mở controller. Khi trình duyệt cho phép tự phát và AudioContext chạy được, phân tích khởi động ngay cả khi chưa có thao tác. Nếu trình duyệt chặn Web Audio, giữ MP3 phát trực tiếp; chỉ tạo MediaElementSource sau khi context đã chạy để không làm mất tiếng. Một click/tap hoặc phím bất kỳ có thể mở khóa, không cần bấm Music. Không xin microphone, không gửi âm thanh lên dịch vụ nào.
 
 ## Phản ứng
 

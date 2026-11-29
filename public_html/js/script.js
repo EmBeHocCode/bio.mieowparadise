@@ -809,12 +809,16 @@ function initMusicPlayer() {
         }
     };
 
-    const visualizerController = window.createMusicVisualizer?.({
-        audio, panel, canvas: document.getElementById('music-visualizer'),
+    const musicAnalysis = window.createMusicAnalysis?.({
+        audio,
         getAudioGraph: async() => {
             await ensureAudioGraph();
             return { context: audioContext, source: sourceNode, gain: gainNode };
         }
+    });
+    window.MeowMusicAnalysis = musicAnalysis;
+    const visualizerController = window.createMusicVisualizer?.({
+        audio, panel, canvas: document.getElementById('music-visualizer'), analysis: musicAnalysis
     });
 
     const showAutoplayPrompt = (textKey = 'start') => {

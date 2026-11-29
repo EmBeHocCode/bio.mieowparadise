@@ -1,9 +1,9 @@
 /* Real MP3 spectrum, using the player's existing audio graph. No simulated bars. */
 (() => {
-    window.createMusicVisualizer = ({ audio, panel, canvas, getAudioGraph }) => {
+    window.createMusicVisualizer = ({ audio, panel, canvas, analysis }) => {
         if (!audio || !panel || !canvas) return null;
         const paint = canvas.getContext('2d');
-        if (!paint || !(window.AudioContext || window.webkitAudioContext)) {
+        if (!paint || !analysis || !(window.AudioContext || window.webkitAudioContext)) {
             canvas.hidden = true;
             return null;
         }
@@ -112,14 +112,9 @@
             const playing = audible();
             let rms = 0, bass = 0;
             if (playing) {
-                analyser.getByteFrequencyData(bins);
-                analyser.getFloatTimeDomainData(waveform);
-                for (const sample of waveform) rms += sample * sample;
-                rms = Math.sqrt(rms / waveform.length);
-                const bassStart = Math.max(1, Math.floor(40 * analyser.fftSize / context.sampleRate));
-                const bassEnd = Math.max(bassStart + 1, Math.ceil(180 * analyser.fftSize / context.sampleRate));
-                for (let b = bassStart; b < bassEnd; b++) bass += (bins[b] / 255) ** 2;
-                bass = Math.sqrt(bass / (bassEnd - bassStart));
+                const sample = analysis.read(now);
+                rms = sample.rms;
+                bass = sample.bass;
             }
             // PCM loudness supplies real soft/loud contrast; spectral rise catches kicks.
             const transient = Math.min(1, Math.max(0, bass - bassAverage) * 4 + Math.max(0, rms - rmsAverage) * 6);
@@ -174,18 +169,10 @@
             if (pending) return pending;
             pending = (async () => {
                 try {
-                    const graph = await getAudioGraph();
-                    if (disposed || !graph.context || !graph.source) return;
+                    const graph = await analysis.connect();
+                    if (disposed || !graph?.context || !graph.source) return;
                     context = graph.context; source = graph.source; gain = graph.gain;
-                    analyser = context.createAnalyser();
-                    analyser.fftSize = 2048;
-                    analyser.minDecibels = -90;
-                    analyser.maxDecibels = -12;
-                    analyser.smoothingTimeConstant = .12;
-                    bins = new Uint8Array(analyser.frequencyBinCount);
-                    waveform = new Float32Array(analyser.fftSize);
-                    // Analysis is a side branch; the existing gain/output path stays singular.
-                    source.connect(analyser);
+                    analyser = graph.analyser; bins = graph.bins; waveform = graph.waveform;
                     on(context, 'statechange', () => {
                         if (context.state === 'running') wake();
                         else rest('idle');
@@ -228,7 +215,7 @@
             dispose() {
                 disposed = true; rest(); events.abort();
                 resizeObserver.disconnect(); intersection.disconnect(); themeObserver.disconnect();
-                if (analyser) { source.disconnect(analyser); analyser.disconnect(); }
+                // The shared analysis branch belongs to the player, not this panel.
                 analyser = source = context = gain = null;
             }
         };

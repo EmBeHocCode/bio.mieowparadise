@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Test Pages packaging
-        run: node --test public_html/tests/pages-build.test.mjs public_html/tests/music-covers.test.mjs public_html/tests/owner-location.test.cjs
+        run: node --test public_html/tests/pages-build.test.mjs public_html/tests/music-covers.test.mjs public_html/tests/owner-location.test.cjs public_html/tests/music-analysis.test.mjs
       - name: Test existing lyrics parser
         run: node public_html/tests/music-lrc.test.cjs
       - name: Build static site

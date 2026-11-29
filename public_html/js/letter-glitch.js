@@ -13,6 +13,8 @@ const INTRO_SECONDS = 1.4;
 const REST_RATE = 0.2;
 const GLITCH_RATE = 0.1;
 const MAX_WALKERS = 48;
+// Trial intensity: 1 = moderate, 0.6 = softer, 0 = disable music reaction.
+const MUSIC_REACTION_STRENGTH = 1;
 
 const VERTEX = `#version 300 es
 void main() {
@@ -44,6 +46,8 @@ uniform float uReveal;
 uniform float uTime;
 uniform float uFlow;
 uniform float uFlowScale;
+uniform vec4 uMusic;
+uniform vec3 uMusicAccent;
 uniform vec4 uBackground;
 out vec4 outColor;
 
@@ -71,6 +75,15 @@ float smoother(float x) {
 
 void main() {
   vec2 screen = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
+  // Two broad, soft patches lift only the glyph surface; no filled light or orb.
+  vec2 uv = screen / uResolution;
+  float musicField = 0.0;
+  if (max(uMusic.x, uMusic.w) > 0.001) {
+    vec2 a = (uv - vec2(0.25 + 0.06 * sin(uTime * 0.22), 0.36 + 0.1 * cos(uTime * 0.17))) / vec2(0.29, 0.34);
+    vec2 b = (uv - vec2(0.77 + 0.04 * cos(uTime * 0.19), 0.69 + 0.1 * sin(uTime * 0.21))) / vec2(0.28, 0.32);
+    musicField = max(exp(-2.6 * dot(a, a)), 0.8 * exp(-2.6 * dot(b, b)));
+  }
+  float musicLift = musicField * (0.42 * uMusic.x + 0.58 * uMusic.w);
   vec2 offset = screen - uPointer;
   float reliefRadius = max(1.0, uRadius * 1.6);
   vec2 radial = offset / reliefRadius;
@@ -80,6 +93,10 @@ void main() {
   float scale = 1.0 + 0.18 * lift;
   vec2 parallax = (vec2(0.0, 12.0) + uTilt * 5.0) * uPixelRatio * lift;
   vec2 surface = uPointer + (offset + parallax) / scale;
+  surface += vec2(sin(uv.y * 11.0 - uTime) * 1.8, 7.5) * uPixelRatio * musicLift;
+  // Small cell expansion adds depth without changing the page's layout or font size.
+  vec2 localCell = mod(surface - uOrigin, vec2(uCell)) - vec2(uCell) * 0.5;
+  surface -= localCell * (0.045 * musicLift);
   vec2 frag = clamp(surface - uOrigin, vec2(0.0), vec2(uGrid * uCell) - 1.0);
   ivec2 q = ivec2(floor(frag));
   ivec2 cell = q / uCell;
@@ -116,8 +133,12 @@ void main() {
       rest = mix(rest, max(rest, uReveal * 0.74 * shading * visibleGlyph), lift);
       float flicker = 0.78 + 0.22 * sin(uTime * (5.0 + seed * 7.0) + seed * 40.0);
       float heat = max(state.b, lift * 0.3 * flicker * visibleGlyph);
+      float spark = step(0.978, seed) * (0.5 + 0.5 * sin(uTime * 9.0 + seed * 53.0));
+      float musicHeat = ((uMusic.x * 0.14 + uMusic.w * 0.28) * musicField + uMusic.z * spark * 0.14) * visibleGlyph;
+      heat = max(heat, musicHeat);
       rest = min(rest, 1.0) * (1.0 - heat);
       vec3 tint = uColors[int(state.a * 255.0 + 0.5)];
+      tint = mix(tint, uMusicAccent, min(0.85, musicHeat * 3.0));
       float weight = coverage * mask;
       color = vec4((uBase * rest + tint * heat) * weight, (rest + heat) * weight);
     }
@@ -254,6 +275,9 @@ const link = gl => {
     const pointer = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, inside: false, presence: 0, stir: 0, fresh: true };
     const walkers = [];
     const palette = new Float32Array(MAX_COLORS * 3);
+    const music = new Float32Array(4);
+    let musicBeat = 0;
+    let musicAccent = parse('#ff0066');
     const loadedFonts = new Set();
     let pool = [0];
     let typeKey = '';
@@ -581,7 +605,7 @@ const link = gl => {
     const ambient = dt => {
       const s = settingsRef.current;
       if (reduce || s.speed <= 0 || !count) return;
-      restCarry += count * REST_RATE * s.speed * dt;
+      restCarry += count * REST_RATE * s.speed * (1 + music[1] * 0.7) * dt;
       let changes = Math.min(count, restCarry | 0);
       restCarry -= changes;
       while (changes-- > 0) {
@@ -592,7 +616,7 @@ const link = gl => {
         }
       }
       const tempo = Math.max(s.speed, 0.2);
-      glitchCarry += count * s.glitchAmount ** 1.6 * GLITCH_RATE * s.speed * dt;
+      glitchCarry += count * s.glitchAmount ** 1.6 * GLITCH_RATE * s.speed * (1 + music[2] * 0.35) * dt;
       let events = Math.min(count, glitchCarry | 0);
       glitchCarry -= events;
       while (events-- > 0) {
@@ -615,6 +639,30 @@ const link = gl => {
           ignite(i, strength, holdTime, fadeTime, color);
         }
       }
+    };
+
+    const reactToMusic = (now, dt) => {
+      const sample = !reduce && MUSIC_REACTION_STRENGTH > 0 ? window.MeowMusicAnalysis?.read(now) : null;
+      const targets = sample?.active ? [sample.bass, sample.mid, sample.treble, sample.pulse] : [0, 0, 0, 0];
+      for (let i = 0; i < 4; i++) {
+        const target = clamp(targets[i] * MUSIC_REACTION_STRENGTH, 0, 1);
+        music[i] += (target - music[i]) * (1 - Math.exp(-dt / (target > music[i] ? 0.045 : 0.22)));
+        if (music[i] < 0.001 || reduce) music[i] = 0;
+      }
+      const state = reduce ? 'reduced' : sample?.active ? 'playing' : 'idle';
+      if (container.dataset.musicReactive !== state) container.dataset.musicReactive = state;
+      if (sample?.active && sample.beat !== musicBeat && count && !introLeft) {
+        // Reuse existing horizontal streaks, bounded to three short rows per onset.
+        const streaks = compactQuery.matches ? 2 : 3;
+        for (let row = 0; row < streaks; row++) {
+          const r = (Math.random() * grid.rows) | 0;
+          const c = (Math.random() * Math.max(1, grid.cols - 8)) | 0;
+          const length = Math.min(grid.cols - c, 7 + ((Math.random() * 16 + sample.pulse * 8) | 0));
+          const color = randomColor();
+          for (let k = 0; k < length; k++) ignite(r * grid.cols + c + k, 0.5 + sample.pulse * 0.3, 0.035, 0.42, color, k * 0.008);
+        }
+      }
+      musicBeat = sample?.beat ?? musicBeat;
     };
 
     const excite = dt => {
@@ -734,7 +782,8 @@ const link = gl => {
       const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
       last = now;
       clock += dt;
-      if (!reduce) time += dt * s.speed;
+      reactToMusic(now, dt);
+      if (!reduce) time += dt * s.speed * (1 + music[1] * 0.25);
       syncType();
       syncPalette();
       if (s.density !== density) {
@@ -796,6 +845,8 @@ const link = gl => {
       gl.uniform1f(u.uTime, time);
       gl.uniform1f(u.uFlow, s.flow);
       gl.uniform1f(u.uFlowScale, Math.max(canvas.width, canvas.height) * 0.32);
+      gl.uniform4fv(u.uMusic, music);
+      gl.uniform3fv(u.uMusicAccent, musicAccent);
       if (s.backgroundColor) {
         const [r, g, b] = parse(s.backgroundColor);
         gl.uniform4f(u.uBackground, r, g, b, 1);
@@ -919,6 +970,13 @@ const link = gl => {
     };
 
     const resizeObserver = new ResizeObserver(resize);
+    const updateMusicAccent = () => {
+      musicAccent = parse(getComputedStyle(document.documentElement).getPropertyValue('--effect-accent-color').trim() || '#ff0066');
+      wake();
+    };
+    const musicThemeObserver = new MutationObserver(updateMusicAccent);
+    musicThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    updateMusicAccent();
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
       visible = entries.some(entry => entry.isIntersecting);
@@ -947,6 +1005,7 @@ const link = gl => {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('resize', resizeAfterViewportChange);
       resizeObserver.disconnect();
+      musicThemeObserver.disconnect();
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerdown', onPointerDown, true);

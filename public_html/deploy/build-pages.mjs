@@ -45,15 +45,17 @@ export function buildPages({ root = defaultRoot, output = resolve(defaultRoot, '
     }
     // A new playlist configuration gets a new URL after every content change.
     // Keep source HTML editable; only the published artifact receives the hash.
-    const library = join(root, 'js', 'music-library.js');
-    if (existsSync(library)) {
-        const version = createHash('sha256').update(readFileSync(library)).digest('hex').slice(0, 16);
-        const html = readFileSync(index, 'utf8').replace(
-            /(\bsrc=["'](?:\.\/)?js\/music-library\.js)(?:\?[^"']*)?(["'])/g,
+    let html = readFileSync(index, 'utf8');
+    for (const name of ['music-library', 'owner-location']) {
+        const source = join(root, 'js', `${name}.js`);
+        if (!existsSync(source)) continue;
+        const version = createHash('sha256').update(readFileSync(source)).digest('hex').slice(0, 16);
+        html = html.replace(
+            new RegExp(`(\\bsrc=["'](?:\\./)?js/${name}\\.js)(?:\\?[^"']*)?(["'])`, 'g'),
             `$1?v=${version}$2`
         );
-        writeFileSync(join(output, 'index.html'), html);
     }
+    writeFileSync(join(output, 'index.html'), html);
     writeFileSync(join(output, 'assets', 'cover-png', 'catalog.json'), JSON.stringify({ images }, null, 2) + '\n');
     writeFileSync(join(output, '.nojekyll'), '');
     return { output, files: files.length + 2, bytes, covers: images.length };

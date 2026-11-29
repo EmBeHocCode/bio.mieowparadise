@@ -2383,7 +2383,7 @@ body.ui-hidden .content-wrapper {
 @media (max-width: 900px) {
     :root {
         --avatar-stage-size: 136px;
-        --avatar-image-size: 70px;
+        --avatar-image-size: calc(var(--avatar-stage-size) * 0.861111);
     }
 
     .top-left-controls,
@@ -2626,7 +2626,7 @@ body.ui-hidden .content-wrapper {
 @media (max-width: 560px) {
     :root {
         --avatar-stage-size: 122px;
-        --avatar-image-size: 64px;
+        --avatar-image-size: calc(var(--avatar-stage-size) * 0.861111);
     }
 
     .app-container {
@@ -3225,7 +3225,7 @@ iframe {
         --mobile-card-pad: clamp(16px, 4.2vw, 18px);
         --mobile-card-radius: 22px;
         --avatar-stage-size: clamp(108px, 28vw, 122px);
-        --avatar-image-size: clamp(66px, 17vw, 74px);
+        --avatar-image-size: calc(var(--avatar-stage-size) * 0.861111);
     }
 
     html,
@@ -3624,7 +3624,7 @@ iframe {
         --mobile-card-pad: 16px;
         --mobile-card-radius: 22px;
         --avatar-stage-size: 108px;
-        --avatar-image-size: 66px;
+        --avatar-image-size: calc(var(--avatar-stage-size) * 0.861111);
     }
 
     .app-container {
@@ -3680,7 +3680,7 @@ iframe {
     :root {
         --mobile-card-pad: 16px;
         --avatar-stage-size: 108px;
-        --avatar-image-size: 66px;
+        --avatar-image-size: calc(var(--avatar-stage-size) * 0.861111);
     }
 
 

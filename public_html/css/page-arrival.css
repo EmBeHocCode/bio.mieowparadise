@@ -1,61 +1,53 @@
-/* First view through a veil of mist, two restrained pulses, then a clear page. */
-html.page-arriving {
-    --arrival-zoom: 1.012;
-    --arrival-nudge: 1.5px;
-    --arrival-blur: 5px;
+/* Fixed profile-card keeps its viewport anchor throughout the entrance. */
+html.page-arriving { --arrival-blur: 4px; --arrival-nudge: 1.2px; }
+html.page-arriving .app-container,
+html.page-arriving .sidebar-wrapper { transform: none; filter: none; }
+html.page-arriving .profile-card { transform: none; opacity: 1; transition: none; }
+html.page-arriving .profile-card > * { filter: blur(var(--arrival-blur)); opacity: .6; }
+html.page-arriving.page-arrival-running .profile-card > * {
+    animation: arrival-profile 700ms cubic-bezier(.22, 1, .36, 1) 240ms both;
 }
-html.page-arriving.page-arrival-running .app-container {
-    transform-origin: 50% min(42vh, 360px);
-    animation: arrival-scene 1200ms linear both;
-    transition: none;
-}
-html.page-arriving .sidebar-wrapper,
-html.page-arriving .content-wrapper { filter: blur(var(--arrival-blur)); opacity: .58; }
-html.page-arriving.page-arrival-running .sidebar-wrapper {
-    animation: arrival-focus 850ms cubic-bezier(.22, 1, .36, 1) both;
-}
-html.page-arriving.page-arrival-running .content-wrapper {
-    animation: arrival-focus 1100ms cubic-bezier(.22, 1, .36, 1) 80ms both;
+html.page-arriving.page-arrival-running .profile-card > :is(.avatar-container, .name, .profile-real-name) { animation-delay: 140ms; }
+html.page-arriving .arrival-reveal { opacity: .45; filter: blur(3px); transform: translateY(8px); transition: none; }
+html.page-arriving.page-arrival-running .arrival-reveal {
+    animation: arrival-card 650ms cubic-bezier(.22, 1, .36, 1) var(--arrival-delay, 760ms) both;
 }
 .page-arrival-mist { display: none; }
 html.page-arriving .page-arrival-mist {
-    display: block; position: fixed; inset: 0; z-index: 1100;
-    pointer-events: none; user-select: none;
+    display: block; position: fixed; inset: -8px; z-index: 1100;
+    pointer-events: none; user-select: none; opacity: .88;
     background:
         radial-gradient(ellipse at 30% 38%, color-mix(in srgb, var(--effect-accent-color) 12%, transparent), transparent 65%),
         radial-gradient(ellipse at 75% 65%, #dce4ee0c, transparent 65%),
         linear-gradient(120deg, #08080870, #10101040 55%, #08080860);
-    opacity: .9;
     transition: none;
 }
-html.page-arriving.page-arrival-running .page-arrival-mist { animation: arrival-mist 1200ms linear both; }
+html.page-arriving.page-arrival-running .page-arrival-mist { animation: arrival-scene 1750ms linear both; }
+html.page-arriving :is(.bg-fx, .section-particles-layer) { opacity: 0; transition: none; }
+html.page-arriving.page-arrival-backgrounds :is(.bg-fx, .section-particles-layer) { animation: arrival-background 550ms ease-out both; }
 @keyframes arrival-scene {
-    0%, 18% { transform: scale(.994); }
-    28% { transform: translateY(calc(-1 * var(--arrival-nudge))) scale(var(--arrival-zoom)); }
-    35% { transform: translateX(var(--arrival-nudge)) scale(1.002); }
-    42% { transform: scale(1); }
-    53% { transform: translateY(calc(-.65 * var(--arrival-nudge))) scale(1.008); }
-    60% { transform: translateX(calc(-.6 * var(--arrival-nudge))) scale(1.001); }
-    72%, 100% { transform: none; }
+    0%, 12% { opacity: .88; transform: scale(1); }
+    23% { opacity: .64; transform: translateY(calc(-1 * var(--arrival-nudge))) scale(1.012); }
+    30% { opacity: .46; transform: translateX(var(--arrival-nudge)) scale(1); }
+    42% { opacity: .55; transform: translateY(calc(-.65 * var(--arrival-nudge))) scale(1.008); }
+    53% { opacity: .25; transform: scale(1); }
+    78%, 100% { opacity: 0; transform: none; }
 }
-@keyframes arrival-focus {
-    from { filter: blur(var(--arrival-blur)); opacity: .58; }
+@keyframes arrival-profile {
+    from { filter: blur(var(--arrival-blur)); opacity: .6; }
     to { filter: blur(0); opacity: 1; }
 }
-@keyframes arrival-mist {
-    0%, 16% { opacity: .9; }
-    28% { opacity: .65; }
-    42% { opacity: .3; }
-    53% { opacity: .42; }
-    72% { opacity: .16; }
-    100% { opacity: 0; }
+@keyframes arrival-card {
+    from { filter: blur(3px); opacity: .45; transform: translateY(8px); }
+    to { filter: blur(0); opacity: 1; transform: none; }
 }
+@keyframes arrival-background { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 768px), (pointer: coarse) {
-    html.page-arriving { --arrival-zoom: 1.006; --arrival-nudge: .7px; --arrival-blur: 3px; }
+    html.page-arriving { --arrival-nudge: .6px; --arrival-blur: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    html.page-arriving .app-container,
-    html.page-arriving .sidebar-wrapper,
-    html.page-arriving .content-wrapper { animation: none; transform: none; filter: none; opacity: 1; }
+    html.page-arriving .profile-card > *,
+    html.page-arriving .arrival-reveal { animation: none; transform: none; filter: none; opacity: 1; }
     html.page-arriving .page-arrival-mist { display: none; animation: none; }
+    html.page-arriving :is(.bg-fx, .section-particles-layer) { animation: none; opacity: 1; }
 }

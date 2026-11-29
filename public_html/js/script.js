@@ -1447,13 +1447,17 @@ function initFocusBubble() {
     let weatherTemp = '--°C';
     let weatherLabelVi = 'Đang tải';
     let weatherLabelEn = 'Loading';
-    let locationVi = 'TP.HCM • Việt Nam';
-    let locationEn = 'HCMC • Vietnam';
-    let regionVi = 'Đồng Nai • Việt Nam';
-    let regionEn = 'Dong Nai • Vietnam';
+    const ownerLocation = window.MEOW_OWNER_LOCATION || {};
+    const safeLabel = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const locationVi = safeLabel(ownerLocation.labelVi || 'TP.HCM • Việt Nam');
+    const locationEn = safeLabel(ownerLocation.labelEn || 'HCMC • Vietnam');
+    const regionVi = safeLabel(ownerLocation.regionVi || ownerLocation.labelVi || 'TP.HCM • Việt Nam');
+    const regionEn = safeLabel(ownerLocation.regionEn || ownerLocation.labelEn || 'HCMC • Vietnam');
+    const ownerTimeZone = ownerLocation.timeZone || 'Asia/Ho_Chi_Minh';
+    const ownerCountry = safeLabel(ownerLocation.countryCode ?? 'VN');
     let currentIndex = 0;
-    let geoLat = 10.8231;
-    let geoLon = 106.6297;
+    const geoLat = Number.isFinite(ownerLocation.latitude) && Math.abs(ownerLocation.latitude) <= 90 ? ownerLocation.latitude : 10.8;
+    const geoLon = Number.isFinite(ownerLocation.longitude) && Math.abs(ownerLocation.longitude) <= 180 ? ownerLocation.longitude : 106.6;
 
     const weatherMapVi = {
         0: 'Trời quang',
@@ -1531,64 +1535,24 @@ function initFocusBubble() {
             });
     };
 
-    const updateLocationByCoords = (latitude, longitude) => {
-        return fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=10&accept-language=vi`)
-            .then((response) => {
-                if (!response.ok) throw new Error('reverse_unavailable');
-                return response.json();
-            })
-            .then((data) => {
-                const address = data?.address || {};
-                const city =
-                    address.city ||
-                    address.town ||
-                    address.village ||
-                    address.municipality ||
-                    address.county ||
-                    address.state_district;
-                const state = address.state || address.region || city;
-                const country = address.country || 'Việt Nam';
-
-                const cityVi = normalizeLocationText(city || state || 'Việt Nam');
-                const stateVi = normalizeLocationText(state || cityVi);
-                const countryVi = normalizeLocationText(country);
-
-                locationVi = `${cityVi} • ${countryVi}`;
-                regionVi = `${stateVi} • ${countryVi}`;
-
-                const cityEn = cityVi;
-                const stateEn = stateVi;
-                const countryEn = countryVi === 'Việt Nam' ? 'Vietnam' : countryVi;
-
-                locationEn = `${cityEn} • ${countryEn}`;
-                regionEn = `${stateEn} • ${countryEn}`;
-            })
-            .catch(() => {
-                locationVi = 'TP.HCM • Việt Nam';
-                locationEn = 'HCMC • Vietnam';
-                regionVi = 'Đồng Nai • Việt Nam';
-                regionEn = 'Dong Nai • Vietnam';
-            });
-    };
-
     const renderBubble = () => {
         const now = new Date();
         const localTime = now.toLocaleTimeString('vi-VN', {
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
-            timeZone: 'Asia/Ho_Chi_Minh'
+            timeZone: ownerTimeZone
         });
         const localDate = now.toLocaleDateString('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh'
+            timeZone: ownerTimeZone
         });
         const weekdayViRaw = now.toLocaleDateString('vi-VN', {
             weekday: 'long',
-            timeZone: 'Asia/Ho_Chi_Minh'
+            timeZone: ownerTimeZone
         });
         const weekdayEnRaw = now.toLocaleDateString('en-US', {
             weekday: 'long',
-            timeZone: 'Asia/Ho_Chi_Minh'
+            timeZone: ownerTimeZone
         });
         const weekdayVi = weekdayViRaw.charAt(0).toUpperCase() + weekdayViRaw.slice(1);
         const weekdayEn = weekdayEnRaw.charAt(0).toUpperCase() + weekdayEnRaw.slice(1);
@@ -1612,7 +1576,7 @@ function initFocusBubble() {
             currentLang === 'vi'
                 ? `<span class="focus-bubble-line"><i class="fas fa-cloud-sun"></i> ${weatherTemp} • ${weatherLabelVi}</span>`
                 : `<span class="focus-bubble-line"><i class="fas fa-cloud-sun"></i> ${weatherTemp} • ${weatherLabelEn}</span>`,
-            `<span class="focus-bubble-line"><i class="fas fa-clock"></i> ${localTime} • VN</span>`,
+            `<span class="focus-bubble-line"><i class="fas fa-clock"></i> ${localTime}${ownerCountry ? ` • ${ownerCountry}` : ''}</span>`,
             `<span class="focus-bubble-line"><i class="fas fa-calendar-days"></i> ${localDate}</span>`,
             currentLang === 'vi'
                 ? `<span class="focus-bubble-line"><i class="fas fa-sun"></i> ${weekdayVi} • Have a nice day :)</span>`
@@ -1630,35 +1594,8 @@ function initFocusBubble() {
 
     setInterval(renderBubble, 30000);
 
-    const hydrateByCoords = (latitude, longitude) => {
-        geoLat = latitude;
-        geoLon = longitude;
-
-        Promise.all([
-            updateLocationByCoords(latitude, longitude),
-            updateWeatherByCoords(latitude, longitude),
-        ]).finally(renderBubble);
-    };
-
-    runWhenIdle(() => {
-        hydrateByCoords(geoLat, geoLon);
-
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const { latitude, longitude } = position.coords;
-                    hydrateByCoords(latitude, longitude);
-                },
-                () => {
-                    renderBubble();
-                }, {
-                    enableHighAccuracy: false,
-                    timeout: 5000,
-                    maximumAge: 900000,
-                }
-            );
-        }
-    }, 1800);
+    // Visitors read the owner's published area; never request their geolocation.
+    runWhenIdle(() => { updateWeatherByCoords(geoLat, geoLon).finally(renderBubble); }, 1800);
 }
 
 function getSectionToggleText(isExpanded) {

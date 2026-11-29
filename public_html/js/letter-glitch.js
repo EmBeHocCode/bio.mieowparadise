@@ -803,6 +803,9 @@ const link = gl => {
         gl.uniform4f(u.uBackground, 0, 0, 0, 0);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (container.dataset.arrivalReady !== 'true') container.dataset.arrivalReady = 'true';
+      if (document.documentElement.classList.contains('page-arriving') &&
+          !document.documentElement.classList.contains('page-arrival-backgrounds')) { last = 0; return; }
 
       const busy =
         (!reduce && s.speed > 0) ||
@@ -931,6 +934,8 @@ const link = gl => {
     window.addEventListener('pointercancel', onPointerUp, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('bio:arrivalbackgrounds', wake);
+    document.addEventListener('bio:arrivalend', wake);
     document.fonts?.addEventListener?.('loadingdone', onFonts);
     resize();
 
@@ -949,6 +954,8 @@ const link = gl => {
       window.removeEventListener('pointercancel', onPointerUp);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('bio:arrivalbackgrounds', wake);
+      document.removeEventListener('bio:arrivalend', wake);
       document.fonts?.removeEventListener?.('loadingdone', onFonts);
       gl.deleteTexture(atlasTexture);
       gl.deleteTexture(stateTexture);
@@ -962,7 +969,7 @@ const link = gl => {
   if (!container) return;
   let dispose = null;
   function start() {
-    if (document.documentElement.classList.contains('page-arriving')) return;
+    if (document.documentElement.classList.contains('page-arriving') && document.documentElement.dataset.arrivalPhase !== 'preparing') return;
     if (dispose) return;
     const canvas = container.querySelector('canvas');
     try {
@@ -983,5 +990,6 @@ const link = gl => {
     dispose = null;
     start();
   });
-  start();
+  if (window.MeowArrival && document.documentElement.classList.contains('page-arriving')) window.MeowArrival.registerLayer(container, start);
+  else start();
 })();

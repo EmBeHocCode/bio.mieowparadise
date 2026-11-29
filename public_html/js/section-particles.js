@@ -378,7 +378,7 @@ function mount(container, canvas) {
   }
   function draw(n) {
     gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (!n) return;
+    if (!n && document.documentElement.dataset.arrivalPhase !== 'preparing') return;
     const x=Math.sin(clock*.2)*.1, y=Math.cos(clock*.5)*.15;
     const [sx,cx,sy,cy,sz,cz]=[Math.sin(x),Math.cos(x),Math.sin(y),Math.cos(y),Math.sin(spin),Math.cos(spin)];
     rotation.set([cy*cz+sy*sx*sz,cx*sz,-sy*cz+cy*sx*sz,-cy*sz+sy*sx*cz,cx*cz,sy*sz+cy*sx*cz,sy*cx,-sx,cy*cx]);
@@ -412,6 +412,9 @@ function mount(container, canvas) {
       offsetX+=(-nx*.22-offsetX)*follow; offsetY+=(-ny*.22-offsetY)*follow;
     } else { offsetX=offsetY=0; }
     draw(n);
+    if (container.dataset.arrivalReady !== 'true') container.dataset.arrivalReady='true';
+    if (document.documentElement.classList.contains('page-arriving') &&
+        !document.documentElement.classList.contains('page-arrival-backgrounds')) { last=0; return; }
     if (pendingReveal || (n && !motion.matches)) raf=requestAnimationFrame(frame); else last=0;
   }
   function wake() { if (alive && !lost && !document.hidden && !raf) raf=requestAnimationFrame(frame); }
@@ -446,6 +449,7 @@ function mount(container, canvas) {
   window.visualViewport?.addEventListener('resize',resize,{passive:true});
   window.addEventListener('pointermove',pointer,{passive:true,capture:true}); window.addEventListener('blur',leave);
   document.documentElement.addEventListener('pointerleave',leave); document.addEventListener('visibilitychange',visibility);
+  document.addEventListener('bio:arrivalbackgrounds',invalidate); document.addEventListener('bio:arrivalend',invalidate);
   motion.addEventListener('change',onMotion); canvas.addEventListener('webglcontextlost',onLost);
   container.dataset.renderer='webgl2'; container.dataset.particleCount=String(count);
   document.body.classList.add('particles-cards-ready'); resize();
@@ -455,6 +459,7 @@ function mount(container, canvas) {
     window.visualViewport?.removeEventListener('resize',resize); window.removeEventListener('pointermove',pointer,true);
     window.removeEventListener('blur',leave); document.documentElement.removeEventListener('pointerleave',leave);
     document.removeEventListener('visibilitychange',visibility); motion.removeEventListener('change',onMotion);
+    document.removeEventListener('bio:arrivalbackgrounds',invalidate); document.removeEventListener('bio:arrivalend',invalidate);
     canvas.removeEventListener('webglcontextlost',onLost);
     buffers.forEach(buffer=>gl.deleteBuffer(buffer)); gl.deleteVertexArray(vao); gl.deleteVertexArray(surfaceVao); gl.deleteProgram(program); gl.deleteProgram(surface.program);
     container.dataset.active='false';
@@ -465,7 +470,7 @@ const container=document.getElementById('section-particles');
 if (!container) return;
 let dispose=null;
 function start() {
-  if (document.documentElement.classList.contains('page-arriving')) return;
+  if (document.documentElement.classList.contains('page-arriving') && document.documentElement.dataset.arrivalPhase !== 'preparing') return;
   if (dispose) return;
   try { dispose=mount(container,container.querySelector('canvas')) || (()=>{}); }
   catch(error) { container.dataset.renderer='unavailable'; console.warn('Section Particles could not start.',error); }
@@ -474,5 +479,6 @@ window.addEventListener('pagehide',()=>{ dispose?.(); dispose=null; });
 window.addEventListener('pageshow',start);
 document.addEventListener('bio:arrivalend',()=>setTimeout(start,0),{once:true});
 container.querySelector('canvas').addEventListener('webglcontextrestored',()=>{ dispose?.(); dispose=null; start(); });
-if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
+if (window.MeowArrival && document.documentElement.classList.contains('page-arriving')) window.MeowArrival.registerLayer(container,start);
+else if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
 })();

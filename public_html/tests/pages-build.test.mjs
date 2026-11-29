@@ -74,3 +74,19 @@ test('playlist updates publish a new script URL without editing source HTML', t 
     assert.equal(readFileSync(join(secondOutput, 'index.html'), 'utf8'), `<script src="./js/music-library.js?v=${version()}"></script>`);
     assert.equal(readFileSync(join(options.root, 'index.html'), 'utf8'), original);
 });
+
+test('owner area updates invalidate only their own URL, leaving the playlist version stable', t => {
+    const options = fixture(t);
+    const original = '<script src="js/owner-location.js?v=old"></script><script src="./js/music-library.js?v=old"></script>';
+    writeFileSync(join(options.root, 'index.html'), original);
+    writeFileSync(join(options.root, 'js/owner-location.js'), 'window.MEOW_OWNER_LOCATION = { latitude: 10.8 };');
+    writeFileSync(join(options.root, 'js/music-library.js'), 'window.MEOW_MUSIC_LIBRARY = {};');
+    buildPages(options);
+    const first = readFileSync(join(options.output, 'index.html'), 'utf8');
+    writeFileSync(join(options.root, 'js/owner-location.js'), 'window.MEOW_OWNER_LOCATION = { latitude: 21.0 };');
+    buildPages({ ...options, output: options.output + '-updated' });
+    const second = readFileSync(join(options.output + '-updated', 'index.html'), 'utf8');
+    assert.notEqual(first.match(/owner-location.js\?v=([a-f0-9]+)/)[1], second.match(/owner-location.js\?v=([a-f0-9]+)/)[1]);
+    assert.equal(first.match(/music-library.js\?v=([a-f0-9]+)/)[1], second.match(/music-library.js\?v=([a-f0-9]+)/)[1]);
+    assert.equal(readFileSync(join(options.root, 'index.html'), 'utf8'), original);
+});

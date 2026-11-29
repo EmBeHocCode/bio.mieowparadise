@@ -1,0 +1,10 @@
+/* Trial spectrum: keep its layout and removal independent of the player styles. */
+.music-visualizer {
+    display: block; width: 100%; max-width: 100%; height: 52px;
+    flex-shrink: 0; color: var(--effect-accent-color);
+    pointer-events: none;
+}
+.music-visualizer[hidden] { display: none; }
+@media (max-width: 560px) {
+    .music-visualizer { height: 38px; }
+}

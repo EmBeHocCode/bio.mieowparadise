@@ -48,7 +48,6 @@ uniform float uFlow;
 uniform float uFlowScale;
 uniform vec4 uMusic;
 uniform vec4 uMusicWaves[3];
-uniform vec3 uMusicAccent;
 uniform vec4 uBackground;
 out vec4 outColor;
 
@@ -165,9 +164,9 @@ void main() {
       heat = max(heat, musicHeat);
       rest = min(rest, 1.0) * (1.0 - heat);
       vec3 tint = uColors[int(state.a * 255.0 + 0.5)];
-      vec3 musicTint = mix(uMusicAccent, vec3(0.98, 0.98, 1.0), musicWave * 0.32 + drive * 0.08);
-      float preserveStreak = 1.0 - smoothstep(0.25, 0.8, state.b) * 0.85;
-      tint = mix(tint, musicTint, min(0.96, musicHeat * 3.0) * preserveStreak);
+      // Fixed white light for resting glyphs; native pink/cyan streaks keep their hue.
+      float nativeHeat = max(state.b, lift * 0.3 * flicker * visibleGlyph);
+      tint = mix(vec3(1.0), tint, smoothstep(0.01, 0.06, nativeHeat));
       float weight = coverage * mask;
       color = vec4((uBase * rest + tint * heat) * weight, (rest + heat) * weight);
     }
@@ -220,7 +219,7 @@ const link = gl => {
   function mountLetterGlitch(container, canvas) {
     const settingsRef = { current: {
       colors: ['#F01063', '#15D9C5'],
-      baseColor: '#C5B8D4',
+      baseColor: '#FFFFFF',
       characters: DEFAULT_CHARACTERS,
       fontFamily: "'JetBrains Mono', Consolas, monospace",
       fontSize: 8,
@@ -311,7 +310,6 @@ const link = gl => {
     let musicWaveSlot = 0;
     let musicBeat = 0;
     let musicRate = 1;
-    let musicAccent = parse('#ff0066');
     const loadedFonts = new Set();
     let pool = [0];
     let typeKey = '';
@@ -894,7 +892,6 @@ const link = gl => {
       gl.uniform1f(u.uFlowScale, Math.max(canvas.width, canvas.height) * 0.32);
       gl.uniform4fv(u.uMusic, music);
       gl.uniform4fv(u.uMusicWaves, musicWaves);
-      gl.uniform3fv(u.uMusicAccent, musicAccent);
       if (s.backgroundColor) {
         const [r, g, b] = parse(s.backgroundColor);
         gl.uniform4f(u.uBackground, r, g, b, 1);
@@ -1019,13 +1016,6 @@ const link = gl => {
     };
 
     const resizeObserver = new ResizeObserver(resize);
-    const updateMusicAccent = () => {
-      musicAccent = parse(getComputedStyle(document.documentElement).getPropertyValue('--effect-accent-color').trim() || '#ff0066');
-      wake();
-    };
-    const musicThemeObserver = new MutationObserver(updateMusicAccent);
-    musicThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-    updateMusicAccent();
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
       visible = entries.some(entry => entry.isIntersecting);
@@ -1054,7 +1044,6 @@ const link = gl => {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('resize', resizeAfterViewportChange);
       resizeObserver.disconnect();
-      musicThemeObserver.disconnect();
       intersection.disconnect();
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('pointerdown', onPointerDown, true);

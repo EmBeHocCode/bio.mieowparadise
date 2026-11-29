@@ -46,3 +46,5 @@ Media cũ giữ URL Pages; file mới tải lên nằm Azure. API mất kết n�
 Preview source tại `http://127.0.0.1:8787/`, rồi `node deploy/check-admin-integration.cjs` để kiểm tra tích hợp. Có thể đặt `PLAYWRIGHT_MODULE`, `BIO_BROWSER`, `BIO_PREVIEW`, `BIO_QA_OUTPUT`. Script dùng tài khoản/dữ liệu tạm, không sửa admin thật.
 
 Ảnh đại diện/khung mặc định được giữ ẩn trong lúc kiểm tra cấu hình quản trị, không làm đổi kích thước vùng ảnh. Trình duyệt lưu đường dẫn bộ ảnh gần nhất để tải sớm cho lần sau; chỉ dữ liệu ảnh công khai được lưu, không có tài khoản hay phiên đăng nhập.
+
+Khi tải MP3 từ máy, giữ nguyên Nguồn phát được tạo tự động trên Azure; chỉ sửa Tên hiển thị để đổi tên bài. Nếu đã nhập nhầm nguồn sang đường dẫn assets không tồn tại, bấm Khôi phục nguồn file đã tải trong phần Chỉnh bài & lời rồi Lưu & áp dụng.

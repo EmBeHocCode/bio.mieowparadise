@@ -2,9 +2,9 @@
 (() => {
     const root = document.documentElement;
     const sectionIds = new Set(['about', 'services', 'skills', 'focus', 'experience', 'connect']);
-    let detailed = false, musicHidden = false, musicLayout = 'classic';
+    let detailed = false, musicHidden = true, musicLayout = 'classic';
     root.dataset.profileView = detailed ? 'details' : 'overview';
-    root.dataset.overviewMusic = 'shown';
+    root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
     root.dataset.musicLayout = musicLayout;
     const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();

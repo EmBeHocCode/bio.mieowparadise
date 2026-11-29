@@ -1,11 +1,11 @@
 # Hồ sơ giữa trang và chế độ chi tiết
 
-Mỗi lần mở/tải lại trang đều mặc định profile ngang giữa màn hình và bảng nhạc gọn bên dưới. Link tới `#about`, `#skills` hoặc section hợp lệ giữ mục tiêu; khi bấm Xem chi tiết, trang mở nội dung và chuyển tới mục đó.
+Mỗi lần mở/tải lại trang đều mặc định hồ sơ gần vuông ở giữa màn hình và ẩn bảng nhạc. Nút Hiện nhạc mở lại bảng nhạc và bố cục ngang. Trạng thái được đặt trước paint; HTML cũng ẩn sẵn bảng nhạc để không lóe giao diện cũ. Link tới `#about`, `#skills` hoặc section hợp lệ giữ mục tiêu; khi bấm Xem chi tiết, trang mở nội dung và chuyển tới mục đó.
 
 ## Hai cách xem
 
 - **Tổng quan:** một profile tối đa 900px, avatar + danh tính + mô tả + trạng thái, menu ngang chỉ có icon. Hover hoặc focus hiện nhãn; icon có aria-label và cập nhật VI/EN. Mobile giới hạn mô tả ngắn ba dòng; mở chi tiết sẽ thấy đầy đủ nội dung gốc.
-- **Ẩn nhạc:** nút ở đầu bảng nhạc ẩn phần trình bày, gom cùng hồ sơ thành thẻ gần vuông tối đa 560px giữa trang. Avatar và thông tin ở hàng đầu, trạng thái, menu icon và các hành động xếp lại bên dưới. Nút Hiện nhạc trong thẻ khôi phục bảng nhạc và bố cục ngang. Điện thoại dùng chiều cao tự nhiên để chữ và nút không tràn. Mỗi lần tải lại vẫn mặc định hiện nhạc.
+- **Ẩn nhạc (mặc định):** hồ sơ thành thẻ gần vuông tối đa 560px giữa trang. Avatar và thông tin ở hàng đầu, trạng thái, menu icon và các hành động xếp lại bên dưới. Nút Hiện nhạc trong thẻ khôi phục bảng nhạc và bố cục ngang; nút Ẩn nhạc ở đầu bảng nhạc gom lại như cũ. Điện thoại dùng chiều cao tự nhiên để chữ và nút không tràn. Ẩn bảng nhạc không tắt hoặc đổi cơ chế phát nhạc.
 - **Bìa lớn:** nút chuyển dạng ở đầu bảng nhạc đổi qua lại giữa bố cục gốc và bố cục bìa lớn. Khi chọn bìa lớn, cả hồ sơ và player thu còn tối đa 760px; bìa bên trái, điều khiển bên phải, lyrics bên dưới điều khiển. Mobile xếp bìa trên để giữ kích thước nút và chữ. Ẩn/hiện nhạc và mở/đóng console giữ lựa chọn này trong phiên; reload trả về bố cục gốc.
 - **Chi tiết:** nút Xem chi tiết hoặc một icon section chuyển nguyên profile về vị trí sidebar hiện có; nội dung đầy đủ hiển thị phía bên phải. Ở màn hình nhỏ, giữ bố cục xếp dọc vốn có. Thu gọn đưa về hồ sơ giữa trang.
 - `js/profile-layout.js` đặt trạng thái trước paint. Main ẩn được đặt hidden/inert. Chuyển cảnh dùng Web Animations trên chính profile, không transform/filter ancestor của phần tử fixed. Nhấn nhanh, resize, reduced motion hoặc pagehide đều hủy chuyển động cũ; trạng thái ngữ nghĩa luôn được cập nhật ngay.

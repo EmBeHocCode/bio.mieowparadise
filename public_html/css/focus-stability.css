@@ -1,0 +1,25 @@
+/* Status rotates in its own fixed-height row; it never pushes the identity sideways. */
+html[data-profile-view] .profile-card .discord-widget {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 30px auto;
+    gap: 12px; align-content: center; justify-items: stretch;
+}
+html .profile-card .discord-widget .focus-status-bubble {
+    grid-column: 1; grid-row: 1; justify-self: start; align-self: center;
+    width: fit-content; max-width: 100%; min-width: 0; height: 30px; min-height: 30px;
+    margin: 0; padding: 5px 9px; display: flex; align-items: center; gap: 7px;
+    overflow: hidden; white-space: nowrap;
+}
+html .profile-card .discord-widget .focus-bubble-line {
+    display: block; min-width: 0; max-width: 100%; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; line-height: 18px;
+}
+html .profile-card .discord-widget .focus-card-main {
+    grid-column: 1; grid-row: 2; width: 100%; min-width: 0;
+    display: flex; align-items: flex-start; justify-content: flex-start; gap: 10px;
+}
+html .profile-card .discord-widget .discord-info { flex: 1; min-width: 0; }
+html[data-profile-view="overview"] .profile-card .discord-widget .discord-avatar-container {
+    display: block; flex: 0 0 34px; width: 34px; height: 34px;
+}
+html[data-profile-view="overview"] .profile-card .discord-widget .discord-avatar { width: 34px; height: 34px; }
+html[data-profile-view="overview"] .profile-card .discord-widget .discord-status-dot { width: 11px; height: 11px; border-width: 2px; }

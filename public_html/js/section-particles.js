@@ -465,12 +465,14 @@ const container=document.getElementById('section-particles');
 if (!container) return;
 let dispose=null;
 function start() {
+  if (document.documentElement.classList.contains('page-arriving')) return;
   if (dispose) return;
   try { dispose=mount(container,container.querySelector('canvas')) || (()=>{}); }
   catch(error) { container.dataset.renderer='unavailable'; console.warn('Section Particles could not start.',error); }
 }
 window.addEventListener('pagehide',()=>{ dispose?.(); dispose=null; });
 window.addEventListener('pageshow',start);
+document.addEventListener('bio:arrivalend',()=>setTimeout(start,0),{once:true});
 container.querySelector('canvas').addEventListener('webglcontextrestored',()=>{ dispose?.(); dispose=null; start(); });
 if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true}); else start();
 })();

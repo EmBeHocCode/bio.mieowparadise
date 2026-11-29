@@ -962,6 +962,7 @@ const link = gl => {
   if (!container) return;
   let dispose = null;
   function start() {
+    if (document.documentElement.classList.contains('page-arriving')) return;
     if (dispose) return;
     const canvas = container.querySelector('canvas');
     try {
@@ -976,6 +977,7 @@ const link = gl => {
     dispose = null;
   });
   window.addEventListener('pageshow', start);
+  document.addEventListener('bio:arrivalend', () => setTimeout(start, 0), { once: true });
   container.querySelector('canvas').addEventListener('webglcontextrestored', () => {
     dispose?.();
     dispose = null;

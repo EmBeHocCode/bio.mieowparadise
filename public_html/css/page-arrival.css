@@ -7,7 +7,7 @@ html.page-arriving .profile-card > * { filter: blur(var(--arrival-blur)); opacit
 html.page-arriving.page-arrival-running .profile-card > * {
     animation: arrival-profile 700ms cubic-bezier(.22, 1, .36, 1) 240ms both;
 }
-html.page-arriving.page-arrival-running .profile-card > :is(.avatar-container, .name, .profile-real-name) { animation-delay: 140ms; }
+html.page-arriving.page-arrival-running .profile-card > :is(.avatar-container, .profile-identity, .name, .profile-real-name) { animation-delay: 140ms; }
 html.page-arriving .arrival-reveal { opacity: .45; filter: blur(3px); transform: translateY(8px); transition: none; }
 html.page-arriving.page-arrival-running .arrival-reveal {
     animation: arrival-card 650ms cubic-bezier(.22, 1, .36, 1) var(--arrival-delay, 760ms) both;

@@ -1,0 +1,96 @@
+/* The same profile moves between a centered overview and the existing sidebar. */
+(() => {
+    const root = document.documentElement;
+    const sectionIds = new Set(['about', 'services', 'skills', 'focus', 'experience', 'connect']);
+    let detailed = false;
+    root.dataset.profileView = detailed ? 'details' : 'overview';
+    const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const animations = new Set();
+    let profile, main, revision = 0;
+    const on = (target, name, fn, options = {}) => target.addEventListener(name, fn, { ...options, signal: events.signal });
+    const animate = (node, frames, options) => {
+        const animation = node.animate(frames, options); animations.add(animation);
+        animation.finished.catch(() => {}).finally(() => { animations.delete(animation); animation.cancel(); });
+        return animation;
+    };
+    const cancel = () => { animations.forEach(a => a.cancel()); animations.clear(); root.classList.remove('profile-layout-moving'); };
+    function labels() {
+        document.getElementById('overview-music')?.setAttribute('aria-label', root.lang.startsWith('en') ? 'Compact music player' : 'Trình phát nhạc gọn');
+        document.querySelectorAll('.nav-menu .nav-link').forEach(link => {
+            const label = link.textContent.replace(/\s+/g, ' ').trim();
+            link.dataset.navLabel = label;
+            link.setAttribute('aria-label', label);
+            link.removeAttribute('title');
+        });
+        document.querySelectorAll('.profile-view-toggle').forEach(button => button.setAttribute('aria-expanded', String(detailed)));
+        const span = document.querySelector('.profile-view-label');
+        if (span) {
+            span.dataset.vi = detailed ? 'Thu gọn hồ sơ' : 'Xem chi tiết';
+            span.dataset.en = detailed ? 'Compact profile' : 'View details';
+            span.textContent = root.lang.startsWith('en') ? span.dataset.en : span.dataset.vi;
+            span.nextElementSibling.className = detailed ? 'fas fa-compress' : 'fas fa-arrow-up-right-from-square';
+        }
+    }
+    function reflect() {
+        root.dataset.profileView = detailed ? 'details' : 'overview';
+        if (main) { main.hidden = !detailed; main.inert = !detailed; }
+        labels();
+    }
+    async function setDetails(value, { target = null, motion = true } = {}) {
+        if (!profile || !main) return;
+        const token = ++revision, old = profile.getBoundingClientRect(), changed = detailed !== value;
+        cancel(); detailed = value;
+        if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
+        reflect(); profile.classList.add('in-view');
+        document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed } }));
+        if (target && typeof window.expandSectionById === 'function') window.expandSectionById(target);
+        if (changed && motion && !reduced.matches && old.bottom > 0 && old.top < innerHeight) {
+            const box = profile.getBoundingClientRect();
+            if (box.width && box.height && old.width && old.height) {
+                root.classList.add('profile-layout-moving');
+                const movement = animate(profile, [
+                    { transform: `translate(${old.x - box.x}px,${old.y - box.y}px) scale(${old.width / box.width},${old.height / box.height})`, transformOrigin: '0 0' },
+                    { transform: 'none', transformOrigin: '0 0' }
+                ], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' });
+                for (const child of profile.children) animate(child, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 100, fill: 'backwards', easing: 'ease-out' });
+                const incoming = detailed ? main : document.getElementById('overview-music');
+                if (incoming) animate(incoming, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, fill: 'backwards', easing: 'ease-out' });
+                await movement.finished.catch(() => {});
+            }
+        }
+        if (token !== revision) return;
+        root.classList.remove('profile-layout-moving');
+        document.dispatchEvent(new Event('bio:profileviewsettled'));
+        if (target && detailed) {
+            const section = document.getElementById(target);
+            section?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+        }
+    }
+    window.MeowProfileLayout = { setDetails, get detailed() { return detailed; } };
+    on(document, 'DOMContentLoaded', () => {
+        profile = document.querySelector('.profile-card'); main = document.getElementById('profile-details');
+        reflect(); profile?.classList.add('in-view');
+        on(document, 'click', event => {
+            const button = event.target.closest('.profile-view-toggle');
+            if (button) {
+                event.preventDefault();
+                if (detailed && main.contains(document.activeElement)) document.querySelector('.profile-actions button')?.focus({ preventScroll: true });
+                const target = !detailed && sectionIds.has(location.hash.slice(1)) ? location.hash.slice(1) : null;
+                void setDetails(!detailed, { target });
+                if (!detailed && location.hash) history.replaceState(null, '', location.pathname + location.search);
+                return;
+            }
+            const link = event.target.closest('a[href^="#"]');
+            const id = link?.getAttribute('href')?.slice(1);
+            if ((!detailed || root.classList.contains('profile-layout-moving')) && sectionIds.has(id)) {
+                event.preventDefault(); event.stopImmediatePropagation();
+                history.pushState(null, '', '#' + id); void setDetails(true, { target: id });
+            }
+        }, { capture: true });
+    }, { once: true });
+    on(document, 'bio:languagechange', labels);
+    on(window, 'popstate', () => { const id = location.hash.slice(1); void setDetails(sectionIds.has(id), { target: sectionIds.has(id) ? id : null }); });
+    on(reduced, 'change', cancel);
+    on(window, 'resize', cancel);
+    on(window, 'pagehide', cancel);
+})();

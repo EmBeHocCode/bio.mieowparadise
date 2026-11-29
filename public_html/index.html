@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    <script src="./js/profile-layout.js?v=1-centered-profile"></script>
     <script src="./js/page-arrival.js?v=2-ready-handoff"></script>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -44,7 +45,8 @@
     <link rel="stylesheet" href="./css/dock.css?v=2-responsive-hover">
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
-    <link rel="stylesheet" href="./css/page-arrival.css?v=2-fixed-sidebar">
+    <link rel="stylesheet" href="./css/page-arrival.css?v=3-profile-identity">
+    <link rel="stylesheet" href="./css/profile-layout.css?v=1-centered-profile">
 </head>
 
 <body>
@@ -187,6 +189,7 @@
                     </div>
                 </div>
 
+                <div class="profile-identity">
                 <h1 class="name"><span class="shiny-text shiny-text--identity" data-identity="displayName" role="button" tabindex="0" aria-label="Meow Bebyboi">Meow Bebyboi</span></h1>
                 <p class="profile-real-name" data-identity="fullName">Nguyễn Lâm Hùng</p>
                 <h2 class="role" data-vi="E-Commerce Student & AI-Assisted Builder"
@@ -197,6 +200,7 @@
                     Năm cuối IT | TP.HCM, Việt Nam<br><br>Mình theo hướng E-Commerce, thích xây web product, mini tools và dùng AI để tăng tốc triển khai, với tư duy chiến lược và planning ở phía con người.
                 </p>
 
+                </div>
                 <!-- Focus Card -->
                 <div class="discord-widget fade-up delay-1">
                     <div id="focus-status-bubble" class="discord-status-bubble focus-status-bubble show"></div>
@@ -263,11 +267,22 @@
                     <div class="view-badge"><i class="fas fa-user-graduate"></i> BETU K23</div>
                     <div class="view-badge"><i class="fas fa-wand-magic-sparkles"></i> Build mode</div>
                 </div>
+                <div class="profile-actions">
+                    <button class="profile-view-toggle" type="button" aria-expanded="false" aria-controls="profile-details">
+                        <span class="profile-view-label" data-vi="Xem chi tiết" data-en="View details">Xem chi tiết</span>
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
+            <section class="overview-player music-player glass-card" id="overview-music" data-particles-card="overview-music" aria-label="Trình phát nhạc gọn">
+                <div class="overview-music-heading"><span><i class="fas fa-headphones" aria-hidden="true"></i> <span data-vi="Đang phát" data-en="Now playing">Đang phát</span></span><span class="overview-music-live" aria-hidden="true"></span></div>
+                <div id="overview-music-slot"></div>
+            </section>
         </aside>
 
         <!-- Right Side: Scrollable Content Areas -->
-        <main class="content-wrapper">
+        <main class="content-wrapper" id="profile-details">
+            <div class="detail-view-toolbar"><button class="profile-view-toggle profile-return" type="button" aria-expanded="true" aria-controls="profile-details"><i class="fas fa-arrow-left" aria-hidden="true"></i><span data-vi="Về hồ sơ gọn" data-en="Back to profile">Về hồ sơ gọn</span></button></div>
 
             <!-- About Section -->
             <section id="about" data-particles-section class="section fade-up delay-1 collapsible-section">
@@ -922,16 +937,17 @@
     <script src="./js/music-lyrics.js?v=6-line-transitions"></script>
     <script src="./js/music-library.js?v=2-vietnamese-titles"></script>
     <script src="./js/music-analysis.js?v=2-panel-independent"></script>
-    <script src="./js/music-visualizer.js?v=3-shared-spectrum"></script>
+    <script src="./js/music-visualizer.js?v=4-overview-spectrum"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
-    <script src="./js/script.js?v=music-analysis-autoplay-3"></script>
+    <script src="./js/profile-music-stage.js?v=1-shared-player"></script>
+    <script src="./js/script.js?v=centered-profile-player-4"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>
     <script src="./js/music-select.js?v=1-themed-playlists"></script>
     <script src="./js/typography.js?v=1"></script>
     <script src="./js/identity-shine.js?v=2-shatter-sync"></script>
     <script src="./js/identity-shatter.js?v=2-smooth-return"></script>
-    <script src="./js/section-particles.js?v=8-ready-frame"></script>
+    <script src="./js/section-particles.js?v=9-frosted-card-surfaces"></script>
 
     <!-- Zoom Lock -->
     <script>

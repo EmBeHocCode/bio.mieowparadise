@@ -159,8 +159,7 @@
 
         async function connect() {
             if (!visible() || reduced.matches || disposed) return;
-            // Do not route autoplay through a new suspended context before interaction.
-            if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+            // Shared analysis checks autoplay policy before routing the audio source.
             if (analyser) {
                 if (context.state === 'suspended') context.resume().then(wake).catch(() => {});
                 else wake();
@@ -196,7 +195,7 @@
         resizeObserver.observe(canvas);
         const intersection = new IntersectionObserver(entries => {
             inView = entries.some(entry => entry.isIntersecting); sync();
-        }, { root: panel });
+        }, { root: null });
         intersection.observe(canvas);
         const themeObserver = new MutationObserver(() => {
             updateColors(); draw();

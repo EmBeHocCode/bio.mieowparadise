@@ -827,6 +827,9 @@ function initMusicPlayer() {
     const visualizerController = window.createMusicVisualizer?.({
         audio, panel, canvas: document.getElementById('music-visualizer'), analysis: musicAnalysis
     });
+    const musicStage = window.createProfileMusicStage?.({
+        panel, onVisible: visible => { lyricsController?.setOpen(visible); visualizerController?.setOpen(visible); }
+    });
 
     const showAutoplayPrompt = (textKey = 'start') => {
         if (!subtitleEl) return;
@@ -1291,10 +1294,10 @@ function initMusicPlayer() {
     const previousInert = new Map();
     const setPanelOpen = (open) => {
         const wasOpen = panel.classList.contains('active');
+        musicStage?.setConsoleOpen(open);
         panel.classList.toggle('active', open);
         panel.inert = !open;
-        lyricsController?.setOpen(open);
-        visualizerController?.setOpen(open);
+        if (!musicStage) { lyricsController?.setOpen(open); visualizerController?.setOpen(open); }
         backdrop?.classList.toggle('active', open);
         document.body.classList.toggle('music-is-open', open);
         if (wasOpen !== open) {

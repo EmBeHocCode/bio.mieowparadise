@@ -164,7 +164,7 @@ float cardMask(vec2 p) {
   return coverage;
 }`;
 
-// Opaque dark card surfaces separate the particle field from the ASCII plane.
+// Translucent dark surfaces soften the ASCII plane behind the sharp particle field.
 // These are drawn by the same context; there is still only one particles canvas.
 const SURFACE_VERTEX = `#version 300 es
 void main() {
@@ -190,6 +190,7 @@ void main() {
     }
   }
   if (coverage < 0.002) discard;
+  coverage *= 0.72;
   outColor = vec4(color * coverage, coverage);
 }`;
 
@@ -317,6 +318,7 @@ function mount(container, canvas) {
   attribute(positions,1,3,1); attribute(randoms,2,4,1); attribute(tints,3,3,1);
   gl.bindVertexArray(null);
   const sections=[...document.querySelectorAll('[data-particles-section]')];
+  const detailContent=document.getElementById('profile-details');
   const groups=sections.map(section => ({section,cards:[...section.querySelectorAll('.glass-card')]}));
   document.querySelectorAll('[data-particles-card]').forEach(card => {
     groups.push({section:card,cards:[card],standalone:true});
@@ -327,8 +329,24 @@ function mount(container, canvas) {
   let width=1,height=1,ratio=1,raf=0,last=0,clock=0,spin=0,alive=true,lost=false;
   let nx=0,ny=0,offsetX=0,offsetY=0,frames=0,dirty=true,pendingReveal=false;
   const interval=1000/(compact || weak ? 24 : 30);
+  let frostClip = '';
+  function syncFrostClip(n) {
+    let path = '';
+    for (let i=0;i<n;i++) {
+      const offset=i*4;
+      const l=Math.max(0,rects[offset],clips[offset]),t=Math.max(0,rects[offset+1],clips[offset+1]);
+      const r=Math.min(width,rects[offset+2],clips[offset+2]),b=Math.min(height,rects[offset+3],clips[offset+3]);
+      if (r<=l || b<=t) continue;
+      const radius=Math.max(0,Math.min(styles[offset],(r-l)/2,(b-t)/2));
+      const f=value=>value.toFixed(1);
+      path+=`M${f(l+radius)} ${f(t)}H${f(r-radius)}Q${f(r)} ${f(t)} ${f(r)} ${f(t+radius)}V${f(b-radius)}Q${f(r)} ${f(b)} ${f(r-radius)} ${f(b)}H${f(l+radius)}Q${f(l)} ${f(b)} ${f(l)} ${f(b-radius)}V${f(t+radius)}Q${f(l)} ${f(t)} ${f(l+radius)} ${f(t)}Z`;
+    }
+    const next=path ? `path("${path}")` : 'inset(0 0 100% 0)';
+    if (next!==frostClip) { frostClip=next; container.style.clipPath=next; }
+  }
   function scope() {
     let n=0; const ids=[]; pendingReveal=false;
+    const contentOpacity=detailContent ? Number(getComputedStyle(detailContent).opacity) : 1;
     if (!document.body.classList.contains('ui-hidden') && !document.body.classList.contains('bio-intro-active')) {
       for (const {section,cards,standalone} of groups) {
         if (section.classList.contains('is-collapsed')) continue;
@@ -338,7 +356,7 @@ function mount(container, canvas) {
         const body=standalone ? section : section.querySelector(':scope > .section-collapse-body');
         if (!body) continue;
         const clip=body.getBoundingClientRect();
-        const sectionOpacity=standalone ? 1 : Number(getComputedStyle(section).opacity)*Number(getComputedStyle(body).opacity);
+        const sectionOpacity=standalone ? 1 : contentOpacity*Number(getComputedStyle(section).opacity)*Number(getComputedStyle(body).opacity);
         let visible=false;
         for (const card of cards) {
           if (n>=MAX_CARDS) break;
@@ -350,7 +368,7 @@ function mount(container, canvas) {
           if (opacity<0.002) {
             // A visible card may still be at the first transparent frame of its
             // entrance transition. Keep sampling only until that reveal settles.
-            pendingReveal ||= [card,section,body].some(element =>
+            pendingReveal ||= [card,section,body,detailContent].filter(Boolean).some(element =>
               element.getAnimations().some(animation => animation.playState==='running'));
             continue;
           }
@@ -364,6 +382,7 @@ function mount(container, canvas) {
         if (visible) ids.push(section.id || section.dataset.particlesCard);
       }
     }
+    syncFrostClip(n);
     container.dataset.activeSections=ids.join(','); container.dataset.active=String(n>0);
     container.dataset.activeCards=String(n);
     return n;
@@ -402,7 +421,7 @@ function mount(container, canvas) {
   function frame(now) {
     raf=0;
     if (!alive || lost || document.hidden) return;
-    if (last && !dirty && now-last<interval) { raf=requestAnimationFrame(frame); return; }
+    if (last && !dirty && !document.documentElement.classList.contains('profile-layout-moving') && now-last<interval) { raf=requestAnimationFrame(frame); return; }
     dirty=false;
     const dt=last ? Math.min((now-last)/1000,.08) : 1/30; last=now;
     const n=scope();
@@ -450,6 +469,7 @@ function mount(container, canvas) {
   window.addEventListener('pointermove',pointer,{passive:true,capture:true}); window.addEventListener('blur',leave);
   document.documentElement.addEventListener('pointerleave',leave); document.addEventListener('visibilitychange',visibility);
   document.addEventListener('bio:arrivalbackgrounds',invalidate); document.addEventListener('bio:arrivalend',invalidate);
+  document.addEventListener('bio:profileviewchange',invalidate); document.addEventListener('bio:profileviewsettled',invalidate);
   motion.addEventListener('change',onMotion); canvas.addEventListener('webglcontextlost',onLost);
   container.dataset.renderer='webgl2'; container.dataset.particleCount=String(count);
   document.body.classList.add('particles-cards-ready'); resize();
@@ -460,6 +480,8 @@ function mount(container, canvas) {
     window.removeEventListener('blur',leave); document.documentElement.removeEventListener('pointerleave',leave);
     document.removeEventListener('visibilitychange',visibility); motion.removeEventListener('change',onMotion);
     document.removeEventListener('bio:arrivalbackgrounds',invalidate); document.removeEventListener('bio:arrivalend',invalidate);
+    document.removeEventListener('bio:profileviewchange',invalidate); document.removeEventListener('bio:profileviewsettled',invalidate);
+    container.style.clipPath='';
     canvas.removeEventListener('webglcontextlost',onLost);
     buffers.forEach(buffer=>gl.deleteBuffer(buffer)); gl.deleteVertexArray(vao); gl.deleteVertexArray(surfaceVao); gl.deleteProgram(program); gl.deleteProgram(surface.program);
     container.dataset.active='false';

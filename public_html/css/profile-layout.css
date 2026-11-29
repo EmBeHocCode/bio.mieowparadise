@@ -1,0 +1,182 @@
+/* Centered profile is the entrance; the existing sidebar remains the detailed view. */
+.profile-identity { width: 100%; min-width: 0; }
+.profile-actions { width: 100%; margin-top: 12px; }
+.profile-view-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 40px; padding: 9px 15px; border: 1px solid var(--effect-border-color);
+    border-radius: 11px; color: var(--text-main); background: var(--effect-active-bg);
+    font: 600 .78rem/1.3 var(--font-sans); cursor: pointer;
+    transition: background 160ms, border-color 160ms;
+}
+.profile-view-toggle:hover { background: var(--accent-soft-18); border-color: var(--effect-text-color); }
+.profile-view-toggle:focus-visible { outline: 2px solid var(--effect-text-color); outline-offset: 4px; }
+.profile-view-toggle i { color: var(--effect-text-color); font-size: .75rem; }
+.profile-actions .profile-view-toggle { width: 100%; }
+.content-wrapper { position: relative; }
+.detail-view-toolbar { position: absolute; top: -4px; right: 0; z-index: 2; display: flex; justify-content: flex-end; }
+.profile-return { background: #080808b3; }
+html[data-profile-view] .profile-card { transition: none; }
+html[data-profile-view="overview"] .content-wrapper { display: none !important; }
+html[data-profile-view="overview"] .back-to-top-btn { display: none; }
+html[data-profile-view="overview"] .app-container {
+    display: grid; place-items: center; align-content: center; max-width: 100%;
+    min-height: 100svh; padding: 36px 24px 100px; gap: 0;
+}
+html[data-profile-view="overview"] .sidebar-wrapper {
+    width: min(900px, 100%); display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+html[data-profile-view="overview"] .profile-card {
+    position: relative; inset: auto; width: 100%; max-height: none; overflow: visible;
+    display: grid; grid-template-columns: 132px minmax(0, 1fr) 226px;
+    align-items: center; gap: 18px 22px; padding: 24px; margin: 0; text-align: left;
+}
+html[data-profile-view="overview"] .avatar-container {
+    --avatar-stage-size: 122px; --avatar-image-size: calc(var(--avatar-stage-size) * .861111);
+    grid-column: 1; grid-row: 1; width: 132px; margin: 0; gap: 10px;
+}
+html[data-profile-view="overview"] .profile-identity { grid-column: 2; grid-row: 1; text-align: left; }
+html[data-profile-view="overview"] .name { font-size: 1.4rem; margin: 0 0 4px; text-align: left; }
+html[data-profile-view="overview"] .profile-real-name { font-size: .82rem; text-align: left; margin-bottom: 9px; }
+html[data-profile-view="overview"] .role { font-size: .59rem; line-height: 1.7; letter-spacing: .1em; margin-bottom: 9px; text-align: left; }
+html[data-profile-view="overview"] .bio { font-size: .79rem; line-height: 1.65; text-align: left; margin: 0; padding: 0; }
+html[data-profile-view="overview"] .bio br + br { display: none; }
+html[data-profile-view="overview"] .discord-widget {
+    grid-column: 3; grid-row: 1; align-self: stretch; width: 100%; min-width: 0;
+    margin: 0; padding: 13px 11px; display: flex; flex-direction: column; justify-content: center;
+    background: #08080833; border-color: #ffffff10; transform: none;
+}
+html[data-profile-view="overview"] .focus-card-main { display: flex; gap: 7px; min-width: 0; width: 100%; }
+html[data-profile-view="overview"] .discord-info { flex: 1; }
+html[data-profile-view="overview"] .discord-avatar-container { width: 34px; height: 34px; }
+html[data-profile-view="overview"] .discord-avatar { width: 32px; height: 32px; }
+html[data-profile-view="overview"] .discord-username { font-size: .72rem; }
+html[data-profile-view="overview"] .discord-act-main { font-size: .7rem; white-space: normal; }
+html[data-profile-view="overview"] .focus-message { font-size: .69rem; line-height: 1.5; }
+html[data-profile-view="overview"] .focus-status-bubble { padding: 5px 9px; margin-bottom: 10px; }
+html[data-profile-view="overview"] .focus-bubble-line { font-size: .61rem; }
+html[data-profile-view="overview"] .nav-menu {
+    grid-column: 1 / -1; width: 100%;
+    margin: 0; padding-top: 13px; border-top: 1px solid #ffffff0c;
+}
+html[data-profile-view="overview"] .social-links { grid-column: 1; width: auto; margin: 0; padding: 0; gap: 6px; justify-content: flex-start; }
+html[data-profile-view="overview"] .social-btn { width: 25px; height: 29px; font-size: .76rem; border: 0; }
+html[data-profile-view="overview"] .bottom-metrics { grid-column: 2; margin: 0; padding: 0; justify-content: flex-start; gap: 7px; }
+html[data-profile-view="overview"] .view-badge { font-size: .62rem; padding: 5px 8px; }
+html[data-profile-view="overview"] .profile-actions { grid-column: 3; margin: 0; justify-self: end; width: auto; }
+html[data-profile-view="overview"] .profile-actions .profile-view-toggle { width: auto; }
+.overview-player { display: none; }
+html[data-profile-view="overview"] .overview-player {
+    display: block; position: relative; width: 100%; max-width: 900px; min-width: 0;
+    padding: 18px 24px 14px; border-radius: 18px; transform: none;
+}
+.overview-music-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font: 500 .64rem var(--font-mono); letter-spacing: .04em; color: var(--text-muted); }
+.overview-music-heading > span:first-child { display: inline-flex; gap: 8px; align-items: center; }
+.overview-music-heading i { color: var(--effect-text-color); }
+.overview-music-live { width: 5px; height: 5px; border-radius: 50%; background: var(--effect-text-color); box-shadow: 0 0 10px var(--effect-glow-color); }
+#overview-music-slot { min-width: 0; min-height: 236px; }
+.overview-player .music-player-top { grid-template-columns: 104px minmax(0, 1fr); gap: 20px; }
+.overview-player .music-cover { border-radius: 13px; }
+.overview-player .music-cover::after { animation: music-cover-shine 6.5s ease-in-out infinite; }
+.overview-player .music-player-main { min-width: 0; }
+.overview-player .music-kicker { display: none; }
+.overview-player .music-subtitle { display: none; }
+.overview-player .music-player-main .music-info { grid-column: 1; grid-row: auto; width: 100%; min-width: 0; min-height: 40px; text-align: left; margin: 0; }
+.overview-player .music-title { font-size: 1rem; margin: 0; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.overview-player .music-player-transport { gap: 24px; }
+.overview-player .ctrl-btn { width: 36px; height: 38px; border-radius: 10px; }
+.overview-player .ctrl-btn-main { width: 40px; height: 40px; }
+.overview-player .music-controls { gap: 5px; }
+.overview-player .music-volume-inline { max-width: 210px; margin-left: auto; }
+.overview-player .music-visualizer { height: 36px; margin-top: 5px; }
+.overview-player .music-lyrics { padding: 7px 0 0; background: transparent; border: 0; border-top: 1px solid #ffffff0c; border-radius: 0; }
+.overview-player .music-lyrics-head { font-size: .61rem; }
+.overview-player .music-lyrics-body { min-height: 78px; padding: 2px 0; }
+.overview-player .music-lyrics-window { grid-template-rows: 15px 40px 15px; }
+.overview-player .music-lyric-context { font-size: .64rem; }
+.overview-player .music-lyric-current { font-size: .83rem; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.overview-player .music-lyrics-status { font-size: .75rem; }
+.overview-player .music-lyrics-note { font-size: .64rem; }
+.overview-player .music-lyrics-retry { min-height: 32px; }
+/* One frosted backing below the sharp particles, clipped to the existing card masks. */
+@supports (clip-path: path("M0 0H1V1Z")) {
+    body.particles-cards-ready .section-particles-layer[data-active="true"] { -webkit-backdrop-filter: blur(3px) saturate(.85); backdrop-filter: blur(3px) saturate(.85); }
+}
+@supports not (clip-path: path("M0 0H1V1Z")) {
+    body.particles-cards-ready [data-particles-card], body.particles-cards-ready [data-particles-section] .glass-card { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+}
+@media (max-width: 900px) {
+    html[data-profile-view="overview"] .app-container { padding: 24px 16px 100px !important; }
+    html[data-profile-view="overview"] .profile-card { grid-template-columns: 110px minmax(0, 1fr); padding: 20px; gap: 16px; }
+    html[data-profile-view="overview"] .avatar-container { --avatar-stage-size: 106px; width: 110px; }
+    html[data-profile-view="overview"] .discord-widget { grid-column: 1 / -1; grid-row: auto; padding: 12px; flex-direction: row; align-items: center; gap: 14px; }
+    html[data-profile-view="overview"] .focus-status-bubble { margin-bottom: 0; flex: 0 0 auto; max-width: 150px; }
+    html[data-profile-view="overview"] .focus-card-main { flex: 1; }
+    html[data-profile-view="overview"] .focus-message { display: none; }
+    html[data-profile-view="overview"] .social-links { grid-column: 1; }
+    html[data-profile-view="overview"] .bottom-metrics { grid-column: 2; justify-content: flex-end; }
+    html[data-profile-view="overview"] .profile-actions { grid-column: 1 / -1; justify-self: stretch; }
+    html[data-profile-view="overview"] .profile-actions .profile-view-toggle { width: 100%; }
+    html[data-profile-view="overview"] .overview-player { padding: 16px 20px 12px; }
+}
+@media (max-width: 480px) {
+    html[data-profile-view="overview"] .app-container { padding: 18px 12px 100px !important; }
+    html[data-profile-view="overview"] .profile-card { grid-template-columns: 96px minmax(0, 1fr); padding: 16px; gap: 13px; }
+    html[data-profile-view="overview"] .avatar-container { --avatar-stage-size: 92px; width: 96px; }
+    html[data-profile-view="overview"] .name { font-size: 1.04rem; }
+    html[data-profile-view="overview"] .profile-real-name { font-size: .73rem; margin-bottom: 5px; }
+    html[data-profile-view="overview"] .role { font-size: .49rem; letter-spacing: .06em; margin-bottom: 5px; }
+    html[data-profile-view="overview"] .bio { font-size: .72rem; line-height: 1.55; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    html[data-profile-view="overview"] .status-badge { font-size: .59rem; padding: 4px 6px; min-height: 22px; }
+    html[data-profile-view="overview"] .discord-widget { gap: 7px; padding: 9px; }
+    html[data-profile-view="overview"] .focus-status-bubble { max-width: 115px; padding: 5px 7px; }
+    html[data-profile-view="overview"] .focus-bubble-line { font-size: .53rem; gap: 5px; }
+    html[data-profile-view="overview"] .discord-avatar-container { display: none; }
+    html[data-profile-view="overview"] .discord-username { font-size: .65rem; }
+    html[data-profile-view="overview"] .discord-act-main { font-size: .62rem; }
+    html[data-profile-view="overview"] .social-links { grid-column: 1 / -1; grid-row: 4; justify-self: start; width: max-content; gap: 3px; flex-wrap: nowrap; }
+    html[data-profile-view="overview"] .social-btn { width: 20px; }
+    html[data-profile-view="overview"] .bottom-metrics { grid-column: 1 / -1; grid-row: 4; justify-self: end; width: max-content; gap: 4px; }
+    html[data-profile-view="overview"] .view-badge { padding: 5px 6px; font-size: .53rem; gap: 4px; }
+    html[data-profile-view="overview"] .overview-player { padding: 14px 16px 12px; }
+    .overview-player .music-player-top { grid-template-columns: 70px minmax(0, 1fr); gap: 12px; align-items: start; }
+    .overview-player .music-player-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .overview-player .music-title { font-size: .85rem; line-height: 1.4; }
+    .overview-player .music-player-transport { gap: 8px; flex-wrap: wrap; }
+    .overview-player .music-volume-inline { flex-basis: 100%; max-width: none; }
+    .overview-player .music-volume-inline .music-setting-head { display: none; }
+    .overview-player .music-controls { gap: 7px; }
+    .overview-player .music-time-row { font-size: .6rem; }
+    .overview-player .music-lyric-current { font-size: .77rem; }
+    .overview-player .music-visualizer { height: 30px; }
+    #overview-music-slot { min-height: 246px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-profile-view] .profile-card, .profile-view-toggle { transition: none; }
+    .overview-player .music-cover::after { animation: none; opacity: 0; }
+}
+/* One consistent icon strip; labels remain accessible and appear on intent. */
+html[data-profile-view] .nav-menu {
+    display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+    justify-content: center; gap: 7px; overflow: visible;
+}
+html[data-profile-view] .nav-menu .nav-link {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px;
+    padding: 0; gap: 0; font-size: 0; line-height: 0; border-radius: 10px; overflow: visible;
+}
+html[data-profile-view] .nav-menu .nav-link i { font-size: .9rem; line-height: 1; width: 20px; text-align: center; }
+html[data-profile-view] .nav-menu .nav-link::after {
+    content: attr(data-nav-label); position: absolute; top: calc(100% + 8px); left: 50%;
+    transform: translate(-50%, -3px); opacity: 0; visibility: hidden; pointer-events: none; z-index: 120;
+    padding: 7px 10px; border: 1px solid var(--border-dim); border-radius: 8px;
+    color: var(--text-main); background: #0d0d0df5; box-shadow: 0 6px 18px #0005;
+    white-space: nowrap; font: 500 .68rem/1.4 var(--font-sans);
+    transition: opacity 120ms, transform 120ms, visibility 120ms;
+}
+html[data-profile-view] .nav-menu .nav-link:focus-visible::after { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+@media (hover: hover) and (pointer: fine) {
+    html[data-profile-view] .nav-menu .nav-link:hover::after { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+}
+@media (max-width: 360px) {
+    html[data-profile-view] .nav-menu { gap: 4px; }
+}

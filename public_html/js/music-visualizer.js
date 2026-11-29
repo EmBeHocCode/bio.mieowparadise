@@ -42,21 +42,22 @@
                 paint.globalAlpha = bar.alpha * .7;
                 paint.strokeRect(bar.x, bar.y, bar.w, bar.h);
                 if (!bar.direction || !bar.gap || bar.alpha < .01) continue;
-                // Thin tapered diffraction streak at the separator, not a round orb.
+                // Paired tapered streaks at the upper/lower tip edges of each column.
                 const x = bar.direction > 0 ? bar.x + bar.w : bar.x;
-                const y = bar.y + bar.h + bar.gap / 2;
                 const available = bar.direction > 0 ? width - x - 2 : x - 2;
                 const reach = Math.min(available, 10 + bar.level * 13 + pulse * 7);
                 if (reach < 2) continue;
                 const tip = x + bar.direction * reach;
-                const shine = paint.createLinearGradient(x, y, tip, y);
-                shine.addColorStop(0, '#ffffff'); shine.addColorStop(.24, color); shine.addColorStop(1, '#0000');
-                paint.fillStyle = shine;
-                paint.globalAlpha = bar.alpha * (.16 + bar.level * .4 + pulse * .2);
-                paint.beginPath(); paint.moveTo(x - bar.direction, y);
-                paint.lineTo(x + bar.direction * 1.2, y - .65);
-                paint.lineTo(tip, y); paint.lineTo(x + bar.direction * 1.2, y + .65);
-                paint.closePath(); paint.fill();
+                for (const y of [bar.y, bar.y + bar.h]) {
+                    const shine = paint.createLinearGradient(x, y, tip, y);
+                    shine.addColorStop(0, '#ffffff'); shine.addColorStop(.24, color); shine.addColorStop(1, '#0000');
+                    paint.fillStyle = shine;
+                    paint.globalAlpha = bar.alpha * (.16 + bar.level * .4 + pulse * .2);
+                    paint.beginPath(); paint.moveTo(x - bar.direction, y);
+                    paint.lineTo(x + bar.direction * 1.2, y - .65);
+                    paint.lineTo(tip, y); paint.lineTo(x + bar.direction * 1.2, y + .65);
+                    paint.closePath(); paint.fill();
+                }
             }
             paint.restore(); paint.shadowBlur = 0; paint.globalAlpha = 1;
         }

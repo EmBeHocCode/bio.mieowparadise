@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <script src="./js/profile-layout.js?v=2-square-profile"></script>
+    <script src="./js/profile-layout.js?v=3-artwork-layout"></script>
     <script src="./js/page-arrival.js?v=2-ready-handoff"></script>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -46,7 +46,8 @@
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
     <link rel="stylesheet" href="./css/page-arrival.css?v=3-profile-identity">
-    <link rel="stylesheet" href="./css/profile-layout.css?v=2-square-profile">
+    <link rel="stylesheet" href="./css/profile-layout.css?v=3-artwork-toggle">
+    <link rel="stylesheet" href="./css/music-artwork.css?v=1-split-spectrum">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
 </head>
 
@@ -277,7 +278,7 @@
                 </div>
             </div>
             <section class="overview-player music-player glass-card" id="overview-music" data-particles-card="overview-music" aria-label="Trình phát nhạc gọn">
-                <div class="overview-music-heading"><span><i class="fas fa-headphones" aria-hidden="true"></i> <span data-vi="Đang phát" data-en="Now playing">Đang phát</span></span><div class="overview-music-actions"><span class="overview-music-live" aria-hidden="true"></span><button class="profile-music-toggle" data-music-action="hide" type="button" aria-controls="overview-music" aria-expanded="true"><i class="fas fa-minus" aria-hidden="true"></i><span>Ẩn nhạc</span></button></div></div>
+                <div class="overview-music-heading"><span><i class="fas fa-headphones" aria-hidden="true"></i> <span data-vi="Đang phát" data-en="Now playing">Đang phát</span></span><div class="overview-music-actions"><span class="overview-music-live" aria-hidden="true"></span><button class="profile-music-layout-toggle profile-music-toggle-style" type="button" aria-controls="overview-music-slot" aria-pressed="false"><i class="fas fa-record-vinyl" aria-hidden="true"></i><span>Bìa lớn</span></button><button class="profile-music-toggle" data-music-action="hide" type="button" aria-controls="overview-music" aria-expanded="true"><i class="fas fa-minus" aria-hidden="true"></i><span>Ẩn nhạc</span></button></div></div>
                 <div id="overview-music-slot"></div>
             </section>
         </aside>
@@ -939,9 +940,9 @@
     <script src="./js/music-lyrics.js?v=6-line-transitions"></script>
     <script src="./js/music-library.js?v=2-vietnamese-titles"></script>
     <script src="./js/music-analysis.js?v=2-panel-independent"></script>
-    <script src="./js/music-visualizer.js?v=4-overview-spectrum"></script>
+    <script src="./js/music-visualizer.js?v=5-split-spectrum"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
-    <script src="./js/profile-music-stage.js?v=2-hide-presentation"></script>
+    <script src="./js/profile-music-stage.js?v=3-shared-artwork"></script>
     <script src="./js/script.js?v=centered-profile-player-4"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>

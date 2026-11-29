@@ -15,6 +15,12 @@
             for (const node of nodes) if (node.parentNode !== destination) {
                 if (inline) host.append(node); else panel.insertBefore(node, marker);
             }
+            const spectrum = nodes.find(node => node.id === 'music-visualizer');
+            const layout = inline && document.documentElement.dataset.musicLayout === 'album' ? 'split' : 'bars';
+            if (spectrum && spectrum.dataset.layout !== layout) {
+                spectrum.dataset.layout = layout;
+                spectrum.dispatchEvent(new Event('bio:musiclayoutchange'));
+            }
             host.closest('#overview-music').inert = !inline;
             const nextVisible = inline || consoleOpen;
             if (nextVisible !== visible) { visible = nextVisible; onVisible(visible); }

@@ -185,16 +185,16 @@ html[data-profile-view] .nav-menu .nav-link:focus-visible::after { visibility: v
 /* Hide the shared player's presentation, keeping audio and its analysis running. */
 .overview-player[hidden], .profile-music-toggle[hidden] { display: none !important; }
 .overview-music-actions { display: inline-flex; align-items: center; gap: 13px; }
-.profile-music-toggle {
+.profile-music-toggle, .profile-music-toggle-style {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     min-height: 34px; padding: 6px 10px; border-radius: 9px;
     border: 1px solid var(--border-dim); background: #0b0b0b80; color: var(--text-muted);
     font: 500 .67rem/1.3 var(--font-sans); cursor: pointer;
     transition: color 140ms, background 140ms, border-color 140ms;
 }
-.profile-music-toggle:hover { color: var(--text-main); background: #151515; border-color: var(--effect-border-color); }
-.profile-music-toggle:focus-visible { outline: 2px solid var(--effect-text-color); outline-offset: 3px; }
-.profile-music-toggle i { color: var(--effect-text-color); font-size: .7rem; }
+:is(.profile-music-toggle, .profile-music-toggle-style):hover { color: var(--text-main); background: #151515; border-color: var(--effect-border-color); }
+:is(.profile-music-toggle, .profile-music-toggle-style):focus-visible { outline: 2px solid var(--effect-text-color); outline-offset: 3px; }
+:is(.profile-music-toggle, .profile-music-toggle-style) i { color: var(--effect-text-color); font-size: .7rem; }
 
 /* A balanced, nearly square overview when the music presentation is tucked away. */
 html[data-profile-view="overview"][data-overview-music="hidden"] .sidebar-wrapper { width: min(560px, 100%); }
@@ -235,6 +235,9 @@ html[data-profile-view="overview"][data-overview-music="hidden"] .profile-action
     html[data-profile-view="overview"][data-overview-music="hidden"] .view-badge { font-size: .57rem; padding: 5px 6px; }
 }
 @media (max-width: 480px) {
+    .overview-music-actions { gap: 6px; }
+    .overview-music-actions .overview-music-live { display: none; }
+    .overview-music-actions > button { padding-inline: 7px; gap: 5px; font-size: .63rem; }
     html[data-profile-view="overview"][data-overview-music="hidden"] .profile-card {
         grid-template-columns: 86px minmax(0, 1fr); padding: 16px; gap: 12px 10px;
         grid-template-areas: "avatar identity" "focus focus" "nav nav" "social social" "metrics metrics" "actions actions";

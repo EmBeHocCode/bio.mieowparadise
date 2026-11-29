@@ -15,6 +15,7 @@
         let bins = null, waveform = null, levels = new Float32Array(24), peaks = new Float32Array(24), bands = [];
         let width = 1, height = 78, color = '#ff0066', gradient = null, reflection = null;
         let bassAverage = 0, rmsAverage = 0, pulse = 0;
+        let artBounds = null;
         let open = false, inView = true, disposed = false, raf = 0, last = 0;
         const visible = () => !disposed && open && inView && !document.hidden;
         const audible = () => !audio.paused && !audio.ended && !audio.seeking &&
@@ -24,6 +25,7 @@
 
         function draw() {
             paint.clearRect(0, 0, width, height);
+            if (canvas.dataset.layout === 'split') { drawSplit(); return; }
             const baseline = height * .76;
             const maxHeight = baseline - 7;
             const count = levels.length * 2;
@@ -57,6 +59,47 @@
             paint.shadowBlur = 0;
         }
 
+        // Two complementary frequency rails: bass at bottom-left and top-right.
+        // These are the same FFT levels as the original spectrum, with no extra graph or loop.
+        function drawSplit() {
+            const art = artBounds || { x: width * .13, y: height * .12, width: width * .74, height: height * .76 };
+            const count = levels.length, step = art.height / count, barHeight = Math.max(2, step * .55);
+            const gap = Math.min(8, width * .02);
+            const room = Math.max(2, Math.min(art.x - gap - 3, width - art.x - art.width - gap - 3));
+            const top = art.y + step * .5;
+            paint.shadowColor = color; paint.shadowBlur = 3 + pulse * 5;
+            for (let side = 0; side < 2; side++) {
+                const rail = side ? art.x + art.width + gap : art.x - gap;
+                const ink = paint.createLinearGradient(side ? rail : rail - room, 0, side ? rail + room : rail, 0);
+                ink.addColorStop(0, side ? color : '#fff7fb'); ink.addColorStop(1, side ? '#fff7fb' : color);
+                for (let row = 0; row < count; row++) {
+                    const band = side ? row : count - 1 - row;
+                    const level = levels[band], length = 2 + level * room;
+                    const y = top + row * step - barHeight / 2;
+                    paint.globalAlpha = .18 + Math.min(.82, level * 1.25); paint.fillStyle = ink;
+                    paint.beginPath(); paint.roundRect(side ? rail : rail - length, y, length, barHeight, Math.min(2, barHeight / 2)); paint.fill();
+                    if (peaks[band] > .03) {
+                        paint.globalAlpha = .35 + Math.min(.65, level); paint.fillStyle = '#fff7fb';
+                        const x = side ? rail + Math.min(room, peaks[band] * room) : rail - Math.min(room, peaks[band] * room);
+                        paint.fillRect(x, y, 1.2, barHeight);
+                    }
+                }
+            }
+            paint.globalAlpha = 1; paint.shadowBlur = 0;
+        }
+
+        function measureArtwork() {
+            artBounds = null;
+            if (canvas.dataset.layout !== 'split') return;
+            const cover = canvas.parentElement?.querySelector('.music-cover');
+            if (!cover) return;
+            const c = canvas.getBoundingClientRect(), r = cover.getBoundingClientRect();
+            if (c.width && c.height) artBounds = {
+                x: (r.x - c.x) * width / c.width, y: (r.y - c.y) * height / c.height,
+                width: r.width * width / c.width, height: r.height * height / c.height
+            };
+        }
+
         function rest(state = 'idle') {
             cancelFrame(); levels.fill(0); peaks.fill(0);
             bassAverage = rmsAverage = pulse = 0;
@@ -73,6 +116,7 @@
             canvas.width = Math.round(width * ratio);
             canvas.height = Math.round(height * ratio);
             paint.setTransform(ratio, 0, 0, ratio, 0, 0);
+            measureArtwork();
             updateColors();
             if (analyser) {
                 const hzPerBin = context.sampleRate / analyser.fftSize;
@@ -206,6 +250,7 @@
         on(reduced, 'change', sync);
         on(window, 'pagehide', () => rest('idle'));
         on(window, 'pageshow', sync);
+        on(canvas, 'bio:musiclayoutchange', resize);
         color = getComputedStyle(canvas).color;
         resize(); rest();
 

@@ -6,6 +6,7 @@ Mỗi lần mở/tải lại trang đều mặc định profile ngang giữa mà
 
 - **Tổng quan:** một profile tối đa 900px, avatar + danh tính + mô tả + trạng thái, menu ngang chỉ có icon. Hover hoặc focus hiện nhãn; icon có aria-label và cập nhật VI/EN. Mobile giới hạn mô tả ngắn ba dòng; mở chi tiết sẽ thấy đầy đủ nội dung gốc.
 - **Ẩn nhạc:** nút ở đầu bảng nhạc ẩn phần trình bày, gom cùng hồ sơ thành thẻ gần vuông tối đa 560px giữa trang. Avatar và thông tin ở hàng đầu, trạng thái, menu icon và các hành động xếp lại bên dưới. Nút Hiện nhạc trong thẻ khôi phục bảng nhạc và bố cục ngang. Điện thoại dùng chiều cao tự nhiên để chữ và nút không tràn. Mỗi lần tải lại vẫn mặc định hiện nhạc.
+- **Bìa lớn:** nút chuyển dạng ở đầu bảng nhạc đổi qua lại giữa bố cục gốc và bố cục bìa lớn. Khi chọn bìa lớn, cả hồ sơ và player thu còn tối đa 760px; bìa bên trái, điều khiển bên phải, lyrics bên dưới điều khiển. Mobile xếp bìa trên để giữ kích thước nút và chữ. Ẩn/hiện nhạc và mở/đóng console giữ lựa chọn này trong phiên; reload trả về bố cục gốc.
 - **Chi tiết:** nút Xem chi tiết hoặc một icon section chuyển nguyên profile về vị trí sidebar hiện có; nội dung đầy đủ hiển thị phía bên phải. Ở màn hình nhỏ, giữ bố cục xếp dọc vốn có. Thu gọn đưa về hồ sơ giữa trang.
 - `js/profile-layout.js` đặt trạng thái trước paint. Main ẩn được đặt hidden/inert. Chuyển cảnh dùng Web Animations trên chính profile, không transform/filter ancestor của phần tử fixed. Nhấn nhanh, resize, reduced motion hoặc pagehide đều hủy chuyển động cũ; trạng thái ngữ nghĩa luôn được cập nhật ngay.
 
@@ -16,6 +17,10 @@ Mỗi lần mở/tải lại trang đều mặc định profile ngang giữa mà
 Chỉ nút Music trên dock mở console. Player gọn không tự mở console khi bấm các nút. Console đóng thì các node trở lại player gọn nếu đang xem tổng quan và chưa ẩn nhạc; khi ẩn nhạc hoặc ở chế độ chi tiết chúng nằm trong console như trước. Ẩn nhạc không dừng audio, không đổi bài, vị trí tua, âm lượng, cover hay analyser của nền. Khi chỉ ẩn bảng nhạc, controller lyrics và spectrum được cho nghỉ. Chiều cao host được giữ khi chuyển vị trí để tránh đẩy profile phía sau backdrop.
 
 Lyrics và spectrum dùng controller gốc; IntersectionObserver của spectrum theo viewport để dùng được ở cả hai vị trí. Tính năng Space sau khi tua vẫn dùng input gốc. Sóng nền Letter Glitch và analyser dùng chung giữ nguyên.
+
+Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Renderer `split` vẽ hai dải tần bên trái/phải ảnh: bass ở góc trái dưới và góc phải trên, tạo nhịp chéo ngược chiều. Giá trị vẫn lấy từ cùng FFT, không nhân đôi AudioContext/analyser/RAF. Đổi sang console tự trả về renderer thanh ngang và đổi lại khi đóng. Bật reduced motion cho sóng đứng yên.
+
+`css/focus-stability.css` giữ avatar Current focus ở mọi dạng hồ sơ. Bubble ngày/giờ/vị trí có hàng cao 30px riêng phía trên; nội dung Current focus ở hàng cố định bên dưới, không trôi ngang khi bubble đổi độ dài.
 
 Canvas Shatter của tên đo kích thước CSS cục bộ và baseline theo offsetTop, tránh lấy kích thước viewport đã bị FLIP scale. Khi đổi dạng ngang/vuông/sidebar, hiệu ứng giữ đúng dòng tên. Hover từ trạng thái nghỉ khởi động bằng timestep khác 0.
 

@@ -6,6 +6,11 @@
     try { base = new URL(endpoint); if (!['https:', 'http:'].includes(base.protocol)) return; } catch { return; }
     let config = null, version = '', pending = null, events = null, disposed = false;
     const fingerprints = new Map();
+    const imageWatchers = new Map();
+    function watchProfileImage(image, frame, key) {
+        if (!imageWatchers.has(image)) imageWatchers.set(image, window.MeowImageFraming.watch(image, frame, () => config.profile.imageAdjustments?.[key] || { fit: key === 'frame' ? 'contain' : 'cover' }, key === 'frame'));
+        imageWatchers.get(image).update();
+    }
     const api = { ready: null, get config() { return config; }, refresh };
     window.MeowLiveContent = api;
     const signal = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
@@ -92,15 +97,18 @@
                 avatar.parentElement.querySelectorAll('source').forEach(source => source.remove()); avatar.src = url(p.avatar); avatar.alt = `${p.displayName} Avatar`;
                 avatar.style.setProperty('--owner-image-zoom', String(adjust.avatar?.scale ?? 1));
                 avatar.style.objectFit = adjust.avatar?.fit || 'cover';
+                watchProfileImage(avatar, avatar.parentElement, 'avatar');
             }
             const frame = document.querySelector('img.avatar-frame');
-            if (frame) { frame.hidden = !p.frame; if (p.frame) frame.src = url(p.frame); frame.style.setProperty('--owner-frame-zoom', String(adjust.frame?.scale ?? 1)); frame.style.objectFit = adjust.frame?.fit || 'contain'; }
+            if (frame) { frame.hidden = !p.frame; if (p.frame) frame.src = url(p.frame); frame.style.setProperty('--owner-frame-zoom', String(adjust.frame?.scale ?? 1)); frame.style.objectFit = adjust.frame?.fit || 'contain'; watchProfileImage(frame, frame.parentElement, 'frame'); }
             const focus = document.querySelector('.discord-avatar');
             if (focus) {
                 if (!focus.parentElement.classList.contains('owner-focus-crop')) { const crop = node('span', 'owner-focus-crop'); focus.before(crop); crop.append(focus); }
                 focus.src = url(p.focusAvatar); focus.style.setProperty('--owner-image-zoom', String(adjust.focusAvatar?.scale ?? 1)); focus.style.objectFit = adjust.focusAvatar?.fit || 'cover';
+                watchProfileImage(focus, focus.parentElement, 'focusAvatar');
             }
             signal('bio:identitychange');
+            window.MeowOwnerImages?.remember(p);
         });
     }
     function appearance() {
@@ -179,8 +187,8 @@
     function disconnect() { events?.close(); events = null; }
     document.addEventListener('bio:languagechange', translate);
     document.addEventListener('visibilitychange', () => { if (document.hidden) disconnect(); else { refresh(); connect(); } });
-    window.addEventListener('pagehide', () => { disposed = true; disconnect(); });
-    window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; refresh(); connect(); } });
+    window.addEventListener('pagehide', () => { disposed = true; disconnect(); imageWatchers.forEach(w => w.dispose()); imageWatchers.clear(); });
+    window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; fingerprints.delete('profile'); if (config) applyIdentity(); refresh(); connect(); } });
     // Defers application until the existing script initializers are installed.
-    api.ready = new Promise(resolve => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', resolve, { once: true }) : resolve()).then(refresh).then(connect);
+    api.ready = new Promise(resolve => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', resolve, { once: true }) : resolve()).then(refresh).then(() => { window.MeowOwnerImages?.complete(); connect(); });
 })();

@@ -18,8 +18,10 @@ test('small and non-square managed covers fill the frame; each saved scale appli
     assert.equal(values['--cover-image-width'], '640px'); assert.equal(values['--cover-image-height'], '320px');
     assert.equal(fixture.image.src, cover.url);
     cover.fit = 'contain'; cover.scale = 1.5;
+    cover.x = 100; cover.y = -100;
     fixture.document.dispatchEvent(new Event('bio:coverschange'));
     assert.equal(values['--cover-image-width'], '480px'); assert.equal(values['--cover-image-height'], '240px');
+    assert.equal(values['--cover-image-x'], '80px'); assert.equal(values['--cover-image-y'], '-40px');
     assert.equal(fixture.image.src, cover.url); assert.equal(fixture.requests.length, 0);
     fixture.controller.dispose();
 });
@@ -29,6 +31,7 @@ async function create(fetcher, options = {}) {
     const window = { addEventListener() {}, removeEventListener() {}, ...options.window };
     const image = { src: coverFolder + 'avt1.png', alt: '', addEventListener() {}, removeEventListener() {}, ...options.image };
     const document = Object.assign(new EventTarget(), { baseURI: base });
+    vm.runInNewContext(readFileSync(new URL('../js/image-framing.js', import.meta.url), 'utf8'), { window });
     vm.runInNewContext(source, {
         window, document, URL, AbortController, setTimeout, clearTimeout,
         fetch: async (url, options) => { requests.push(url); return fetcher(url, options); },

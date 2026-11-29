@@ -16,7 +16,7 @@
     window.createMusicCoverController = (image) => {
         if (!image) return null;
         const frame = image.parentElement;
-        let fitMode = 'cover', zoom = 1;
+        let fitMode = 'cover', zoom = 1, panX = 0, panY = 0;
         function fitCover() {
             if (!frame || !image.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
             // Fill small images too; preserve aspect ratio and clip inside the frame.
@@ -25,6 +25,9 @@
             const dpr = window.devicePixelRatio || 1;
             image.style.setProperty('--cover-image-width', `${Math.floor(image.naturalWidth * scale * dpr) / dpr}px`);
             image.style.setProperty('--cover-image-height', `${Math.floor(image.naturalHeight * scale * dpr) / dpr}px`);
+            const g = window.MeowImageFraming?.geometry(image.naturalWidth, image.naturalHeight, frame.clientWidth, frame.clientHeight, { fit: fitMode, scale: zoom, x: panX, y: panY });
+            image.style.setProperty('--cover-image-x', `${g?.x || 0}px`);
+            image.style.setProperty('--cover-image-y', `${g?.y || 0}px`);
         }
         const fitObserver = frame && window.ResizeObserver ? new ResizeObserver(fitCover) : null;
         fitObserver?.observe(frame);
@@ -57,6 +60,7 @@
             const cover = pick(current.id);
             fitMode = cover?.fit === 'contain' ? 'contain' : 'cover';
             zoom = Math.max(.5, Math.min(3, Number(cover?.scale) || 1));
+            panX = cover?.x || 0; panY = cover?.y || 0;
             const source = cover ? cover.src : placeholder;
             image.alt = `Ảnh bìa: ${current.title}`;
             if (image.src !== source) image.src = source;
@@ -84,7 +88,7 @@
 
         async function refresh(force = false) {
             const managed = window.MeowLiveContent?.config?.covers;
-            if (managed) { applyCatalog(managed.map(c => ({ file: c.id, src: new URL(c.url, document.baseURI).href, fit: c.fit, scale: c.scale }))); return; }
+            if (managed) { applyCatalog(managed.map(c => ({ file: c.id, src: new URL(c.url, document.baseURI).href, fit: c.fit, scale: c.scale, x: c.x, y: c.y }))); return; }
             if (disposed || request || (!force && Date.now() - lastFetch < 30000)) return;
             lastFetch = Date.now();
             const controller = new AbortController();
@@ -168,7 +172,7 @@
         return {
             clearTrack(title = '') {
                 current = null;
-                fitMode = 'cover'; zoom = 1;
+                fitMode = 'cover'; zoom = 1; panX = panY = 0;
                 image.alt = title;
                 image.src = placeholder;
                 fitCover();

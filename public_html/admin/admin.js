@@ -4,6 +4,49 @@
     const state = { session: null, config: null, revision: '', media: [], fields: [], history: [], publicBase: '', tab: 'overview', playlist: '', track: '', dirty: false, busy: false, lyrics: new Map() };
     const titles = { overview: 'Tổng quan', music: 'Nhạc & lời bài hát', content: 'Hồ sơ & nội dung', projects: 'Dự án & liên kết', appearance: 'Giao diện' };
     let toastTimer, editorTimer, lyricsRequest = 0;
+    const previewDisposers = [];
+    function watchPreview(image, frame, getSettings, freePan = false) {
+        const watcher = window.MeowImageFraming.watch(image, frame, getSettings, freePan);
+        previewDisposers.push(() => watcher.dispose()); image.draggable = false;
+        return watcher;
+    }
+    function panControls(view, image, frame, settings, label, onChange, freePan = false) {
+        const axes = {}, outputs = {};
+        const update = () => {
+            for (const axis of ['x', 'y']) { settings[axis] = window.MeowImageFraming.clamp(settings[axis]); axes[axis].value = settings[axis]; outputs[axis].textContent = `${Math.round(settings[axis])}%`; }
+            onChange(); setDirty();
+        };
+        const rows = ['x', 'y'].map(axis => {
+            outputs[axis] = node('output', { class: 'cover-scale-value' }, `${Math.round(settings[axis] || 0)}%`);
+            const row = field(`${axis === 'x' ? 'Ngang' : 'Dọc'} — ${label}`, settings[axis] || 0, value => { settings[axis] = value; update(); }, { type: 'range', numeric: true, min: -100, max: 100, step: 1 });
+            axes[axis] = row.querySelector('input');
+            return node('div', {}, [row, outputs[axis]]);
+        });
+        let drag = null;
+        view.tabIndex = 0; view.setAttribute('role', 'group'); view.setAttribute('aria-label', `Kéo căn ${label}; dùng phím mũi tên để chỉnh vị trí`); view.classList.add('image-pan-surface');
+        view.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
+            const g = window.MeowImageFraming.geometry(image.naturalWidth, image.naturalHeight, frame.clientWidth, frame.clientHeight, settings, freePan);
+            if (!g) return;
+            const bounds = frame.getBoundingClientRect();
+            drag = { id: event.pointerId, x: settings.x || 0, y: settings.y || 0, clientX: event.clientX, clientY: event.clientY, g, ratioX: frame.clientWidth / bounds.width, ratioY: frame.clientHeight / bounds.height };
+            view.focus({ preventScroll: true }); view.setPointerCapture(event.pointerId); view.classList.add('is-dragging'); event.preventDefault();
+        });
+        view.addEventListener('pointermove', event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            if (drag.g.rangeX > .01) settings.x = drag.x + (event.clientX - drag.clientX) * drag.ratioX / drag.g.rangeX * 100;
+            if (drag.g.rangeY > .01) settings.y = drag.y + (event.clientY - drag.clientY) * drag.ratioY / drag.g.rangeY * 100;
+            update();
+        });
+        const stop = event => { if (!drag || event.pointerId !== drag.id) return; if (view.hasPointerCapture(event.pointerId)) view.releasePointerCapture(event.pointerId); drag = null; view.classList.remove('is-dragging'); };
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(event, stop);
+        view.addEventListener('keydown', event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const key = { ArrowLeft: ['x', -1], ArrowRight: ['x', 1], ArrowUp: ['y', -1], ArrowDown: ['y', 1] }[event.key];
+            if (!key) return; event.preventDefault(); settings[key[0]] = (settings[key[0]] || 0) + key[1] * (event.shiftKey ? 10 : 2); update();
+        });
+        return node('div', { class: 'image-pan-controls' }, [...rows, button('Đưa về giữa', () => { settings.x = settings.y = 0; update(); }), node('p', { class: 'hint' }, 'Kéo trực tiếp trong preview hoặc chỉnh Ngang / Dọc. Phím mũi tên cũng di chuyển được; Shift để dịch nhanh.')]);
+    }
     function node(tag, attributes = {}, children = []) {
         const element = document.createElement(tag);
         for (const [key, value] of Object.entries(attributes)) {
@@ -110,8 +153,7 @@
             const image = preview.querySelector(`[data-preview-image="${key}"]`); if (!image) continue;
             const source = assetUrl(p[key]); image.hidden = !source;
             if (source && image.src !== source) image.src = source;
-            image.style.objectFit = settings[key]?.fit || (key === 'frame' ? 'contain' : 'cover');
-            image.style.transform = `scale(${settings[key]?.scale ?? 1})`;
+            window.MeowImageFraming.paint(image, image.parentElement, settings[key] || { fit: key === 'frame' ? 'contain' : 'cover' }, key === 'frame');
         }
     }
     function ownerImageField(label, value, change, key) {
@@ -123,9 +165,15 @@
         const stage = node('div', { class: 'owner-preview-stage' }, crop);
         if (key !== 'focusAvatar') stage.append(node('img', { class: 'owner-preview-frame', 'data-preview-image': 'frame', alt: 'Khung đại diện' }));
         preview.append(stage); syncOwnerPreview(preview);
+        preview.querySelectorAll('[data-preview-image]').forEach(image => {
+            const kind = image.dataset.previewImage;
+            watchPreview(image, image.parentElement, () => p.imageAdjustments[kind] || { fit: kind === 'frame' ? 'contain' : 'cover' }, kind === 'frame');
+        });
         const sync = () => { document.querySelectorAll('[data-owner-preview]').forEach(syncOwnerPreview); syncOwnerPreview(preview); };
         const output = node('output', { class: 'cover-scale-value' }, `${Math.round(settings.scale * 100)}%`);
         const range = field(`Scale ${label.toLowerCase()}`, settings.scale, v => { settings.scale = v; output.textContent = `${Math.round(v * 100)}%`; sync(); }, { type: 'range', numeric: true, min: .5, max: key === 'frame' ? 1.5 : 3, step: .05 });
+        const target = preview.querySelector(`[data-preview-image="${key}"]`);
+        const position = panControls(preview, target, target.parentElement, settings, label.toLowerCase(), sync, key === 'frame');
         return node('div', { class: 'span-2 owner-image-editor', 'data-image-editor': key }, [
             node('h3', {}, label), preview,
             node('div', { class: 'form-grid' }, [
@@ -133,6 +181,7 @@
                 field('Cách vừa khung', settings.fit, v => { settings.fit = v; sync(); }, { options: [{ value: 'cover', label: 'Phủ kín khung' }, { value: 'contain', label: 'Hiện toàn ảnh' }] }),
                 node('div', {}, [node('div', { class: 'cover-scale-header' }, [node('span', {}, 'Thu / phóng'), output]), range])
             ]),
+            position,
             node('div', { class: 'actions' }, [button('Chọn ảnh từ máy', async () => {
                 const [file] = await pickFiles('image/png,image/jpeg,image/webp,image/gif,image/avif'); if (!file) return;
                 notice('Đang tải ảnh…'); const media = await uploadFile(file); change(media.url); setDirty(); render(); notice('Đã tải ảnh. Căn Scale rồi bấm Lưu & áp dụng.');
@@ -236,14 +285,16 @@
             const image = node('img', { src: assetUrl(cover.url), alt: cover.name, loading: 'lazy' });
             const percent = node('output', { class: 'cover-scale-value' });
             const preview = node('div', { class: 'cover-crop-preview' }, image);
-            const sync = () => { image.style.objectFit = cover.fit || 'cover'; image.style.transform = `scale(${cover.scale ?? 1})`; percent.textContent = `${Math.round((cover.scale ?? 1) * 100)}%`; };
+            const watcher = watchPreview(image, preview, () => cover);
+            const sync = () => { watcher.update(); percent.textContent = `${Math.round((cover.scale ?? 1) * 100)}%`; };
             const scale = field('Scale ảnh bìa', cover.scale ?? 1, v => { cover.scale = v; sync(); }, { type: 'range', numeric: true, min: .5, max: 3, step: .05 });
             const fit = field('Cách vừa khung', cover.fit || 'cover', v => { cover.fit = v; sync(); }, { options: [{ value: 'cover', label: 'Phủ kín khung' }, { value: 'contain', label: 'Hiện toàn ảnh' }] });
             const reset = button('Về 100%', () => { cover.scale = 1; scale.querySelector('input').value = '1'; sync(); setDirty(); });
+            const position = panControls(preview, image, preview, cover, `ảnh bìa ${cover.name}`, sync);
             sync();
-            return node('div', { class: 'media-card cover-editor' }, [preview, node('p', {}, cover.name), fit, node('div', { class: 'cover-scale-header' }, [node('span', {}, 'Thu / phóng'), percent]), scale, reset, checkbox('Chọn ngẫu nhiên', cover.enabled, checked => { cover.enabled = checked; }), button('Gỡ khỏi bộ ảnh', () => { c.covers.splice(c.covers.indexOf(cover), 1); setDirty(); render(); }, 'secondary')]);
+            return node('div', { class: 'media-card cover-editor' }, [preview, node('p', {}, cover.name), fit, node('div', { class: 'cover-scale-header' }, [node('span', {}, 'Thu / phóng'), percent]), scale, reset, position, checkbox('Chọn ngẫu nhiên', cover.enabled, checked => { cover.enabled = checked; }), button('Gỡ khỏi bộ ảnh', () => { c.covers.splice(c.covers.indexOf(cover), 1); setDirty(); render(); }, 'secondary')]);
         }));
-        return panel('Bộ ảnh bìa ngẫu nhiên', 'Căn riêng từng ảnh: phủ kín hoặc hiện toàn ảnh, Scale 50–300%. Preview đúng khung vuông; bấm Lưu & áp dụng để cập nhật Bio. Ảnh nhỏ được phóng vừa khung, ảnh nguồn 800×800 px trở lên sẽ rõ hơn.', [grid], [button('+ Tải ảnh bìa', async () => { const files = await pickFiles('image/png,image/jpeg,image/webp,image/gif,image/avif', true); if (!files.length) return; state.busy = true; updateSaveState(); try { for (let i = 0; i < files.length; i++) { notice(`Đang tải ảnh ${i + 1}/${files.length}…`); const media = await uploadFile(files[i]); c.covers.push({ id: unique('cover'), name: media.name, url: media.url, enabled: true, fit: 'cover', scale: 1 }); setDirty(); } render(); notice('Đã tải ảnh. Em có thể chỉnh Scale, rồi bấm Lưu & áp dụng.'); } finally { state.busy = false; updateSaveState(); } })]);
+        return panel('Bộ ảnh bìa ngẫu nhiên', 'Căn riêng từng ảnh: phủ kín hoặc hiện toàn ảnh, Scale 50–300%. Ảnh dài: chọn Phủ kín rồi kéo chọn đoạn muốn hiện. Preview đúng khung vuông; bấm Lưu & áp dụng để cập nhật Bio. Ảnh nhỏ được phóng vừa khung, ảnh nguồn 800×800 px trở lên sẽ rõ hơn.', [grid], [button('+ Tải ảnh bìa', async () => { const files = await pickFiles('image/png,image/jpeg,image/webp,image/gif,image/avif', true); if (!files.length) return; state.busy = true; updateSaveState(); try { for (let i = 0; i < files.length; i++) { notice(`Đang tải ảnh ${i + 1}/${files.length}…`); const media = await uploadFile(files[i]); c.covers.push({ id: unique('cover'), name: media.name, url: media.url, enabled: true, fit: 'cover', scale: 1 }); setDirty(); } render(); notice('Đã tải ảnh. Em có thể chỉnh Scale, rồi bấm Lưu & áp dụng.'); } finally { state.busy = false; updateSaveState(); } })]);
     }
     function filesPanel() {
         return group('Kho file đã tải lên / Thùng rác', [state.media.length ? node('div', {}, state.media.map(media => node('div', { class: 'info-row' }, [node('div', {}, [node('p', {}, media.name), node('span', { class: 'muted' }, `${(media.bytes / 1024 / 1024).toFixed(2)} MB · ${media.trashed ? 'Trong thùng rác' : 'Đang lưu'}`)]), node('div', { class: 'actions' }, [!media.trashed && media.type.startsWith('image/') ? button('Dùng làm bìa', () => { if (!state.config.covers.some(c => c.url === media.url)) state.config.covers.push({ id: unique('cover'), name: media.name, url: media.url, enabled: true }); setDirty(); render(); }) : null, button(media.trashed ? 'Khôi phục file' : 'Chuyển thùng rác', async () => { if (!media.trashed && !confirm(`Chuyển “${media.name}” vào thùng rác?`)) return; await api(`media/${media.id}`, { method: 'PATCH', body: { trashed: !media.trashed } }); media.trashed = !media.trashed; render(); })])]))): node('div', { class: 'empty' }, 'Các file mới sẽ xuất hiện ở đây. File đang có trong source vẫn dùng bình thường.')]);
@@ -263,6 +314,7 @@
     }
     function render() {
         if (!state.config) return;
+        previewDisposers.splice(0).forEach(dispose => dispose());
         clearInterval(editorTimer); $('#editor-audio')?.pause(); lyricsRequest++;
         $('#page-title').textContent = titles[state.tab];
         document.querySelectorAll('[data-tab]').forEach(button => { const active = button.dataset.tab === state.tab; button.classList.toggle('active', active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
@@ -286,11 +338,13 @@
     function download(name, content, type = 'application/json') { const url = URL.createObjectURL(new Blob([content], { type })), link = node('a', { href: url, download: name }); link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     function exportConfig() { download(`meow-bio-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state.config, null, 2)); }
     async function importConfig() { const [file] = await pickFiles('.json,application/json'); if (!file) return; if (file.size > 2_000_000) throw new Error('File cấu hình tối đa 2 MB.'); let config; try { config = JSON.parse(await file.text()); } catch { throw new Error('File JSON chưa hợp lệ.'); } if (config.schemaVersion !== 1 || !config.profile || !config.music || !config.appearance) throw new Error('File không phải cấu hình Meow Bio tương thích.'); if (!confirm('Nạp cấu hình này vào bản đang chỉnh? Chỉ áp dụng lên web khi em bấm lưu.')) return; state.config = config; state.lyrics.clear(); state.playlist = config.music.playlists[0]?.id || ''; state.track = ''; setDirty(); render(); }
-    async function logout() { if (state.dirty && !confirm('Đăng xuất và bỏ các thay đổi chưa lưu?')) return; await api('logout', { method: 'POST', body: {} }); state.session = null; state.dirty = false; $('#login-form').reset(); showLogin(); }
+    async function logout() { if (state.dirty && !confirm('Đăng xuất và bỏ các thay đổi chưa lưu?')) return; await api('logout', { method: 'POST', body: {} }); state.session = null; state.dirty = false; previewDisposers.splice(0).forEach(dispose => dispose()); $('#login-form').reset(); showLogin(); }
     $('#navigation').addEventListener('click', event => { const target = event.target.closest('[data-tab]'); if (!target || !titles[target.dataset.tab]) return; state.tab = target.dataset.tab; notice(); render(); scrollTo({ top: 0, behavior: 'instant' }); });
     $('#save-button').addEventListener('click', invoke(save)); $('#logout-button').addEventListener('click', invoke(logout));
     $('#refresh-button').addEventListener('click', invoke(async () => { if (state.dirty && !confirm('Tải lại sẽ bỏ thay đổi chưa lưu ở form này. Tiếp tục?')) return; await load(); notice('Đã tải dữ liệu mới nhất.'); }));
     $('#history-close').addEventListener('click', () => $('#history-dialog').close());
+    window.addEventListener('pagehide', () => previewDisposers.splice(0).forEach(dispose => dispose()));
+    window.addEventListener('pageshow', event => { if (event.persisted && state.session) render(); });
     window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
     document.addEventListener('keydown', event => { if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey || event.repeat || event.target.closest('input,textarea,select,[contenteditable]')) return; const audio = $('#editor-audio'); if (!audio || event.target.closest('audio')) return; event.preventDefault(); if (audio.paused) audio.play().catch(showError); else audio.pause(); });
     api('session').then(async result => { if (result.authenticated) { state.session = result; await load(); } else showLogin(result.setupRequired); }).catch(error => { showLogin(); $('#login-error').textContent = error.message; });

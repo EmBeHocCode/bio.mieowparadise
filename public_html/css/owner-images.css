@@ -1,4 +1,6 @@
 /* Owner zoom changes image contents while the avatar frame/layout stay stable. */
+html.owner-images-pending .avatar-media,
+html.owner-images-pending .discord-avatar-container { visibility: hidden !important; }
 .avatar-media picture {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: var(--avatar-image-size); height: var(--avatar-image-size);

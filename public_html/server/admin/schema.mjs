@@ -50,7 +50,7 @@ export function validateConfig(input) {
         const settings = p.imageAdjustments?.[key] || {};
         const fit = settings.fit ?? (key === 'frame' ? 'contain' : 'cover');
         if (!['cover', 'contain'].includes(fit)) fail(`profile.imageAdjustments.${key}.fit`);
-        profile.imageAdjustments[key] = { fit, scale: number(settings.scale ?? 1, `profile.imageAdjustments.${key}.scale`, .5, key === 'frame' ? 1.5 : 3) };
+        profile.imageAdjustments[key] = { fit, scale: number(settings.scale ?? 1, `profile.imageAdjustments.${key}.scale`, .5, key === 'frame' ? 1.5 : 3), x: number(settings.x ?? 0, `profile.imageAdjustments.${key}.x`, -100, 100), y: number(settings.y ?? 0, `profile.imageAdjustments.${key}.y`, -100, 100) };
     }
     const content = {};
     object(v.content, 'content');
@@ -74,7 +74,7 @@ export function validateConfig(input) {
     if (new Set(trackIds).size !== trackIds.length) fail('music: ID bài hát bị trùng');
     return {
         schemaVersion: 1, profile, content, appearance, music,
-        covers: array(v.covers, 'covers', (c, path) => ({ id: id(c.id, `${path}.id`), name: text(c.name, `${path}.name`, 250), url: safeUrl(c.url, `${path}.url`, { empty: false }), enabled: bool(c.enabled, `${path}.enabled`), fit: c.fit === undefined ? 'cover' : ['cover', 'contain'].includes(c.fit) ? c.fit : fail(`${path}.fit`), scale: number(c.scale ?? 1, `${path}.scale`, .5, 3) }), 1000),
+        covers: array(v.covers, 'covers', (c, path) => ({ id: id(c.id, `${path}.id`), name: text(c.name, `${path}.name`, 250), url: safeUrl(c.url, `${path}.url`, { empty: false }), enabled: bool(c.enabled, `${path}.enabled`), fit: c.fit === undefined ? 'cover' : ['cover', 'contain'].includes(c.fit) ? c.fit : fail(`${path}.fit`), scale: number(c.scale ?? 1, `${path}.scale`, .5, 3), x: number(c.x ?? 0, `${path}.x`, -100, 100), y: number(c.y ?? 0, `${path}.y`, -100, 100) }), 1000),
         services: array(v.services, 'services', card), focus: array(v.focus, 'focus', card),
         tools: array(v.tools || seed.config.tools || [], 'tools', (s, path) => ({ id: id(s.id, `${path}.id`), title: text(s.title, `${path}.title`, 160, true), icon: icon(s.icon, `${path}.icon`), enabled: bool(s.enabled, `${path}.enabled`) })),
         skills: array(v.skills, 'skills', (s, path) => ({ id: id(s.id, `${path}.id`), title: locale(s.title, `${path}.title`, 250), level: locale(s.level, `${path}.level`, 150), progress: number(s.progress, `${path}.progress`, 0, 100), enabled: bool(s.enabled, `${path}.enabled`) })),

@@ -17,3 +17,12 @@
 .owner-image-preview.is-focus .owner-preview-crop{width:100%;height:100%}
 .owner-image-editor input[type=range]{width:100%;padding:0;min-height:32px;accent-color:var(--accent)}
 @media(max-width:780px){.owner-image-editor{padding:13px}}
+.image-pan-surface{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.image-pan-surface img{pointer-events:none;-webkit-user-drag:none}
+.image-pan-surface.is-dragging{cursor:grabbing}
+.image-pan-surface:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.image-pan-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;margin-top:12px}
+.image-pan-controls>button,.image-pan-controls>.hint{grid-column:1/-1}
+.image-pan-controls input[type=range]{width:100%;padding:0;min-height:32px;accent-color:var(--accent)}
+.image-pan-controls label{font-size:.76rem}.image-pan-controls output{font-size:.72rem;font-variant-numeric:tabular-nums}
+.image-pan-controls>div{min-width:0}.image-pan-controls label{overflow-wrap:anywhere}

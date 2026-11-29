@@ -207,7 +207,7 @@ export async function createAdminServer({ dataDir, publicOrigin = '', publicBase
             if (pathname.startsWith('/api/admin/restore/') && req.method === 'POST') {
                 requireSession(req, true); const result = await store.restore(pathname.slice('/api/admin/restore/'.length), expected(req)); changed(); return json(res, 200, result);
             }
-            const asset = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/admin.css': ['admin.css', 'text/css; charset=utf-8'], '/admin.js': ['admin.js', 'application/javascript; charset=utf-8'], '/lrc.js': ['../js/music-lyrics.js', 'application/javascript; charset=utf-8'] }[pathname];
+            const asset = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/admin.css': ['admin.css', 'text/css; charset=utf-8'], '/admin.js': ['admin.js', 'application/javascript; charset=utf-8'], '/lrc.js': ['../js/music-lyrics.js', 'application/javascript; charset=utf-8'], '/image-framing.js': ['../js/image-framing.js', 'application/javascript; charset=utf-8'] }[pathname];
             if (asset && req.method === 'GET') {
                 res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
                 res.writeHead(200, { 'Content-Type': asset[1], 'Cache-Control': 'no-cache' }); return res.end(await readFile(join(adminDir, asset[0])));

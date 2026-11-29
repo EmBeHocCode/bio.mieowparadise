@@ -52,6 +52,7 @@
             button.querySelector('span').textContent = label;
             button.setAttribute('aria-label', label);
             button.setAttribute('aria-pressed', String(musicLayout === 'album'));
+            button.querySelector('i').className = musicLayout === 'album' ? 'fas fa-compress' : 'fas fa-record-vinyl';
         });
         const span = document.querySelector('.profile-view-label');
         if (span) {
@@ -60,6 +61,11 @@
             span.textContent = root.lang.startsWith('en') ? span.dataset.en : span.dataset.vi;
             span.nextElementSibling.className = detailed ? 'fas fa-compress' : 'fas fa-arrow-up-right-from-square';
         }
+        document.querySelectorAll('.profile-actions button, .overview-music-actions button').forEach(button => {
+            const label = button.matches('.profile-view-toggle') ? button.textContent.replace(/\s+/g, ' ').trim() : button.getAttribute('aria-label');
+            if (label) { button.dataset.controlLabel = label; button.setAttribute('aria-label', label); }
+            button.removeAttribute('title');
+        });
     }
     function reflect() {
         root.dataset.profileView = detailed ? 'details' : 'overview';

@@ -21,11 +21,15 @@ Chỉ nút Music trên dock mở console. Player gọn không tự mở console 
 
 Lyrics và spectrum dùng controller gốc; IntersectionObserver của spectrum theo viewport để dùng được ở cả hai vị trí. Tính năng Space sau khi tua vẫn dùng input gốc. Sóng nền Letter Glitch và analyser dùng chung giữ nguyên.
 
-Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Renderer `split` vẽ hai dải tần bên trái/phải ảnh: bass ở góc trái dưới và góc phải trên, tạo nhịp chéo ngược chiều. Giá trị vẫn lấy từ cùng FFT, không nhân đôi AudioContext/analyser/RAF. Đổi sang console tự trả về renderer thanh ngang và đổi lại khi đóng. Bật reduced motion cho sóng đứng yên.
+Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Renderer `split` vẽ hai dải tần bên trái/phải ảnh: bass ở góc trái dưới và góc phải trên, tạo nhịp chéo ngược chiều. Thanh vẫn dày rõ khoảng 5–7px, có khe hở; một đường mềm nối các đỉnh trên cùng dữ liệu. Lõi trắng, glow/viền theo setting. Số mẫu tín hiệu 52 trên desktop và 40 trên mobile độc lập với số thanh được vẽ, để đường bao mượt mà thân thanh không thành nét mảnh.
+
+`js/music-spectrum-field.js` chỉ xử lý biên độ: đổi dB FFT về năng lượng tuyến tính, nội suy dải tần, nhấn các đỉnh so với vùng lân cận, attack nhanh/release mềm và dư âm nhẹ. Gain hồi chậm có ngưỡng sàn để đoạn nhẹ không tự bị khuếch đại thành drop. Không random hình sóng; pause, mute/volume 0, tab ẩn và reduced motion đều cho sóng nghỉ. Giá trị vẫn lấy từ cùng FFT, không nhân đôi AudioContext/analyser/RAF hay thay bộ phân tích của Letter Glitch. Đổi sang console tự trả về renderer thanh ngang và đổi lại khi đóng.
 
 Ở dạng Bìa lớn, back/play-pause/next và nút âm lượng nằm trên một hàng. Nút âm lượng hiển thị phần trăm hiện tại và mở slider gốc trong popup, không đẩy lyrics xuống. Escape hoặc bấm ra ngoài đóng popup; focus bàn phím được trả về nút âm lượng khi dùng Escape. Đổi dạng, ẩn nhạc hoặc mở console tự đóng popup. Console và dạng gọn vẫn giữ thanh volume trực tiếp. Khu vực lyrics được dành ít nhất 168px và dòng hiện tại có thể xuống ba dòng.
 
 `css/focus-stability.css` giữ avatar Current focus ở mọi dạng hồ sơ. Bubble ngày/giờ/vị trí có hàng cao 30px riêng phía trên; nội dung Current focus ở hàng cố định bên dưới, không trôi ngang khi bubble đổi độ dài.
+
+Các nút ở hàng hành động hồ sơ và đầu player chỉ hiện icon. Tên cập nhật VI/EN, có aria-label và tooltip khi hover/focus; mobile dùng nút 40px. Thanh volume của transport giữ số phần trăm để vẫn đọc được mức âm lượng.
 
 Canvas Shatter của tên đo kích thước CSS cục bộ và baseline theo offsetTop, tránh lấy kích thước viewport đã bị FLIP scale. Khi đổi dạng ngang/vuông/sidebar, hiệu ứng giữ đúng dòng tên. Hover từ trạng thái nghỉ khởi động bằng timestep khác 0.
 

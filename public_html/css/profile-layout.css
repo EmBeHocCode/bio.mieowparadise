@@ -259,3 +259,30 @@ html[data-profile-view="overview"][data-overview-music="hidden"] .profile-action
     html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions { gap: 8px; }
     html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions > button { padding-inline: 8px; font-size: .7rem; }
 }
+
+/* Utility actions use icons; names appear on hover and keyboard focus. */
+html[data-profile-view][data-overview-music] :is(.profile-actions, .overview-music-actions) > button {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 40px; width: 40px; min-width: 40px; max-width: 40px; height: 40px; min-height: 40px;
+    padding: 0; gap: 0; overflow: visible;
+}
+html[data-profile-view][data-overview-music] .profile-actions { justify-content: center; }
+html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button > span { display: none; }
+html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button > i { font-size: .85rem; }
+html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button::after {
+    content: attr(data-control-label); position: absolute; bottom: calc(100% + 9px); left: 50%;
+    transform: translate(-50%, 3px); visibility: hidden; opacity: 0; pointer-events: none;
+    width: max-content; max-width: min(260px, 80vw); padding: 7px 10px;
+    border: 1px solid var(--border-dim); border-radius: 8px; background: #0d0d0df5;
+    color: var(--text-main); font: 500 .68rem/1.4 var(--font-sans); text-align: center; z-index: 150;
+    box-shadow: 0 6px 18px #0005; transition: opacity 120ms, transform 120ms;
+}
+html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button:focus-visible { z-index: 150; }
+html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button:focus-visible::after { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+@media (hover: hover) and (pointer: fine) {
+    html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button:hover { z-index: 150; }
+    html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button:hover::after { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    html[data-profile-view] :is(.profile-actions, .overview-music-actions) > button::after { transition: none; }
+}

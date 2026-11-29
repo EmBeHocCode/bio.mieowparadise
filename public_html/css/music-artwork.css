@@ -3,14 +3,14 @@
 html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .sidebar-wrapper { width: min(760px, 100%); }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player { padding: 18px 22px; }
 html[data-profile-view="overview"][data-music-layout="album"] #overview-music-slot {
-    display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(0, 1.03fr) minmax(0, 1fr);
     grid-template-areas: "art controls" "art lyrics";
     grid-template-rows: max-content minmax(168px, 1fr);
     gap: 14px 24px; min-height: 326px; position: relative;
 }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-player-top { display: contents; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-cover {
-    grid-area: art; width: calc(100% - 76px); max-width: 280px; height: auto;
+    grid-area: art; width: calc(100% - 124px); max-width: 280px; height: auto;
     justify-self: center; align-self: center; border-radius: 18px;
     box-shadow: 0 15px 30px #0005, 0 0 24px var(--accent-soft-08);
 }
@@ -64,7 +64,7 @@ html[data-profile-view="overview"][data-music-layout="album"] .social-links { wi
         grid-template-columns: minmax(0, 1fr); grid-template-rows: 220px auto auto;
         grid-template-areas: "art" "controls" "lyrics"; gap: 14px; min-height: 0;
     }
-    html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-cover { max-width: 188px; }
+    html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-cover { width: calc(100% - 108px); max-width: 188px; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-visualizer { width: min(100%, 320px); justify-self: center; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-title { font-size: 1rem; text-align: center; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-controls { justify-content: center; }

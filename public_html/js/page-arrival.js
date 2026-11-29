@@ -4,7 +4,7 @@
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let skip = false;
     try {
-        skip = sessionStorage.getItem('bio_skip_arrival_once') === '1';
+        skip = sessionStorage.getItem('bio_skip_arrival_once') === '1' || localStorage.getItem('bio_owner_intro_disabled') === '1';
         sessionStorage.removeItem('bio_skip_arrival_once');
     } catch { /* The entrance is optional. */ }
     if (skip || reduced.matches || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
@@ -18,6 +18,7 @@
     root.classList.add('page-arriving');
     root.dataset.arrivalPhase = 'waiting';
     window.MeowArrival = { registerLayer(container, start) { layers.push({ container, start }); } };
+    on(document, 'bio:appearancechange', event => { if (!event.detail.introEnabled) finish('owner-setting'); });
     function finish(reason = 'complete') {
         if (finished) return;
         finished = true;

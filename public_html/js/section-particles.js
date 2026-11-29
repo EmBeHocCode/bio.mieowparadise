@@ -491,12 +491,23 @@ function mount(container, canvas) {
 const container=document.getElementById('section-particles');
 if (!container) return;
 let dispose=null;
+let enabled=true;
 function start() {
+  if (!enabled) return;
   if (document.documentElement.classList.contains('page-arriving') && document.documentElement.dataset.arrivalPhase !== 'preparing') return;
   if (dispose) return;
   try { dispose=mount(container,container.querySelector('canvas')) || (()=>{}); }
   catch(error) { container.dataset.renderer='unavailable'; console.warn('Section Particles could not start.',error); }
 }
+document.addEventListener('bio:appearancechange',event=>{
+  enabled=event.detail.particlesEnabled; container.hidden=!enabled;
+  if (!enabled) { dispose?.(); dispose=null; } else start();
+});
+let refreshQueued=false;
+document.addEventListener('bio:contentcardschange',()=>{
+  if (refreshQueued) return; refreshQueued=true;
+  queueMicrotask(()=>{ refreshQueued=false; dispose?.(); dispose=null; start(); });
+});
 window.addEventListener('pagehide',()=>{ dispose?.(); dispose=null; });
 window.addEventListener('pageshow',start);
 document.addEventListener('bio:arrivalend',()=>setTimeout(start,0),{once:true});

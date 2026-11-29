@@ -1,0 +1,96 @@
+/* Run against a local Bio preview. Uses only a disposable owner account/data dir. */
+const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
+const assert = require('node:assert/strict'), crypto = require('node:crypto');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW || 'http://127.0.0.1:8787/';
+(async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'bio-admin-integration-'));
+    const { createAdminServer } = await import(pathToFileURL(path.join(root, 'server/admin/server.mjs')));
+    const app = await createAdminServer({ dataDir: directory, publicBase: preview });
+    await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+    const api = `http://127.0.0.1:${app.server.address().port}`;
+    const password = crypto.randomBytes(24).toString('hex');
+    const call = async (route, method = 'GET', body, extra = {}) => {
+        const response = await fetch(api + route, { method, headers: { Origin: api, ...extra }, body });
+        assert.ok(response.ok, `${method} ${route}: ${response.status} ${response.ok ? '' : await response.text()}`); return response;
+    };
+    await call('/api/admin/setup', 'POST', JSON.stringify({ username: 'integration-owner', password }));
+    const login = await call('/api/admin/login', 'POST', JSON.stringify({ username: 'integration-owner', password }));
+    const headers = { Cookie: login.headers.getSetCookie()[0].split(';')[0], 'X-CSRF-Token': (await login.json()).csrf, 'Content-Type': 'application/json' };
+    const browser = await chromium.launch({ ...(process.env.BIO_BROWSER ? { executablePath: process.env.BIO_BROWSER } : {}), headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, permissions: ['local-network-access'] });
+        const page = await context.newPage(), errors = [];
+        page.on('pageerror', error => { errors.push(error.message); console.error('Browser error:', error.message); });
+        page.on('requestfailed', request => { if (request.url().includes('/api/public/')) console.error('API request failed:', request.url(), request.failure()); });
+        page.on('response', async response => { if (response.url().includes('/api/public/site')) console.log('Public API response:', response.status()); });
+        page.on('console', message => { if (message.type() === 'error') console.error('Console:', message.text()); });
+        await page.route(preview, async route => {
+            const response = await route.fetch();
+            await route.fulfill({ response, body: (await response.text()).replace('https://bio-admin.mieowparadise.io.vn', api) });
+        });
+        await page.goto(preview, { waitUntil: 'domcontentloaded' });
+        console.log('Public API direct:', (await call('/api/public/site')).status);
+        try { await page.waitForFunction(() => window.MeowLiveContent?.config && document.querySelector('#bg-music').getAttribute('src')); }
+        catch (error) { console.error(await page.evaluate(() => ({ endpoint: document.querySelector('[name="bio-content-api"]')?.content, config: !!window.MeowLiveContent?.config, music: window.MEOW_MUSIC_LIBRARY?.playlists?.length, src: document.querySelector('#bg-music')?.getAttribute('src') }))); throw error; }
+        assert.equal(await page.locator('#experience .project-item').count(), 6);
+        assert.equal(await page.locator('#skills .tech-item').count(), 6);
+        await page.waitForFunction(() => document.querySelector('#bg-music').readyState >= 1);
+        await page.evaluate(() => { const audio = document.querySelector('#bg-music'); audio.pause(); audio.currentTime = 23.45; });
+        let state = await (await call('/api/admin/bootstrap', 'GET', undefined, headers)).json();
+        const audioBefore = await page.locator('#bg-music').evaluate(audio => ({ src: audio.src, time: audio.currentTime }));
+        state.config.profile.displayName = 'Meow Live Test';
+        state.config.content['about.paragraph.0.0'].vi = '<img src=x onerror="window.cmsInjection=true"> Nội dung được giữ dạng chữ.';
+        state.config.projects[0].title = 'Project updated live';
+        state.config.appearance.coverPulsePercent = 4;
+        const save = async lyrics => call('/api/admin/config', 'PUT', JSON.stringify({ config: state.config, lyrics }), { ...headers, 'If-Match': state.revision });
+        await save({});
+        await page.waitForFunction(() => document.querySelector('.name').textContent.includes('Meow Live Test'));
+        await page.waitForFunction(() => document.querySelector('#experience .project-title').textContent === 'Project updated live');
+        assert.equal(await page.locator('[data-content-key="about.paragraph.0.0"] img').count(), 0);
+        assert.equal(await page.evaluate(() => window.cmsInjection), undefined);
+        assert.match(await page.title(), /^Meow Live Test/);
+        const audioAfter = await page.locator('#bg-music').evaluate(audio => ({ src: audio.src, time: audio.currentTime }));
+        assert.equal(audioAfter.src, audioBefore.src); assert.ok(Math.abs(audioAfter.time - audioBefore.time) < .05);
+        state = await (await call('/api/admin/bootstrap', 'GET', undefined, headers)).json();
+        const sourceTrack = state.config.music.playlists.flatMap(p => p.tracks).find(t => new URL(t.url, preview).href === audioBefore.src);
+        sourceTrack.title = 'Renamed without interrupting audio';
+        await save({ [sourceTrack.id]: '[00:00.00] Dòng mới\n[00:23.00] Lời đã sửa trực tiếp.' });
+        await page.waitForFunction(() => document.querySelector('#music-title').textContent === 'Renamed without interrupting audio');
+        assert.ok(Math.abs((await page.locator('#bg-music').evaluate(a => a.currentTime)) - audioBefore.time) < .05);
+        await page.locator('#music-toggle-btn').click({ force: true });
+        await page.waitForFunction(() => document.querySelector('#music-lyrics').textContent.includes('Lời đã sửa trực tiếp.'));
+        await page.locator('#music-close').click({ force: true });
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lV8AAAAASUVORK5CYII=', 'base64');
+        const uploaded = await (await call('/api/admin/upload', 'POST', png, { ...headers, 'X-File-Name': 'integration.png', 'Content-Type': 'image/png' })).json();
+        state = await (await call('/api/admin/bootstrap', 'GET', undefined, headers)).json();
+        state.config.covers = [{ id: 'test-cover', name: 'Live cover', url: uploaded.media.url, enabled: true }];
+        state.config.appearance.letterGlitchEnabled = false; state.config.appearance.particlesEnabled = false;
+        await save({});
+        await page.waitForFunction(() => document.querySelector('#music-cover-image').src.includes('/media/'));
+        assert.equal(await page.locator('#global-letter-glitch').evaluate(el => el.hidden), true);
+        assert.equal(await page.locator('#section-particles').evaluate(el => el.hidden), true);
+        assert.ok(Math.abs((await page.locator('#bg-music').evaluate(a => a.currentTime)) - audioBefore.time) < .05);
+        for (const width of [1440, 900, 780, 390, 320]) {
+            await page.setViewportSize({ width, height: 1000 });
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `Bio overflow at ${width}`);
+        }
+        if (process.env.BIO_QA_OUTPUT) await page.screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'bio-cms-mobile.png'), fullPage: true });
+        assert.deepEqual(errors, []);
+        await app.close();
+        const fallback = await context.newPage();
+        await fallback.route(preview, async route => {
+            const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()).replace('https://bio-admin.mieowparadise.io.vn', api) });
+        });
+        await fallback.goto(preview, { waitUntil: 'domcontentloaded' });
+        await fallback.waitForFunction(() => document.querySelector('#bg-music').getAttribute('src'), { timeout: 12000 });
+        assert.equal(await fallback.locator('.name').textContent(), 'Meow Bebyboi');
+        console.log(JSON.stringify({ passed: true, liveContent: true, noHtmlInjection: true, metadata: true, audioTimePreserved: true, lyricsLive: true, coverUpload: true, backgroundsToggle: true, mobile: [1440, 900, 780, 390, 320], offlineFallback: true, errors }));
+    } finally {
+        await browser.close(); app.server.closeAllConnections();
+        if (app.server.listening) await app.close();
+        if (path.dirname(path.resolve(directory)) !== path.resolve(os.tmpdir()) || !path.basename(directory).startsWith('bio-admin-integration-')) throw new Error('Invalid test cleanup target');
+        await fs.rm(directory, { recursive: true, force: true });
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });

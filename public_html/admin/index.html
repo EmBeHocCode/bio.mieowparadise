@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark">
+    <title>Meow Bio · Quản trị</title><link rel="stylesheet" href="/admin.css">
+    <script src="/lrc.js" defer></script><script src="/admin.js" defer></script>
+</head>
+<body>
+    <svg class="icon-sprite" aria-hidden="true"><defs>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></symbol>
+        <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 7l12-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="18" cy="16" rx="3" ry="3"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></symbol>
+    </defs></svg>
+    <section id="login-view" class="login-layout">
+        <div class="login-intro"><a class="brand" href="/">M<span>✦</span> / BIO CONTROL</a><p class="eyebrow">KHÔNG GIAN QUẢN TRỊ CÁ NHÂN</p><h1>Chỉnh Bio.<br>Giữ mọi thứ<br><em>trong tầm tay.</em></h1><p>Nhạc, lời bài hát, nội dung và giao diện — tập trung tại một nơi.</p><div class="login-decoration" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+        <div class="login-card"><span class="tiny-status">MEOW / OWNER ACCESS</span><h2 id="login-title">Đăng nhập quản trị</h2><p id="login-description" class="muted">Dùng tài khoản riêng của chủ website.</p>
+            <form id="login-form">
+                <label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="64" spellcheck="false"></label>
+                <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256"></label>
+                <label id="confirm-password-field" hidden>Nhập lại mật khẩu<input name="confirmation" type="password" autocomplete="new-password" maxlength="256"></label>
+                <p id="login-error" class="form-error" role="alert"></p><button class="button primary full" id="login-submit" type="submit">Đăng nhập</button>
+            </form><p id="login-hint" class="small muted">Thay đổi chỉ được áp dụng sau khi em bấm lưu.</p>
+        </div>
+    </section>
+    <div id="app" class="app" hidden>
+        <aside class="sidebar"><a class="brand" href="/">M<span>✦</span> / BIO CONTROL</a><div class="workspace-label">KHÔNG GIAN LÀM VIỆC</div>
+            <nav id="navigation" aria-label="Quản trị">
+                <button type="button" data-tab="overview" class="nav-item active"><svg><use href="#i-home"/></svg><span>Tổng quan</span></button>
+                <button type="button" data-tab="music" class="nav-item"><svg><use href="#i-music"/></svg><span>Nhạc & lời</span></button>
+                <button type="button" data-tab="content" class="nav-item"><svg><use href="#i-user"/></svg><span>Hồ sơ & nội dung</span></button>
+                <button type="button" data-tab="projects" class="nav-item"><svg><use href="#i-grid"/></svg><span>Dự án & liên kết</span></button>
+                <button type="button" data-tab="appearance" class="nav-item"><svg><use href="#i-settings"/></svg><span>Giao diện</span></button>
+            </nav>
+            <div class="sidebar-bottom"><span class="connection-dot"></span><span id="account-name">Chủ website</span><button type="button" class="text-button" id="logout-button">Đăng xuất</button></div>
+        </aside>
+        <main class="main">
+            <header class="topbar"><div><p class="eyebrow" id="page-eyebrow">QUẢN LÝ WEBSITE</p><h1 id="page-title">Tổng quan</h1></div><div class="topbar-actions"><span class="save-state" id="save-state" aria-live="polite">Đã đồng bộ</span><button class="button secondary" id="refresh-button" type="button" title="Tải lại dữ liệu">Tải lại</button><button class="button primary" id="save-button" type="button">Lưu & áp dụng</button></div></header>
+            <div class="page-notice" id="page-notice" role="status" hidden></div>
+            <section id="page-content" class="page-content" aria-live="polite"></section>
+        </main>
+    </div>
+    <dialog id="history-dialog"><div class="dialog-head"><div><p class="eyebrow">LỊCH SỬ NỘI DUNG</p><h2>Bản lưu để khôi phục</h2></div><button type="button" class="button secondary" id="history-close">Đóng</button></div><div id="history-list"></div></dialog>
+    <input type="file" id="file-picker" hidden>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

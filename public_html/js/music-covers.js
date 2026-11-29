@@ -80,6 +80,8 @@
         }
 
         async function refresh(force = false) {
+            const managed = window.MeowLiveContent?.config?.covers;
+            if (managed) { applyCatalog(managed.map(c => ({ file: c.id, src: new URL(c.url, document.baseURI).href }))); return; }
             if (disposed || request || (!force && Date.now() - lastFetch < 30000)) return;
             lastFetch = Date.now();
             const controller = new AbortController();
@@ -93,6 +95,7 @@
                 }
                 const entries = await readCatalog(response);
                 if (disposed || controller.signal.aborted) return;
+                if (window.MeowLiveContent?.config) { refreshManaged(); return; }
                 const unique = new Map();
                 entries.forEach(entry => {
                     const name = entry && entry.file;
@@ -101,9 +104,19 @@
                     src.searchParams.set('v', String(entry.version || '1'));
                     if (!failed.has(src.href)) unique.set(name, { file: name, src: src.href });
                 });
-                const next = [...unique.values()].sort((a, b) => a.file.localeCompare(b.file));
+                applyCatalog([...unique.values()].sort((a, b) => a.file.localeCompare(b.file)));
+            } catch {
+                // Keep the current artwork if the host is temporarily unavailable.
+            } finally {
+                clearTimeout(timeout);
+                if (request === controller) request = null;
+            }
+        }
+
+        function applyCatalog(next) {
+                next = next.filter(file => !failed.has(file.src));
                 // Local listing timestamps are cache versions, not catalog changes.
-                const nextSignature = next.map(file => file.file).join('\n');
+                const nextSignature = next.map(file => file.file + ':' + file.src).join('\n');
                 if (nextSignature !== signature) {
                     signature = nextSignature;
                     files = next;
@@ -130,13 +143,8 @@
                     assignments.forEach((file, key) => assignments.set(key, byName.get(file.file)));
                 }
                 paint();
-            } catch {
-                // Keep the current artwork if the host is temporarily unavailable.
-            } finally {
-                clearTimeout(timeout);
-                if (request === controller) request = null;
-            }
         }
+        const refreshManaged = () => refresh(true);
 
         function onError() {
             if (disposed || image.src === placeholder) return;
@@ -150,6 +158,7 @@
         const onPageHide = () => request?.abort();
         const onPageShow = event => { if (event.persisted) refresh(true); };
         image.addEventListener('error', onError);
+        document.addEventListener('bio:coverschange', refreshManaged);
         window.addEventListener('pagehide', onPageHide);
         window.addEventListener('pageshow', onPageShow);
         refresh(true);
@@ -171,6 +180,7 @@
                 image.removeEventListener('load', fitCover);
                 window.removeEventListener('resize', fitCover);
                 image.removeEventListener('error', onError);
+                document.removeEventListener('bio:coverschange', refreshManaged);
                 window.removeEventListener('pagehide', onPageHide);
                 window.removeEventListener('pageshow', onPageShow);
             }

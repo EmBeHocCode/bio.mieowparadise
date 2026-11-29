@@ -13,7 +13,7 @@ async function create(fetcher) {
     const window = { addEventListener() {}, removeEventListener() {} };
     const image = { src: coverFolder + 'avt1.png', alt: '', addEventListener() {}, removeEventListener() {} };
     vm.runInNewContext(source, {
-        window, document: { baseURI: base }, URL, AbortController, setTimeout, clearTimeout,
+        window, document: { baseURI: base, addEventListener() {}, removeEventListener() {} }, URL, AbortController, setTimeout, clearTimeout,
         fetch: async (url, options) => { requests.push(url); return fetcher(url, options); },
     });
     const controller = window.createMusicCoverController(image);

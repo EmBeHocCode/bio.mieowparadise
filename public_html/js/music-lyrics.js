@@ -189,7 +189,11 @@
                 lines = [];
                 track = null;
                 try {
-                    if (value?.url) {
+                    if (value?.lyricsUrl) {
+                        const url = new URL(value.lyricsUrl, document.baseURI);
+                        const api = document.querySelector('meta[name="bio-content-api"]')?.content;
+                        if ((url.origin === location.origin || api && url.origin === new URL(api).origin) && /\.lrc$/i.test(url.pathname)) track = url.href;
+                    } else if (value?.url) {
                         const url = new URL(value.url, document.baseURI);
                         const folder = new URL('./assets/music/', document.baseURI);
                         if (url.origin === folder.origin && url.pathname.startsWith(folder.pathname) && /\.mp3$/i.test(url.pathname)) {

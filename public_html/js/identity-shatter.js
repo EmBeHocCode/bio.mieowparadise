@@ -198,6 +198,8 @@
         };
     }
     function start() { const root = document.querySelector('.shiny-text--identity'); if (root && !dispose) dispose = mount(root); }
+    document.addEventListener('bio:identitybeforechange', () => { dispose?.(); dispose = null; });
+    document.addEventListener('bio:identitychange', start);
     window.addEventListener('pagehide', () => { dispose?.(); dispose = null; });
     window.addEventListener('pageshow', start);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();

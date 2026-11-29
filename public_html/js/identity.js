@@ -38,15 +38,19 @@
 
     function updateMetadata(lang) {
         const locale = copy[lang] ? lang : 'vi';
-        const content = copy[locale];
+        const current = window.MeowIdentity || identity;
+        const content = window.MeowLiveContent?.config ? {
+            title: `${current.displayName} | ${window.MeowLiveContent.config.content['profile.role'][locale]}`,
+            description: `${current.displayName} — ${current.fullName}. ${window.MeowLiveContent.config.content['about.paragraph.0.0'][locale]}`.slice(0, 320)
+        } : copy[locale];
         document.documentElement.lang = locale;
         document.title = content.title;
         const values = {
             'meta[name="description"]': content.description,
-            'meta[name="author"]': fullName,
+            'meta[name="author"]': current.fullName,
             'meta[property="og:title"]': content.title,
             'meta[property="og:description"]': content.description,
-            'meta[property="og:site_name"]': displayName,
+            'meta[property="og:site_name"]': current.displayName,
             'meta[property="og:locale"]': locale === 'vi' ? 'vi_VN' : 'en_US',
             'meta[property="og:locale:alternate"]': locale === 'vi' ? 'en_US' : 'vi_VN',
             'meta[name="twitter:title"]': content.title,
@@ -58,6 +62,7 @@
     }
     const onLanguage = event => updateMetadata(event.detail.lang);
     document.addEventListener('bio:languagechange', onLanguage);
+    document.addEventListener('bio:contentchange', () => updateMetadata(document.documentElement.lang));
     // The main language initializer follows this script and applies body translations.
     let language = 'vi';
     try { language = localStorage.getItem('lang') || 'vi'; } catch { /* Static VI remains usable. */ }

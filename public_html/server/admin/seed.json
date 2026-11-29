@@ -1,0 +1,1135 @@
+{
+  "fields": [
+    {
+      "id": "profile.role",
+      "label": "Định hướng chuyên môn",
+      "selector": "[data-content-key=\"profile.role\"]"
+    },
+    {
+      "id": "profile.bio",
+      "label": "Mô tả dưới tên",
+      "selector": "[data-content-key=\"profile.bio\"]"
+    },
+    {
+      "id": "profile.status",
+      "label": "Trạng thái học/build",
+      "selector": "[data-content-key=\"profile.status\"]"
+    },
+    {
+      "id": "profile.focusTitle",
+      "label": "Tiêu đề trạng thái hiện tại",
+      "selector": "[data-content-key=\"profile.focusTitle\"]"
+    },
+    {
+      "id": "profile.focusMain",
+      "label": "Nội dung đang tập trung",
+      "selector": "[data-content-key=\"profile.focusMain\"]"
+    },
+    {
+      "id": "profile.focusMessage",
+      "label": "Lời nhắn",
+      "selector": "[data-content-key=\"profile.focusMessage\"]"
+    },
+    {
+      "id": "footer.message",
+      "label": "Dòng cuối trang",
+      "selector": "[data-content-key=\"footer.message\"]"
+    },
+    {
+      "id": "footer.quote",
+      "label": "Câu chữ ký",
+      "selector": "[data-content-key=\"footer.quote\"]"
+    },
+    {
+      "id": "about.title",
+      "label": "Tiêu đề about",
+      "selector": "[data-content-key=\"about.title\"]"
+    },
+    {
+      "id": "services.title",
+      "label": "Tiêu đề services",
+      "selector": "[data-content-key=\"services.title\"]"
+    },
+    {
+      "id": "skills.title",
+      "label": "Tiêu đề skills",
+      "selector": "[data-content-key=\"skills.title\"]"
+    },
+    {
+      "id": "focus.title",
+      "label": "Tiêu đề focus",
+      "selector": "[data-content-key=\"focus.title\"]"
+    },
+    {
+      "id": "experience.title",
+      "label": "Tiêu đề experience",
+      "selector": "[data-content-key=\"experience.title\"]"
+    },
+    {
+      "id": "connect.title",
+      "label": "Tiêu đề connect",
+      "selector": "[data-content-key=\"connect.title\"]"
+    },
+    {
+      "id": "about.paragraph.0.0",
+      "label": "Giới thiệu · khung 1, đoạn 1",
+      "selector": "[data-content-key=\"about.paragraph.0.0\"]"
+    },
+    {
+      "id": "about.paragraph.0.1",
+      "label": "Giới thiệu · khung 1, đoạn 2",
+      "selector": "[data-content-key=\"about.paragraph.0.1\"]"
+    },
+    {
+      "id": "about.paragraph.1.0",
+      "label": "Giới thiệu · khung 2, đoạn 1",
+      "selector": "[data-content-key=\"about.paragraph.1.0\"]"
+    },
+    {
+      "id": "about.paragraph.1.1",
+      "label": "Giới thiệu · khung 2, đoạn 2",
+      "selector": "[data-content-key=\"about.paragraph.1.1\"]"
+    },
+    {
+      "id": "yaml.location",
+      "label": "info.yml · Địa điểm",
+      "selector": "[data-content-key=\"yaml.location\"]"
+    },
+    {
+      "id": "yaml.major",
+      "label": "info.yml · Ngành học",
+      "selector": "[data-content-key=\"yaml.major\"]"
+    },
+    {
+      "id": "yaml.focus.0",
+      "label": "info.yml · Định hướng 1",
+      "selector": "[data-content-key=\"yaml.focus.0\"]"
+    },
+    {
+      "id": "yaml.focus.1",
+      "label": "info.yml · Định hướng 2",
+      "selector": "[data-content-key=\"yaml.focus.1\"]"
+    },
+    {
+      "id": "yaml.focus.2",
+      "label": "info.yml · Định hướng 3",
+      "selector": "[data-content-key=\"yaml.focus.2\"]"
+    },
+    {
+      "id": "yaml.status",
+      "label": "info.yml · Trạng thái",
+      "selector": "[data-content-key=\"yaml.status\"]"
+    }
+  ],
+  "config": {
+    "schemaVersion": 1,
+    "profile": {
+      "avatar": "./assets/girl-ai.png",
+      "frame": "./assets/frame/a176.png",
+      "focusAvatar": "./assets/avatar.gif",
+      "displayName": "Meow Bebyboi",
+      "fullName": "Nguyễn Lâm Hùng",
+      "githubUsername": "EmBeHocCode",
+      "signatureYear": "2026",
+      "website": "https://bio.mieowparadise.io.vn/"
+    },
+    "content": {
+      "profile.role": {
+        "vi": "E-Commerce Student & AI-Assisted Builder",
+        "en": "E-Commerce Student & AI-Assisted Builder"
+      },
+      "profile.bio": {
+        "vi": "Năm 3 IT | TP.HCM, Việt Nam\n\nMình theo hướng E-Commerce, thích xây web product, mini tools và dùng AI để tăng tốc triển khai, với tư duy chiến lược và planning ở phía con người.",
+        "en": "3rd-year IT student | Ho Chi Minh City, Vietnam\n\nI focus on E-Commerce, build web products and mini tools, and use AI to accelerate execution while keeping strategy and planning human-led."
+      },
+      "profile.status": {
+        "vi": "Đang học & build",
+        "en": "Learning & building"
+      },
+      "profile.focusTitle": {
+        "vi": "Hiện đang tập trung",
+        "en": "Current focus"
+      },
+      "profile.focusMain": {
+        "vi": "E-Commerce, AI workflow và web product",
+        "en": "E-Commerce, AI workflow, and web products"
+      },
+      "profile.focusMessage": {
+        "vi": "Message: mở trao đổi project nghiêm túc, thích brief rõ và mục tiêu rõ.",
+        "en": "Message: open to serious project discussions, with clear briefs and clear goals."
+      },
+      "footer.message": {
+        "vi": "Building useful things, one project at a time.",
+        "en": "Building useful things, one project at a time."
+      },
+      "footer.quote": {
+        "vi": "\"Code là thứ, thiết kế là nghệ thuật, còn sản phẩm tốt là thứ khiến người ta muốn quay lại.\"",
+        "en": "\"Code is one thing, design is an art, and a good product is what makes people come back.\""
+      },
+      "about.title": {
+        "vi": "Về Bản Thân",
+        "en": "About Me"
+      },
+      "services.title": {
+        "vi": "Chuyên Môn",
+        "en": "Expertise"
+      },
+      "skills.title": {
+        "vi": "Kỹ Năng / Công Nghệ",
+        "en": "Skills / Technologies"
+      },
+      "focus.title": {
+        "vi": "Hiện tại mình đang tập trung",
+        "en": "What I'm focusing on"
+      },
+      "experience.title": {
+        "vi": "Dự Án Đang Làm",
+        "en": "Current Projects"
+      },
+      "connect.title": {
+        "vi": "Kết nối nhanh",
+        "en": "Quick connect"
+      },
+      "about.paragraph.0.0": {
+        "vi": "Mình là Nguyễn Lâm Hùng, thường sử dụng biệt danh Meow Bebyboi trên môi trường trực tuyến. Hiện mình đang theo học Công nghệ thông tin, định hướng E-Commerce và phát triển các sản phẩm web có giá trị thực tế.",
+        "en": "I'm Nguyễn Lâm Hùng, known online as Meow Bebyboi. I'm studying Information Technology with a focus on E-Commerce and building web products with practical value."
+      },
+      "about.paragraph.0.1": {
+        "vi": "Mình thích tìm hiểu cách business vận hành rồi nối nó với tư duy hệ thống khi làm phần mềm. Hướng đi hiện tại của mình là xây các web product, mini game và công cụ hữu ích, đặc biệt là những dự án có thể giải quyết bài toán thực tế trong E-Commerce.\n\nMình cũng đang tận dụng AI để tăng tốc quá trình triển khai, nhưng vẫn đặt trọng tâm vào product thinking, planning và khả năng hiểu rõ vì sao một hệ thống cần tồn tại.",
+        "en": "I enjoy understanding how businesses work and connecting that with system thinking when building software. My current direction is building web products, mini games, and useful tools, especially projects that solve real-world problems in E-Commerce.\n\nI also use AI to accelerate execution, while keeping product thinking, planning, and understanding why a system should exist at the center."
+      },
+      "about.paragraph.1.0": {
+        "vi": "Điều mình theo đuổi không phải chỉ là code chạy được, mà là sản phẩm có lý do để tồn tại.",
+        "en": "What I pursue is not just working code, but products that have a reason to exist."
+      },
+      "about.paragraph.1.1": {
+        "vi": "Mình thích cách một ý tưởng nhỏ có thể đi từ ghi chú ban đầu, thành cấu trúc hệ thống, rồi thành sản phẩm thật có người dùng đọc, bấm, hoặc sử dụng được. Vì vậy mình ưu tiên hiểu bài toán trước, rồi mới chọn cách xây.",
+        "en": "I like how a small idea can move from an initial note to system structure and then into a real product people can read, click, or use. That is why I prefer understanding the problem first, then choosing how to build it."
+      },
+      "yaml.location": {
+        "vi": "TP.HCM, Việt Nam",
+        "en": "Ho Chi Minh City, Vietnam"
+      },
+      "yaml.major": {
+        "vi": "CNTT - E-Commerce",
+        "en": "IT - E-Commerce"
+      },
+      "yaml.focus.0": {
+        "vi": "- Web Products",
+        "en": "- Web Products"
+      },
+      "yaml.focus.1": {
+        "vi": "- E-Commerce Thinking",
+        "en": "- E-Commerce Thinking"
+      },
+      "yaml.focus.2": {
+        "vi": "- AI-assisted Execution",
+        "en": "- AI-assisted Execution"
+      },
+      "yaml.status": {
+        "vi": "Learning by building_",
+        "en": "Learning by building_"
+      }
+    },
+    "services": [
+      {
+        "id": "services-1",
+        "icon": "fas fa-store",
+        "title": {
+          "vi": "E-Commerce Mindset",
+          "en": "E-Commerce Mindset"
+        },
+        "description": {
+          "vi": "Tư duy gắn sản phẩm số với vận hành kinh doanh, hành vi người dùng và giá trị thực tế thay vì chỉ làm cho có giao diện.",
+          "en": "A mindset that connects digital products with business operations, user behavior, and real value instead of building visuals only."
+        },
+        "enabled": true
+      },
+      {
+        "id": "services-2",
+        "icon": "fas fa-laptop-code",
+        "title": {
+          "vi": "Web Product Building",
+          "en": "Web Product Building"
+        },
+        "description": {
+          "vi": "Xây landing page, bio page và các web app nhỏ với định hướng rõ ràng về nội dung, bố cục và hành trình người dùng.",
+          "en": "Build landing pages, bio pages, and small web apps with clear direction for content, layout, and user flow."
+        },
+        "enabled": true
+      },
+      {
+        "id": "services-3",
+        "icon": "fas fa-brain",
+        "title": {
+          "vi": "AI-assisted Workflow",
+          "en": "AI-assisted Workflow"
+        },
+        "description": {
+          "vi": "Tận dụng AI để tăng tốc research, triển khai và debug, nhưng vẫn giữ phần định hướng chiến lược và ra quyết định ở phía con người.",
+          "en": "Use AI to speed up research, implementation, and debugging while keeping strategic direction and decisions human-led."
+        },
+        "enabled": true
+      },
+      {
+        "id": "services-4",
+        "icon": "fas fa-diagram-project",
+        "title": {
+          "vi": "Product Planning",
+          "en": "Product Planning"
+        },
+        "description": {
+          "vi": "Ưu tiên hiểu bài toán, xác định logic hệ thống và tìm cách nối business idea với phần mềm theo cách dễ triển khai hơn.",
+          "en": "Prioritize understanding the problem, defining system logic, and connecting business ideas with software in a more practical way."
+        },
+        "enabled": true
+      }
+    ],
+    "focus": [
+      {
+        "id": "focus-1",
+        "icon": "fas fa-rocket",
+        "title": {
+          "vi": "Project định hướng tốt nghiệp",
+          "en": "Graduation-oriented projects"
+        },
+        "description": {
+          "vi": "Mình đang ưu tiên những project có thể nối giữa E-Commerce, tư duy sản phẩm và khả năng triển khai thực tế bằng web.",
+          "en": "I'm prioritizing projects that connect E-Commerce, product thinking, and practical execution through the web."
+        },
+        "enabled": true
+      },
+      {
+        "id": "focus-2",
+        "icon": "fas fa-microchip",
+        "title": {
+          "vi": "AI business tools concept",
+          "en": "AI business tools concept"
+        },
+        "description": {
+          "vi": "Một hướng mình thích là công cụ AI hỗ trợ shop nhỏ đọc dữ liệu dễ hơn, nhìn tồn kho, lợi nhuận và xu hướng rõ hơn.",
+          "en": "One direction I like is AI tools that help small shops read data more clearly, especially inventory, profit, and trend signals."
+        },
+        "enabled": true
+      },
+      {
+        "id": "focus-3",
+        "icon": "fas fa-clapperboard",
+        "title": {
+          "vi": "Content workflow",
+          "en": "Content workflow"
+        },
+        "description": {
+          "vi": "Ngoài web, mình cũng thử sức với video TikTok theo hướng edit gọn, rõ nhịp và có hook tốt để luyện storytelling ngắn.",
+          "en": "Besides web, I also practice TikTok-style editing with a concise pace, clearer hooks, and short-form storytelling."
+        },
+        "enabled": true
+      },
+      {
+        "id": "focus-4",
+        "icon": "fas fa-sitemap",
+        "title": {
+          "vi": "System thinking",
+          "en": "System thinking"
+        },
+        "description": {
+          "vi": "Mình đang luyện cách nhìn sản phẩm theo flow tổng thể: user cần gì, hệ thống xử lý ra sao, và phần nào thực sự tạo giá trị.",
+          "en": "I'm practicing how to see products as complete flows: what users need, how the system responds, and which parts actually create value."
+        },
+        "enabled": true
+      }
+    ],
+    "projects": [
+      {
+        "id": "project-1",
+        "title": "mieow-bio",
+        "badge": "PORTFOLIO",
+        "image": "https://ui-avatars.com/api/?name=MB&background=0A101C&color=FF5FB7&size=64",
+        "description": {
+          "vi": "Portfolio cá nhân theo style cyber pink/purple glassmorphism, dùng để trình bày profile, định hướng E-Commerce và các project học bằng việc tự build.",
+          "en": "A personal portfolio with a cyber pink/purple glassmorphism style, used to present my profile, E-Commerce direction, and learning-by-building projects."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Frontend / Content",
+              "en": "Frontend / Content"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "React, Vite, TypeScript",
+              "en": "React, Vite, TypeScript"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Deployed, improving UX",
+              "en": "Deployed, improving UX"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub",
+              "en": "GitHub"
+            },
+            "url": "https://github.com/EmBeHocCode/bio.mieowparadise",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Demo",
+              "en": "Demo"
+            },
+            "url": "https://bio.mieowparadise.io.vn/",
+            "icon": "fas fa-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "project-2",
+        "title": "Meow Tu Tiên",
+        "badge": "ONLINE GAME",
+        "image": "https://embehoccode.github.io/Meow-Tutien/assets/icon/icon-192.png",
+        "description": {
+          "vi": "Game tu tiên pixel 2D chơi trực tiếp trên trình duyệt, hỗ trợ điện thoại và máy tính. Tu luyện, độ kiếp, đánh boss, luyện đan và nuôi linh thú.",
+          "en": "A pixel 2D cultivation game playable directly in the browser on mobile and desktop. Cultivate, overcome tribulations, fight bosses, craft pills, and raise spirit beasts."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Game Builder",
+              "en": "Game Builder"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "JavaScript, HTML5 Canvas, CSS",
+              "en": "JavaScript, HTML5 Canvas, CSS"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Đã phát hành · Repo riêng tư",
+              "en": "Live · Private repo"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub (Private)",
+              "en": "GitHub (Private)"
+            },
+            "url": "https://github.com/EmBeHocCode/Meow-Tutien",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Chơi ngay",
+              "en": "Play now"
+            },
+            "url": "https://embehoccode.github.io/Meow-Tutien/",
+            "icon": "fas fa-gamepad"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "project-3",
+        "title": "ZenoDigital",
+        "badge": "PHP MVC",
+        "image": "https://ui-avatars.com/api/?name=ZD&background=0A101C&color=FF5FB7&size=64",
+        "description": {
+          "vi": "Storefront dịch vụ số và dashboard backoffice theo hướng commerce system: quản trị sản phẩm, vận hành đơn và thử nghiệm hỗ trợ AI.",
+          "en": "A digital-services storefront and backoffice dashboard modeled as a commerce system: product admin, order operations, and AI-assistance experiments."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Full-stack learner",
+              "en": "Full-stack learner"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "PHP MVC, MySQL, JS",
+              "en": "PHP MVC, MySQL, JS"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Building core flows",
+              "en": "Building core flows"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub",
+              "en": "GitHub"
+            },
+            "url": "https://github.com/EmBeHocCode/ZenoDigital",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Demo soon",
+              "en": "Demo soon"
+            },
+            "url": "",
+            "icon": "fas fa-screwdriver-wrench"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "project-4",
+        "title": "Mona Idle Quest",
+        "badge": "PYGAME RPG",
+        "image": "https://ui-avatars.com/api/?name=MIQ&background=0A101C&color=FF5FB7&size=64",
+        "description": {
+          "vi": "Prototype game 2D pixel-art action RPG/idle RPG đang phát triển cho Windows, tập trung vào cảm giác điều khiển nhân vật, animation theo frame, combat đọc được và boss encounter để đưa vào portfolio/game demo.",
+          "en": "A 2D pixel-art action RPG/idle RPG prototype for Windows, focused on responsive control, frame-based animation, readable combat, and a boss encounter for portfolio/game demo use."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Solo developer / gameplay tuning",
+              "en": "Solo developer / gameplay tuning"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "Python, Pygame, Tiled JSON",
+              "en": "Python, Pygame, Tiled JSON"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Active prototype, preparing Windows build",
+              "en": "Active prototype, preparing Windows build"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub",
+              "en": "GitHub"
+            },
+            "url": "https://github.com/EmBeHocCode/MonaIdleQuest",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Playable build soon",
+              "en": "Playable build soon"
+            },
+            "url": "",
+            "icon": "fas fa-gamepad"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "project-5",
+        "title": "E-Commerce Workflow Notes",
+        "badge": "RESEARCH",
+        "image": "https://ui-avatars.com/api/?name=EC&background=0A101C&color=8B5CF6&size=64",
+        "description": {
+          "vi": "Bộ ghi chú/khung phân tích về hành trình mua hàng, quản trị nội dung và cách biến insight shop nhỏ thành yêu cầu phần mềm rõ ràng.",
+          "en": "A note/research system for purchase journeys, content operations, and turning small-shop insights into clearer software requirements."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Product research",
+              "en": "Product research"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "Docs, flow mapping, AI prompts",
+              "en": "Docs, flow mapping, AI prompts"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Expanding for capstone",
+              "en": "Expanding for capstone"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub hub",
+              "en": "GitHub hub"
+            },
+            "url": "https://github.com/EmBeHocCode",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Case study",
+              "en": "Case study"
+            },
+            "url": "",
+            "icon": "fas fa-file-lines"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "project-6",
+        "title": "Meow Astral Core",
+        "badge": "WEBGL",
+        "image": "https://ui-avatars.com/api/?name=MAC&background=0A101C&color=8B5CF6&size=64",
+        "description": {
+          "vi": "Demo WebGL/Three.js độc lập, có lõi năng lượng tím, particle field và tương tác theo chuột.",
+          "en": "A standalone cinematic WebGL/Three.js demo with a purple energy core, particle field, and pointer interaction."
+        },
+        "details": [
+          {
+            "label": "Role",
+            "value": {
+              "vi": "Creative frontend",
+              "en": "Creative frontend"
+            }
+          },
+          {
+            "label": "Stack",
+            "value": {
+              "vi": "Three.js, WebGL, Vite",
+              "en": "Three.js, WebGL, Vite"
+            }
+          },
+          {
+            "label": "Status",
+            "value": {
+              "vi": "Standalone demo",
+              "en": "Standalone demo"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "label": {
+              "vi": "GitHub",
+              "en": "GitHub"
+            },
+            "url": "https://github.com/EmBeHocCode/Meow-Astral-Core",
+            "icon": "fab fa-github"
+          },
+          {
+            "label": {
+              "vi": "Demo",
+              "en": "Demo"
+            },
+            "url": "./assets/site3d-bg/index.html",
+            "icon": "fas fa-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      }
+    ],
+    "links": [
+      {
+        "id": "link-1",
+        "label": "GitHub",
+        "url": "https://github.com/EmBeHocCode",
+        "icon": "fab fa-github",
+        "enabled": true
+      },
+      {
+        "id": "link-2",
+        "label": "Website",
+        "url": "https://bio.mieowparadise.io.vn/",
+        "icon": "fas fa-globe",
+        "enabled": true
+      },
+      {
+        "id": "link-3",
+        "label": "Facebook",
+        "url": "https://www.facebook.com/hungng.0505",
+        "icon": "fab fa-facebook",
+        "enabled": true
+      },
+      {
+        "id": "link-4",
+        "label": "Discord",
+        "url": "https://discord.com/users/embi_dev",
+        "icon": "fab fa-discord",
+        "enabled": true
+      },
+      {
+        "id": "link-5",
+        "label": "TikTok",
+        "url": "https://www.tiktok.com/@00bidev00",
+        "icon": "fab fa-tiktok",
+        "enabled": true
+      }
+    ],
+    "connections": [
+      {
+        "id": "connect-1",
+        "title": "GitHub",
+        "icon": "fab fa-github",
+        "badge": "CODE",
+        "description": {
+          "vi": "Nơi mình để source code, project public và quá trình học bằng việc tự build.",
+          "en": "Where I keep source code, public projects, and my learning-by-building journey."
+        },
+        "actions": [
+          {
+            "label": {
+              "vi": "github.com/EmBeHocCode",
+              "en": "github.com/EmBeHocCode"
+            },
+            "url": "https://github.com/EmBeHocCode",
+            "icon": "fas fa-arrow-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "connect-2",
+        "title": "Website",
+        "icon": "fas fa-globe",
+        "badge": "PROFILE",
+        "description": {
+          "vi": "Trang bio cá nhân để gom profile, liên kết và thử nghiệm cách mình trình bày bản thân trên web.",
+          "en": "A personal bio site where I gather my profile, links, and how I present myself on the web."
+        },
+        "actions": [
+          {
+            "label": {
+              "vi": "bio.mieowparadise.io.vn",
+              "en": "bio.mieowparadise.io.vn"
+            },
+            "url": "https://bio.mieowparadise.io.vn/",
+            "icon": "fas fa-arrow-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "connect-3",
+        "title": "Discord",
+        "icon": "fab fa-discord",
+        "badge": "CHAT",
+        "description": {
+          "vi": "Nếu cần trao đổi nhanh hơn về project, mình thường phản hồi qua Discord tiện và gọn hơn.",
+          "en": "If you need quicker communication for a project, Discord is usually the fastest and simplest way to reach me."
+        },
+        "actions": [
+          {
+            "label": {
+              "vi": "discord.com/users/embi_dev",
+              "en": "discord.com/users/embi_dev"
+            },
+            "url": "https://discord.com/users/embi_dev",
+            "icon": "fas fa-arrow-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "connect-4",
+        "title": "TikTok",
+        "icon": "fab fa-tiktok",
+        "badge": "CONTENT",
+        "description": {
+          "vi": "Nơi mình thử nghiệm video ngắn, nhịp edit và cách truyền tải nội dung theo kiểu ngắn gọn hơn.",
+          "en": "A place where I experiment with short videos, editing pace, and more compact content delivery."
+        },
+        "actions": [
+          {
+            "label": {
+              "vi": "tiktok.com/@00bidev00",
+              "en": "tiktok.com/@00bidev00"
+            },
+            "url": "https://www.tiktok.com/@00bidev00",
+            "icon": "fas fa-arrow-up-right-from-square"
+          }
+        ],
+        "enabled": true
+      }
+    ],
+    "skills": [
+      {
+        "id": "skill-1",
+        "title": {
+          "vi": "AI-assisted execution",
+          "en": "AI-assisted execution"
+        },
+        "level": {
+          "vi": "Đang nâng cấp",
+          "en": "Upgrading"
+        },
+        "progress": 86,
+        "enabled": true
+      },
+      {
+        "id": "skill-2",
+        "title": {
+          "vi": "Product thinking & planning",
+          "en": "Product thinking & planning"
+        },
+        "level": {
+          "vi": "Đang áp dụng",
+          "en": "Applying"
+        },
+        "progress": 72,
+        "enabled": true
+      },
+      {
+        "id": "skill-3",
+        "title": {
+          "vi": "Frontend web building",
+          "en": "Frontend web building"
+        },
+        "level": {
+          "vi": "Có sản phẩm",
+          "en": "Shipped products"
+        },
+        "progress": 82,
+        "enabled": true
+      },
+      {
+        "id": "skill-4",
+        "title": {
+          "vi": "Tư duy E-Commerce",
+          "en": "E-Commerce mindset"
+        },
+        "level": {
+          "vi": "Đang học",
+          "en": "Learning"
+        },
+        "progress": 48,
+        "enabled": true
+      }
+    ],
+    "appearance": {
+      "accentColor": "#ff0066",
+      "defaultLanguage": "vi",
+      "introEnabled": true,
+      "letterGlitchEnabled": true,
+      "particlesEnabled": true,
+      "backgroundOpacity": 1,
+      "particlesOpacity": 1,
+      "musicSensitivity": 1,
+      "musicGlow": 1,
+      "coverPulsePercent": 5
+    },
+    "music": {
+      "startupPlaylist": "random",
+      "startupRandomPlaylists": [
+        "chill",
+        "remix"
+      ],
+      "playlists": [
+        {
+          "id": "drill",
+          "name": "Drill-music",
+          "folder": "Drill-music",
+          "enabled": true,
+          "tracks": [
+            {
+              "id": "drill:01-drill-playlist.mp3",
+              "file": "01-drill-playlist.mp3",
+              "title": "01 drill playlist",
+              "url": "./assets/music/Drill-music/01-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:02-drill-playlist.mp3",
+              "file": "02-drill-playlist.mp3",
+              "title": "02 drill playlist",
+              "url": "./assets/music/Drill-music/02-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:03-drill-playlist.mp3",
+              "file": "03-drill-playlist.mp3",
+              "title": "03 drill playlist",
+              "url": "./assets/music/Drill-music/03-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:04-drill-playlist.mp3",
+              "file": "04-drill-playlist.mp3",
+              "title": "04 drill playlist",
+              "url": "./assets/music/Drill-music/04-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:05-drill-playlist.mp3",
+              "file": "05-drill-playlist.mp3",
+              "title": "05 drill playlist",
+              "url": "./assets/music/Drill-music/05-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:06-drill-playlist.mp3",
+              "file": "06-drill-playlist.mp3",
+              "title": "06 drill playlist",
+              "url": "./assets/music/Drill-music/06-drill-playlist.mp3",
+              "enabled": true
+            },
+            {
+              "id": "drill:07-drill-playlist.mp3",
+              "file": "07-drill-playlist.mp3",
+              "title": "07 drill playlist",
+              "url": "./assets/music/Drill-music/07-drill-playlist.mp3",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "chill",
+          "name": "Chill-music",
+          "folder": "Chill-music",
+          "enabled": true,
+          "tracks": [
+            {
+              "id": "chill:01-timem.mp3",
+              "file": "01-timem.mp3",
+              "title": "Tìm em",
+              "url": "./assets/music/Chill-music/01-timem.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:02-khongbuong.mp3",
+              "file": "02-khongbuong.mp3",
+              "title": "Không Buông",
+              "url": "./assets/music/Chill-music/02-khongbuong.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:03-cohaytubaogio.mp3",
+              "file": "03-cohaytubaogio.mp3",
+              "title": "Có hay từ bao giờ 2",
+              "url": "./assets/music/Chill-music/03-cohaytubaogio.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:04-nhinaibaiduong.mp3",
+              "file": "04-nhinaibaiduong.mp3",
+              "title": "Nhìn ai bái đường",
+              "url": "./assets/music/Chill-music/04-nhinaibaiduong.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:05-gioihancuanoidau.mp3",
+              "file": "05-gioihancuanoidau.mp3",
+              "title": "Giới hạn của nỗi đau-AI",
+              "url": "./assets/music/Chill-music/05-gioihancuanoidau.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:06-doitranoianh.mp3",
+              "file": "06-doitranoianh.mp3",
+              "title": "Dối trá nơi anh",
+              "url": "./assets/music/Chill-music/06-doitranoianh.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:07-leluuly.mp3",
+              "file": "07-leluuly.mp3",
+              "title": "Lệ Lưu Ly",
+              "url": "./assets/music/Chill-music/07-leluuly.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:08-thuongthithoi-chill.mp3",
+              "file": "08-thuongthithoi-chill.mp3",
+              "title": "Thương Thì Thôi",
+              "url": "./assets/music/Chill-music/08-thuongthithoi-chill.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:09-doiainaygiu.mp3",
+              "file": "09-doiainaygiu.mp3",
+              "title": "Đời này ai nấy giữ",
+              "url": "./assets/music/Chill-music/09-doiainaygiu.mp3",
+              "enabled": true
+            },
+            {
+              "id": "chill:10-nguocloiyeu.mp3",
+              "file": "10-nguocloiyeu.mp3",
+              "title": "Ngược lối yêu",
+              "url": "./assets/music/Chill-music/10-nguocloiyeu.mp3",
+              "enabled": true
+            }
+          ]
+        },
+        {
+          "id": "remix",
+          "name": "Remix-music",
+          "folder": "Remix-music",
+          "enabled": true,
+          "tracks": [
+            {
+              "id": "remix:01-anhchilanguoithaythe.mp3",
+              "file": "01-anhchilanguoithaythe.mp3",
+              "title": "Anh Chỉ Là Người Thay Thế Remix",
+              "url": "./assets/music/Remix-music/01-anhchilanguoithaythe.mp3",
+              "enabled": true
+            }
+          ]
+        }
+      ]
+    },
+    "covers": [
+      {
+        "id": "cover-1",
+        "name": "avt1.png",
+        "url": "./assets/cover-png/avt1.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-2",
+        "name": "avt10.png",
+        "url": "./assets/cover-png/avt10.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-3",
+        "name": "avt11.png",
+        "url": "./assets/cover-png/avt11.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-4",
+        "name": "avt12.png",
+        "url": "./assets/cover-png/avt12.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-5",
+        "name": "avt13.png",
+        "url": "./assets/cover-png/avt13.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-6",
+        "name": "avt14.png",
+        "url": "./assets/cover-png/avt14.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-7",
+        "name": "avt15.png",
+        "url": "./assets/cover-png/avt15.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-8",
+        "name": "avt2.png",
+        "url": "./assets/cover-png/avt2.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-9",
+        "name": "avt3.png",
+        "url": "./assets/cover-png/avt3.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-10",
+        "name": "avt4.png",
+        "url": "./assets/cover-png/avt4.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-11",
+        "name": "avt5.png",
+        "url": "./assets/cover-png/avt5.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-12",
+        "name": "avt6.png",
+        "url": "./assets/cover-png/avt6.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-13",
+        "name": "avt7.png",
+        "url": "./assets/cover-png/avt7.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-14",
+        "name": "avt8.png",
+        "url": "./assets/cover-png/avt8.png",
+        "enabled": true
+      },
+      {
+        "id": "cover-15",
+        "name": "avt9.png",
+        "url": "./assets/cover-png/avt9.png",
+        "enabled": true
+      }
+    ],
+    "tools": [
+      {
+        "id": "tool-html",
+        "title": "HTML",
+        "icon": "fab fa-html5",
+        "enabled": true
+      },
+      {
+        "id": "tool-css",
+        "title": "CSS",
+        "icon": "fab fa-css3-alt",
+        "enabled": true
+      },
+      {
+        "id": "tool-javascript",
+        "title": "JavaScript",
+        "icon": "fab fa-js",
+        "enabled": true
+      },
+      {
+        "id": "tool-react",
+        "title": "React",
+        "icon": "fab fa-react",
+        "enabled": true
+      },
+      {
+        "id": "tool-typescript",
+        "title": "TypeScript",
+        "icon": "fas fa-code",
+        "enabled": true
+      },
+      {
+        "id": "tool-next-js",
+        "title": "Next.js",
+        "icon": "fas fa-layer-group",
+        "enabled": true
+      }
+    ]
+  }
+}

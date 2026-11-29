@@ -1067,7 +1067,9 @@ const link = gl => {
   const container = document.getElementById('global-letter-glitch');
   if (!container) return;
   let dispose = null;
+  let enabled = true;
   function start() {
+    if (!enabled) return;
     if (document.documentElement.classList.contains('page-arriving') && document.documentElement.dataset.arrivalPhase !== 'preparing') return;
     if (dispose) return;
     const canvas = container.querySelector('canvas');
@@ -1078,6 +1080,10 @@ const link = gl => {
       console.warn('Letter Glitch could not start; base background remains available.', error);
     }
   }
+  document.addEventListener('bio:appearancechange', event => {
+    enabled = event.detail.letterGlitchEnabled; container.hidden = !enabled;
+    if (!enabled) { dispose?.(); dispose = null; } else start();
+  });
   window.addEventListener('pagehide', () => {
     dispose?.();
     dispose = null;

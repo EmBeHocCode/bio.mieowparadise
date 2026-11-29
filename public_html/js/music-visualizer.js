@@ -34,12 +34,13 @@
             paint.clip('evenodd');
             paint.fillStyle = color; paint.strokeStyle = color; paint.shadowColor = color;
             for (const bar of bars) {
-                paint.globalAlpha = bar.glow; paint.shadowBlur = (splitMode ? 16 : 7) + pulse * 8;
+                const glow = window.MeowLiveContent?.config?.appearance?.musicGlow ?? 1;
+                paint.globalAlpha = Math.min(1, bar.glow * glow); paint.shadowBlur = ((splitMode ? 16 : 7) + pulse * 8) * glow;
                 paint.fillRect(bar.x, bar.y, bar.w, bar.h);
             }
             paint.shadowBlur = 0; paint.lineWidth = 1.2;
             for (const bar of bars) {
-                paint.globalAlpha = bar.alpha * .7;
+                paint.globalAlpha = bar.alpha * .7 * Math.min(1, window.MeowLiveContent?.config?.appearance?.musicGlow ?? 1);
                 paint.strokeRect(bar.x, bar.y, bar.w, bar.h);
                 if (!bar.direction || !bar.gap || bar.alpha < .01) continue;
                 // Paired tapered streaks at the upper/lower tip edges of each column.
@@ -151,7 +152,7 @@
             if (!host) return false;
             railPresence += ((playing ? 1 : 0) - railPresence) * (1 - Math.exp(-dt / .12));
             if (!playing && railPresence < .001) railPresence = 0;
-            const target = playing ? Math.min(1, loudness) * .005 + pulse * .045 : 0;
+            const target = playing ? (Math.min(1, loudness) * .005 + pulse * .045) * ((window.MeowLiveContent?.config?.appearance?.coverPulsePercent ?? 5) / 5) : 0;
             const steps = Math.ceil(dt / .008), step = dt / steps;
             for (let i = 0; i < steps; i++) {
                 beatVelocity += ((target - beatAmount) * 280 - beatVelocity * 34) * step;
@@ -237,8 +238,9 @@
             let rms = 0, bass = 0;
             if (playing) {
                 const sample = analysis.read(now);
-                rms = sample.rms;
-                bass = sample.bass;
+                const sensitivity = window.MeowLiveContent?.config?.appearance?.musicSensitivity ?? 1;
+                rms = sample.rms * sensitivity;
+                bass = sample.bass * sensitivity;
             }
             // PCM loudness supplies real soft/loud contrast; spectral rise catches kicks.
             const transient = Math.min(1, Math.max(0, bass - bassAverage) * 4 + Math.max(0, rms - rmsAverage) * 6);

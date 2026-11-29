@@ -1,0 +1,46 @@
+# Quản trị Meow Bio trên Azure
+
+Trang quản trị: https://bio-admin.mieowparadise.io.vn/
+
+Frontend giữ GitHub Pages. Mã chức năng vẫn commit/push/deploy; nội dung admin được lưu trực tiếp trên Azure, không chạy workflow Pages.
+
+## Khởi tạo một lần
+
+Trên máy có SSH `vynx-azure`, chạy `ssh -N -L 127.0.0.1:19108:127.0.0.1:9108 vynx-azure`. Mở `http://127.0.0.1:19108`, tự tạo tên đăng nhập và mật khẩu tối thiểu 12 ký tự. Sau đó đăng nhập bằng địa chỉ HTTPS ở trên. Endpoint khởi tạo không cho phép truy cập qua hostname public; không có mật khẩu mặc định.
+
+## Cách sửa
+
+1. **Nhạc & lời:** tạo/chọn playlist → thêm MP3/WAV → sửa tên → nhập/nạp LRC → **Lưu & áp dụng**. Ảnh trong bộ bìa chung chọn không lặp đến khi hết bộ ảnh. Khuyến nghị ảnh vuông 800–1200 px; khung nhận cả tỷ lệ khác.
+2. **Canh lời:** tua audio, đặt con trỏ vào dòng rồi **Ctrl + Enter** để gán `mm:ss.xx`. Có ±0.1 giây và ±1 giây. Space phát/dừng khi không nhập trong ô lời. Không trích lời bằng AI.
+3. **Hồ sơ & nội dung:** danh tính riêng Display Name / Full Name / GitHub username; avatar/khung/ảnh focus; nội dung VI/EN, info.yml, chuyên môn, bộ công cụ và kỹ năng.
+4. **Dự án & liên kết / Giao diện:** sửa card, thông số, đường dẫn, thứ tự/ẩn hiện, màu/ngôn ngữ mặc định và mức hiệu ứng. Lựa chọn riêng khách đã lưu được ưu tiên hơn mặc định mới.
+5. **Lưu & áp dụng:** Bio đang mở tự cập nhật. Sửa nội dung không reset nhạc; gỡ/thay nguồn chính bài đang phát thì chọn lại trong playlist. Next/ended không tự nhảy playlist. Nếu tab admin báo revision cũ, tải lại trước khi sửa tiếp.
+
+## Dữ liệu và vận hành
+
+| Thành phần | Vị trí |
+|---|---|
+| Mã backend/admin | `C:\Apps\MeowBioAdmin\current` |
+| Dữ liệu/tài khoản/media/revision | `C:\ProgramData\MeowBioAdmin` |
+| Log | `C:\ProgramData\MeowBioAdmin\service.log` |
+| Scheduled task riêng | `MeowBioAdmin`, Local Service, tự chạy khi boot |
+| Backend | `127.0.0.1:9108`, không mở ra Internet |
+| Reverse proxy | block hostname mới trong `C:\Caddy\Caddyfile` |
+
+Mỗi lần lưu có snapshot cấu hình + LRC trước đó, khôi phục trong Tổng quan. Gỡ file là thùng rác, chưa xoá vật lý. Snapshot không thay bản sao lưu toàn bộ dữ liệu: muốn phục hồi sang máy khác phải sao chép cả `C:\ProgramData\MeowBioAdmin`, gồm media và `account.json`, giữ riêng tư. Bản xuất JSON trong admin chỉ có cấu hình, không gồm media/mật khẩu/toàn bộ LRC. Không đưa dữ liệu server vào GitHub.
+
+Deploy mã không ghi đè thư mục dữ liệu. Cập nhật backend cần giữ bản code cũ, chỉ dừng/khởi động task `MeowBioAdmin`, kiểm tra `/health`, đăng nhập và API public. Không restart Caddy/Vynx khác. Tài khoản dịch vụ chỉ ghi thư mục dữ liệu, chỉ đọc code.
+
+DNS `bio-admin`: A → `4.193.101.70`, DNS only. Caddy cấp HTTPS; dùng inbound 80/443 đã có. DNS trang Bio giữ GitHub Pages.
+
+## Giới hạn
+
+Media cũ giữ URL Pages; file mới tải lên nằm Azure. API mất kết nối: tab đang mở giữ nội dung gần nhất; tải trang mới dùng nội dung dự phòng trong source. Bot không chạy JavaScript vẫn đọc SEO tĩnh của bản deploy; metadata trong trình duyệt cập nhật theo admin.
+
+## Kiểm thử
+
+`node --test tests/admin-api.test.mjs tests/music-covers.test.mjs tests/music-analysis.test.mjs tests/music-spectrum-field.test.mjs tests/pages-build.test.mjs tests/owner-location.test.cjs`
+
+`node tests/music-lrc.test.cjs`
+
+Preview source tại `http://127.0.0.1:8787/`, rồi `node deploy/check-admin-integration.cjs` để kiểm tra tích hợp. Có thể đặt `PLAYWRIGHT_MODULE`, `BIO_BROWSER`, `BIO_PREVIEW`, `BIO_QA_OUTPUT`. Script dùng tài khoản/dữ liệu tạm, không sửa admin thật.

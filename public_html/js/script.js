@@ -100,6 +100,11 @@ const observer = new IntersectionObserver((entries) => {
 document.querySelectorAll('.fade-up, .section').forEach((el) => {
     observer.observe(el);
 });
+document.addEventListener('bio:contentcardschange', () => {
+    // Stop retaining detached cards; observe only the current document.
+    observer.disconnect();
+    document.querySelectorAll('.fade-up, .section').forEach(el => observer.observe(el));
+});
 
 // Function to animate skill bars 
 function animateSkillBars(container) {
@@ -269,13 +274,13 @@ const MUSIC_STARTUP_PLAYLIST_KEY = 'bio_music_startup_playlist';
 const MUSIC_STARTUP_VERSION_KEY = 'bio_music_startup_version';
 
 function updateLanguage(lang) {
-    translatableElements.forEach(el => {
+    document.querySelectorAll('[data-vi]').forEach(el => {
         const text = el.getAttribute(`data-${lang}`);
         if (text) {
             el.innerHTML = text;
         }
     });
-    translatableTitles.forEach(el => {
+    document.querySelectorAll('[data-vi-title]').forEach(el => {
         const title = el.getAttribute(`data-${lang}-title`);
         if (title) {
             el.setAttribute('title', title);
@@ -732,6 +737,7 @@ function initMusicPlayer() {
     const backdrop = document.getElementById('music-backdrop');
 
     if (!audio || !toggleBtn) return;
+    audio.crossOrigin = 'anonymous';
     const coverController = window.createMusicCoverController?.(document.getElementById('music-cover-image'));
     const lyricsController = window.createMusicLyricsController?.({ audio, element: document.getElementById('music-lyrics') });
 
@@ -1237,21 +1243,25 @@ function initMusicPlayer() {
         loadTrack(shuffleMode ? getRandomIndex() : 0, autoPlay);
     };
 
-    const bootstrapPlaylist = () => {
+    const bootstrapPlaylist = (preserve = false) => {
+        const previousTrack = playlist[currentTrackIndex];
+        const previousPlaylist = activePlaylist?.id;
         const config = window.MEOW_MUSIC_LIBRARY || {};
         const ids = new Set();
         library = (Array.isArray(config.playlists) ? config.playlists : []).flatMap(entry => {
-            if (!entry || typeof entry.id !== 'string' || !/^[a-z0-9_-]+$/i.test(entry.id) || ids.has(entry.id) || typeof entry.folder !== 'string' || !entry.folder || /[\\/]/.test(entry.folder) || entry.folder === '..') return [];
+            if (!entry || entry.enabled === false || typeof entry.id !== 'string' || !/^[a-z0-9:._-]+$/i.test(entry.id) || ids.has(entry.id) || typeof entry.folder !== 'string' || !entry.folder || /[\\/]/.test(entry.folder) || entry.folder === '..') return [];
             ids.add(entry.id);
             const tracks = (Array.isArray(entry.tracks) ? entry.tracks : []).flatMap(item => {
+                if (item?.enabled === false) return [];
                 const file = typeof item === 'string' ? item : item?.file;
                 if (typeof file !== 'string' || !file || /[\\/]/.test(file)) return [];
                 const title = typeof item?.title === 'string' ? item.title.trim() : '';
                 return [{
-                    id: `${entry.id}:${file}`,
+                    id: item?.id || `${entry.id}:${file}`,
                     file,
                     title: title || humanizeTrackTitle(file),
-                    url: `./assets/music/${encodeURIComponent(entry.folder)}/${encodeURIComponent(file)}`
+                    url: item?.url || `./assets/music/${encodeURIComponent(entry.folder)}/${encodeURIComponent(file)}`,
+                    lyricsUrl: item?.lyricsUrl || ''
                 }];
             });
             return [{ id: entry.id, name: entry.name || entry.id, tracks }];
@@ -1269,7 +1279,25 @@ function initMusicPlayer() {
         }
         startupPlaylist = canAutoplay(saved) ? saved : canAutoplay(config.startupPlaylist) ? config.startupPlaylist : 'random';
         renderPlaylistSelectors();
-        const initial = available.find(entry => entry.id === startupPlaylist) || randomPool[Math.floor(Math.random() * randomPool.length)];
+        if (preserve && previousTrack) {
+            const updated = library.find(entry => entry.id === previousPlaylist);
+            const index = updated?.tracks.findIndex(track => track.id === previousTrack.id) ?? -1;
+            if (index >= 0 && new URL(updated.tracks[index].url, document.baseURI).href === new URL(previousTrack.url, document.baseURI).href) {
+                activePlaylist = updated; playlist = updated.tracks; currentTrackIndex = index; playbackHistory = [];
+                const track = playlist[index];
+                if (titleEl) titleEl.textContent = titleEl.title = track.title;
+                if (previousTrack.lyricsUrl !== track.lyricsUrl) lyricsController?.setTrack(track);
+                coverController?.setTrack(track.id, track.title);
+                renderPlaylistSelectors(); renderTrackList(); restoreTrackSubtitle();
+                return;
+            }
+            // An intentionally removed/replaced song switches within its old playlist.
+            selectPlaylist(updated?.id || available[0]?.id || library[0]?.id, isPlaying);
+            if (!library.length) { pauseCurrent(); playlist = []; activePlaylist = null; currentTrackIndex = -1; audio.removeAttribute('src'); audio.load(); coverController?.clearTrack(); lyricsController?.setTrack(null); renderTrackList(); }
+            return;
+        }
+        const candidates = randomPool.length ? randomPool : available;
+        const initial = available.find(entry => entry.id === startupPlaylist) || candidates[Math.floor(Math.random() * candidates.length)];
         if (initial) {
             selectPlaylist(initial.id, false);
             playCurrent({ allowMutedFallback: true });
@@ -1452,6 +1480,7 @@ function initMusicPlayer() {
     updateShuffleUI();
     updateLoopUI();
     bootstrapPlaylist();
+    document.addEventListener('bio:musiclibrarychange', () => bootstrapPlaylist(true));
 }
 
 function initFocusBubble() {
@@ -1793,7 +1822,8 @@ document.addEventListener('DOMContentLoaded', () => {
         connectLanyard();
     }
     initViewCounter();
-    initMusicPlayer();
+    if (window.MeowLiveContent) window.MeowLiveContent.ready.finally(initMusicPlayer);
+    else initMusicPlayer();
     initFocusBubble();
 
     // Toggle Status Bubble by clicking Avatar

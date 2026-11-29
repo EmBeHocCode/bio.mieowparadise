@@ -17,7 +17,7 @@
         let width = 1, height = 78, color = '#ff0066', gradient = null, reflection = null;
         let bassAverage = 0, rmsAverage = 0, pulse = 0;
         let artBounds = null;
-        let splitField = null, splitMode = false;
+        let splitField = null, splitMode = false, railPresence = 0;
         let open = false, inView = true, disposed = false, raf = 0, last = 0;
         const visible = () => !disposed && open && inView && !document.hidden;
         const audible = () => !audio.paused && !audio.ended && !audio.seeking &&
@@ -77,7 +77,7 @@
                     const band = side ? position : count - 1 - position;
                     const index = Math.floor(band), f = band - index;
                     const level = levels[index] * (1 - f) + levels[Math.min(count - 1, index + 1)] * f;
-                    if (level < .008) continue;
+                    if (level < .008 && railPresence < .001) continue;
                     const distance = Math.min((row + .5) * barStep, art.height - (row + .5) * barStep);
                     const t = Math.min(1, distance / (radius + barHeight));
                     const fade = t * t * (3 - 2 * t);
@@ -86,10 +86,12 @@
                     // Half a pixel under the cover edge prevents a dark seam.
                     const rail = side ? art.x + art.width - inset - .5 : art.x + inset + .5;
                     const room = Math.max(0, (side ? width - rail : rail) - barHeight - 7);
-                    const length = Math.min(room, level * room * 1.35);
+                    const base = Math.min(14, room * .35) * railPresence;
+                    const crest = Math.min(1, (Math.max(0, level - .1) / .86) ** 1.6 * 1.15);
+                    const length = base + (room - base) * crest;
                     const y = art.y + (row + .5) * barStep;
                     const end = rail + direction * length;
-                    const alpha = fade * Math.min(.98, .62 + level * .6);
+                    const alpha = fade * Math.min(.98, .62 * railPresence + level * .6);
                     paint.shadowColor = color; paint.shadowBlur = 12 + pulse * 8;
                     paint.globalAlpha = alpha;
                     const body = paint.createLinearGradient(rail, 0, end || rail + direction, 0);
@@ -102,7 +104,8 @@
                     paint.globalAlpha = alpha * .6;
                     if (length > 1) paint.strokeRect((side ? rail : end) + .325, y - barHeight / 2 + .325, length - .65, barHeight - .65);
                     paint.globalAlpha = alpha;
-                    const capX = side ? end : end - barHeight;
+                    if (length < barHeight) continue;
+                    const capX = side ? end - barHeight : end;
                     paint.fillStyle = '#080a0b'; paint.shadowColor = color;
                     paint.shadowBlur = 8 + pulse * 6;
                     paint.fillRect(capX, y - barHeight / 2, barHeight, barHeight);
@@ -113,29 +116,30 @@
             paint.globalAlpha = 1; paint.shadowBlur = 0;
         }
 
-        // The image and spectrum inherit exactly the same pixel-aligned movement.
-        // Reuse this analyser RAF: no scale resampling, independent oscillator or timer.
-        let beatY = 0, beatVelocity = 0, beatHost = null, paintedBeat = '';
+        // Cover and rails share a center and scale, driven by the same real beat.
+        // A damped spring gives expansion/recovery without a vertical jump.
+        let beatAmount = 0, beatVelocity = 0, beatHost = null, paintedBeat = '';
         function resetBeat() {
-            beatHost?.style.removeProperty('--artwork-beat-y');
-            beatY = beatVelocity = 0; beatHost = null; paintedBeat = '';
+            beatHost?.style.removeProperty('--artwork-beat-scale');
+            beatAmount = beatVelocity = 0; beatHost = null; paintedBeat = '';
+            railPresence = 0;
         }
         function updateBeat(dt, playing, loudness) {
             const host = splitMode ? canvas.parentElement : null;
             if (host !== beatHost) { resetBeat(); beatHost = host; }
             if (!host) return false;
-            const target = playing ? -(Math.min(1, loudness) * 2.5 + pulse * 12) : 0;
-            // Stable damped spring even at the mobile 30Hz draw rate.
+            railPresence += ((playing ? 1 : 0) - railPresence) * (1 - Math.exp(-dt / .12));
+            if (!playing && railPresence < .001) railPresence = 0;
+            const target = playing ? Math.min(1, loudness) * .008 + pulse * .075 : 0;
             const steps = Math.ceil(dt / .008), step = dt / steps;
             for (let i = 0; i < steps; i++) {
-                beatVelocity += ((target - beatY) * 310 - beatVelocity * 25) * step;
-                beatY += beatVelocity * step;
+                beatVelocity += ((target - beatAmount) * 400 - beatVelocity * 28) * step;
+                beatAmount += beatVelocity * step;
             }
-            if (!playing && Math.abs(beatY) < .03 && Math.abs(beatVelocity) < .08) beatY = beatVelocity = 0;
-            const dpr = window.devicePixelRatio || 1;
-            const value = `${Math.round(beatY * dpr) / dpr}px`;
-            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-y', value); paintedBeat = value; }
-            return beatY !== 0 || beatVelocity !== 0;
+            if (!playing && Math.abs(beatAmount) < .0001 && Math.abs(beatVelocity) < .0002) beatAmount = beatVelocity = 0;
+            const value = String(+(1 + beatAmount).toFixed(4));
+            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-scale', value); paintedBeat = value; }
+            return beatAmount !== 0 || beatVelocity !== 0 || railPresence > 0;
         }
 
         function measureArtwork() {

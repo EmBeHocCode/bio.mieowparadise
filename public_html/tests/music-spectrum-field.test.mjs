@@ -44,6 +44,15 @@ test('soft passages stay visibly smaller than strong passages', () => {
     assert.ok([...loud.levels].every(v => Number.isFinite(v) && v >= 0 && v <= .96));
 });
 
+test('neighboring bars share a broad crest instead of isolated one-column spikes', () => {
+    const field = create();
+    step(field, tone(130, 245), 45, { rms: .3, pulse: .4 });
+    const values = [...field.levels], top = Math.max(...values), center = values.indexOf(top);
+    const at = offset => values[(center + offset + values.length) % values.length];
+    assert.ok(at(-1) > top * .75 && at(1) > top * .75);
+    assert.ok(at(-2) > top * .4 && at(2) > top * .4);
+});
+
 test('attacks are quick, release is smooth, and pause or zero gain settle to silence', () => {
     const field = create(), bins = tone(180, 245);
     step(field, bins, 4, { rms: .35, pulse: .6 });

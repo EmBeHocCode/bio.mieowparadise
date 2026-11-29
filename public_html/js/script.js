@@ -24,92 +24,6 @@ const isInteractiveTarget = (target) => {
     ));
 };
 
-function shouldPlayPageLoadIntro() {
-    if (document.documentElement.dataset.quickReload === '1') return false;
-    const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
-    const navigation = navEntries && navEntries[0];
-    if (navigation && navigation.type) {
-        return navigation.type === 'navigate' || navigation.type === 'reload';
-    }
-
-    if (performance.navigation) {
-        return performance.navigation.type === 0 || performance.navigation.type === 1;
-    }
-
-    return true;
-}
-
-function initPageLoadIntro() {
-    const intro = document.getElementById('bio-load-intro');
-    const video = document.getElementById('bio-intro-video');
-    const skip = document.getElementById('bio-intro-skip');
-    if (!intro) return;
-    if (!shouldPlayPageLoadIntro() || !video || !skip) {
-        intro.remove();
-        return;
-    }
-
-    const events = new AbortController();
-    const on = (node, type, callback, options = {}) => node.addEventListener(type, callback, { ...options, signal: events.signal });
-    const background = [...document.body.children].filter(element => element !== intro && !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName));
-    const previousInert = new Map(background.map(element => [element, element.inert]));
-    let finished = false, exitTimer = 0, watchdog = 0;
-    let lastVideoTime = 0, lastProgress = performance.now();
-    background.forEach(element => { element.inert = true; });
-    document.body.classList.add('bio-intro-active');
-    intro.dataset.state = 'loading';
-
-    const remove = () => {
-        clearTimeout(exitTimer); clearInterval(watchdog); events.abort();
-        const restoreFocus = intro.contains(document.activeElement);
-        video.pause(); video.removeAttribute('src'); video.load();
-        document.body.classList.remove('bio-intro-active');
-        previousInert.forEach((inert, element) => { element.inert = inert; });
-        intro.remove();
-        if (restoreFocus) {
-            const main = document.querySelector('main.content-wrapper');
-            if (main) {
-                main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true });
-                main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
-            }
-        }
-    };
-    const finish = reason => {
-        if (finished) return;
-        finished = true; intro.dataset.state = 'leaving'; intro.dataset.exitReason = reason;
-        clearInterval(watchdog); video.pause();
-        intro.classList.add('is-exit');
-        exitTimer = setTimeout(remove, prefersReducedMotion() ? 0 : 280);
-    };
-    on(skip, 'click', () => finish('skip'));
-    on(document, 'keydown', event => {
-        if (event.key === 'Escape') {
-            event.preventDefault(); event.stopPropagation(); finish('skip');
-        }
-    }, { capture: true });
-    on(video, 'playing', () => {
-        if (!finished) { intro.dataset.state = 'playing'; lastProgress = performance.now(); }
-    });
-    on(video, 'ended', () => finish('ended'));
-    on(video, 'error', () => finish('unavailable'));
-    on(intro, 'transitionend', event => {
-        if (finished && event.target === intro && event.propertyName === 'opacity') remove();
-    });
-    on(window, 'pagehide', remove, { once: true });
-
-    // A healthy video always plays to its ended event. Only stalled playback times out.
-    watchdog = setInterval(() => {
-        const now = performance.now();
-        if (document.hidden) { lastProgress = now; return; }
-        if (video.currentTime > lastVideoTime) {
-            lastVideoTime = video.currentTime; lastProgress = now;
-        } else if (now - lastProgress >= 12000) finish('unavailable');
-    }, 1000);
-    video.muted = true; video.defaultMuted = true; video.playsInline = true;
-    video.src = video.dataset.src;
-    video.play().catch(() => finish('unavailable'));
-}
-
 function clearTextSelection() {
     const selection = window.getSelection && window.getSelection();
     if (selection && selection.rangeCount) {
@@ -1920,7 +1834,6 @@ function initBackToTop() {
 
 // Initialize client-side features on load
 document.addEventListener('DOMContentLoaded', () => {
-    initPageLoadIntro();
     initCollapsibleSections();
     initSourceProtection();
     initThemeManager();

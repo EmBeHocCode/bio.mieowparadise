@@ -3,16 +3,6 @@
 
 <head>
     <meta charset="UTF-8">
-    <script>
-        // Consume Home's one-time flag before the intro can paint.
-        try {
-            if (sessionStorage.getItem('bio_skip_intro_once') === '1') {
-                sessionStorage.removeItem('bio_skip_intro_once');
-                document.documentElement.dataset.quickReload = '1';
-            }
-        } catch { /* Storage may be unavailable in private/local contexts. */ }
-    </script>
-    <style>html[data-quick-reload="1"] #bio-load-intro { display: none; }</style>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Meow Bebyboi | E-Commerce Student & AI-Assisted Builder</title>
@@ -53,18 +43,9 @@
     <link rel="stylesheet" href="./css/dock.css?v=2-responsive-hover">
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
-    <link rel="stylesheet" href="./css/video-intro.css?v=1-full-video">
 </head>
 
 <body>
-    <div id="bio-load-intro" class="bio-video-intro" role="dialog" aria-modal="true" aria-label="Video intro">
-        <video id="bio-intro-video" data-src="./assets/loading/bg-load01_sharp.mp4"
-            muted autoplay playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
-        <button id="bio-intro-skip" class="bio-video-skip" type="button" aria-keyshortcuts="Escape">
-            <span data-vi="Bỏ qua" data-en="Skip intro">Bỏ qua</span>
-            <span class="bio-video-skip-key" aria-hidden="true">Esc</span>
-        </button>
-    </div>
 
     <!-- Fixed taskbar; popup controls keep their existing theme/language IDs. -->
     <nav class="site-dock" id="site-dock" aria-label="Quick actions">
@@ -938,8 +919,8 @@
     <script src="./js/music-lyrics.js?v=6-line-transitions"></script>
     <script src="./js/music-library.js?v=2-vietnamese-titles"></script>
     <script src="./js/music-visualizer.js?v=2-bass-dynamics"></script>
-    <script src="./js/script.js?v=chill-remix-startup-1"></script>
-    <script src="./js/dock.js?v=4-quick-home"></script>
+    <script src="./js/script.js?v=no-intro-1"></script>
+    <script src="./js/dock.js?v=5-no-intro"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>
     <script src="./js/music-select.js?v=1-themed-playlists"></script>
     <script src="./js/typography.js?v=1"></script>

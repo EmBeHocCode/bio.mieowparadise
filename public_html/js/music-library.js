@@ -46,7 +46,7 @@ window.MEOW_MUSIC_LIBRARY = {
             name: 'Remix-music',
             folder: 'Remix-music',
             tracks: [
-                { file: 'anhchilanguoithaythe.mp3', title: 'Anh Chỉ Là Người Thay Thế Remix' }
+                { file: '01-anhchilanguoithaythe.mp3', title: 'Anh Chỉ Là Người Thay Thế Remix' }
             ]
         }
     ]

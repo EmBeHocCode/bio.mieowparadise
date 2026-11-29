@@ -1,4 +1,14 @@
-# Web bio tren VPS
+# Deploy Meow Bio
+
+## Hien tai: GitHub Pages, nhanh main
+
+Website tu build va deploy moi khi push/commit vao `main`.
+Workflow: **Deploy Meow Bio** trong tab Actions. Nhanh preview cu khong con
+la nguon deploy rieng. Danh sach nhac tu co URL phien ban theo noi dung.
+Huong dan them MP3, sua playlist va lyrics: [ADD-MUSIC.md](ADD-MUSIC.md).
+
+Phan VPS ben duoi la tai lieu cua dot chuyen hosting truoc day, khong phai
+cach cap nhat website GitHub Pages hien tai.
 
 ## Dong bo source ngay 26/11/2026
 

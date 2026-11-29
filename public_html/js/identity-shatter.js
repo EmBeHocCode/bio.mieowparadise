@@ -50,13 +50,16 @@
         function rebuild() {
             stop(); root.classList.remove('is-shattering');
             style = getComputedStyle(root);
-            const rect = root.getBoundingClientRect(); width = rect.width; height = rect.height;
+            // Canvas coordinates must stay in local CSS pixels during profile FLIP.
+            // A viewport rect includes its parent's animated scale and corrupts the atlas.
+            width = parseFloat(style.width) || root.offsetWidth;
+            height = parseFloat(style.height) || root.offsetHeight;
             // Measure the browser's actual inline baseline rather than guessing
             // from rounded line boxes; switching renderers must not move the word.
             const marker = document.createElement('span');
             marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;pointer-events:none';
             marker.setAttribute('aria-hidden', 'true'); root.append(marker);
-            baseline = marker.getBoundingClientRect().top - rect.top; marker.remove();
+            baseline = marker.offsetTop; marker.remove();
             font = parseFloat(style.fontSize); seed = 42; shards = [];
             canvas.width = Math.ceil((width + padding * 2) * ratio);
             canvas.height = Math.ceil((height + padding * 2) * ratio);
@@ -106,7 +109,7 @@
         function shatter(x, y) { if (!ready()) return; burst = { x, y, age: 0 }; wake(); }
         function frame(now) {
             raf = 0; if (!ready()) { clear(); return; }
-            const dt = previous ? Math.min(.05, (now - previous) / 1000) : 0; previous = now;
+            const dt = previous ? Math.min(.05, (now - previous) / 1000) : 1 / 60; previous = now;
             if (!seen) { seen = true; intro = 0; }
             if (intro >= 0) { intro += dt; if (intro >= 1.6) intro = -1; }
             if (burst) { burst.age += dt; if (burst.age >= 1.4) burst = null; }
@@ -157,7 +160,10 @@
             }
             raf = requestAnimationFrame(frame);
         }
-        function locate(event) { const r = root.getBoundingClientRect(); return { x: event.clientX - r.left, y: event.clientY - r.top }; }
+        function locate(event) {
+            const r = root.getBoundingClientRect();
+            return { x: (event.clientX - r.left) * width / (r.width || 1), y: (event.clientY - r.top) * height / (r.height || 1) };
+        }
         function move(event) { if (event.pointerType === 'touch') return; hover = true; pointer = locate(event); wake(); }
         function leave() { hover = false; pointer = null; wake(); }
         function click(event) {

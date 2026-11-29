@@ -2,8 +2,9 @@
 (() => {
     const root = document.documentElement;
     const sectionIds = new Set(['about', 'services', 'skills', 'focus', 'experience', 'connect']);
-    let detailed = false;
+    let detailed = false, musicHidden = false;
     root.dataset.profileView = detailed ? 'details' : 'overview';
+    root.dataset.overviewMusic = 'shown';
     const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();
     let profile, main, revision = 0;
@@ -23,6 +24,14 @@
             link.removeAttribute('title');
         });
         document.querySelectorAll('.profile-view-toggle').forEach(button => button.setAttribute('aria-expanded', String(detailed)));
+        const english = root.lang.startsWith('en');
+        document.querySelectorAll('.profile-music-toggle').forEach(button => {
+            const hiding = button.dataset.musicAction === 'hide';
+            const label = english ? (hiding ? 'Hide music' : 'Show music') : (hiding ? 'Ẩn nhạc' : 'Hiện nhạc');
+            button.querySelector('span').textContent = label;
+            button.setAttribute('aria-label', label);
+            button.setAttribute('aria-expanded', String(!musicHidden));
+        });
         const span = document.querySelector('.profile-view-label');
         if (span) {
             span.dataset.vi = detailed ? 'Thu gọn hồ sơ' : 'Xem chi tiết';
@@ -33,16 +42,24 @@
     }
     function reflect() {
         root.dataset.profileView = detailed ? 'details' : 'overview';
+        root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
         if (main) { main.hidden = !detailed; main.inert = !detailed; }
+        const player = document.getElementById('overview-music');
+        if (player) { player.hidden = detailed || musicHidden; player.inert = detailed || musicHidden; }
+        const restore = document.querySelector('.profile-actions .profile-music-toggle');
+        if (restore) restore.hidden = detailed || !musicHidden;
         labels();
     }
-    async function setDetails(value, { target = null, motion = true } = {}) {
+    async function changeLayout(update, { target = null, motion = true, focus = null } = {}) {
         if (!profile || !main) return;
-        const token = ++revision, old = profile.getBoundingClientRect(), changed = detailed !== value;
-        cancel(); detailed = value;
+        const token = ++revision, old = profile.getBoundingClientRect();
+        const before = `${detailed}/${musicHidden}`;
+        cancel(); update();
+        const changed = before !== `${detailed}/${musicHidden}`;
         if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
         reflect(); profile.classList.add('in-view');
-        document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed } }));
+        document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed, musicHidden } }));
+        if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
         if (target && typeof window.expandSectionById === 'function') window.expandSectionById(target);
         if (changed && motion && !reduced.matches && old.bottom > 0 && old.top < innerHeight) {
             const box = profile.getBoundingClientRect();
@@ -54,7 +71,7 @@
                 ], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' });
                 for (const child of profile.children) animate(child, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 100, fill: 'backwards', easing: 'ease-out' });
                 const incoming = detailed ? main : document.getElementById('overview-music');
-                if (incoming) animate(incoming, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, fill: 'backwards', easing: 'ease-out' });
+                if (incoming && !incoming.hidden) animate(incoming, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 160, fill: 'backwards', easing: 'ease-out' });
                 await movement.finished.catch(() => {});
             }
         }
@@ -66,15 +83,24 @@
             section?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
         }
     }
-    window.MeowProfileLayout = { setDetails, get detailed() { return detailed; } };
+    const setDetails = (value, options) => changeLayout(() => { detailed = value; }, options);
+    const setMusicHidden = (value, options) => changeLayout(() => { musicHidden = value; }, options);
+    window.MeowProfileLayout = { setDetails, setMusicHidden, get detailed() { return detailed; }, get musicHidden() { return musicHidden; } };
     on(document, 'DOMContentLoaded', () => {
         profile = document.querySelector('.profile-card'); main = document.getElementById('profile-details');
         reflect(); profile?.classList.add('in-view');
         on(document, 'click', event => {
+            const musicButton = event.target.closest('.profile-music-toggle');
+            if (musicButton && !detailed) {
+                event.preventDefault();
+                const hide = musicButton.dataset.musicAction === 'hide';
+                void setMusicHidden(hide, { focus: hide ? '.profile-actions .profile-music-toggle' : '.overview-music-heading .profile-music-toggle' });
+                return;
+            }
             const button = event.target.closest('.profile-view-toggle');
             if (button) {
                 event.preventDefault();
-                if (detailed && main.contains(document.activeElement)) document.querySelector('.profile-actions button')?.focus({ preventScroll: true });
+                if (detailed && main.contains(document.activeElement)) document.querySelector('.profile-actions .profile-view-toggle')?.focus({ preventScroll: true });
                 const target = !detailed && sectionIds.has(location.hash.slice(1)) ? location.hash.slice(1) : null;
                 void setDetails(!detailed, { target });
                 if (!detailed && location.hash) history.replaceState(null, '', location.pathname + location.search);

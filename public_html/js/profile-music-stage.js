@@ -8,13 +8,14 @@
         const events = new AbortController();
         let consoleOpen = false, visible = null, inlineWidth = 0;
         function sync() {
-            const inline = document.documentElement.dataset.profileView === 'overview' && !consoleOpen;
+            const inline = document.documentElement.dataset.profileView === 'overview' &&
+                document.documentElement.dataset.overviewMusic !== 'hidden' && !consoleOpen;
             const destination = inline ? host : panel;
             if (!inline && nodes[0]?.parentNode === host && host.offsetHeight) host.style.minHeight = `${host.offsetHeight}px`;
             for (const node of nodes) if (node.parentNode !== destination) {
                 if (inline) host.append(node); else panel.insertBefore(node, marker);
             }
-            host.closest('#overview-music').inert = consoleOpen;
+            host.closest('#overview-music').inert = !inline;
             const nextVisible = inline || consoleOpen;
             if (nextVisible !== visible) { visible = nextVisible; onVisible(visible); }
         }

@@ -45,6 +45,13 @@ export function validateConfig(input) {
     for (const key of ['displayName', 'fullName', 'githubUsername', 'signatureYear']) profile[key] = text(p[key], `profile.${key}`, 100, true);
     if (!/^[a-z0-9-]{1,39}$/i.test(profile.githubUsername) || !/^\d{4}$/.test(profile.signatureYear)) fail('profile');
     for (const key of ['website', 'avatar', 'frame', 'focusAvatar']) profile[key] = safeUrl(p[key], `profile.${key}`, { empty: key === 'frame' });
+    profile.imageAdjustments = {};
+    for (const key of ['avatar', 'frame', 'focusAvatar']) {
+        const settings = p.imageAdjustments?.[key] || {};
+        const fit = settings.fit ?? (key === 'frame' ? 'contain' : 'cover');
+        if (!['cover', 'contain'].includes(fit)) fail(`profile.imageAdjustments.${key}.fit`);
+        profile.imageAdjustments[key] = { fit, scale: number(settings.scale ?? 1, `profile.imageAdjustments.${key}.scale`, .5, key === 'frame' ? 1.5 : 3) };
+    }
     const content = {};
     object(v.content, 'content');
     for (const field of seed.fields) content[field.id] = locale(v.content[field.id], `content.${field.id}`, 10000);

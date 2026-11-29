@@ -117,13 +117,18 @@ test('production sessions use Secure cookies and do not expose setup to the publ
     const login = await f.login(); assert.match(login.headers.getSetCookie()[0], /; Secure/); assert.match(login.headers.getSetCookie()[0], /^__Host-/);
 });
 
-test('cover fit and per-image scale persist; invalid zoom or fit are refused', async t => {
+test('profile and cover image adjustments persist; invalid zoom or fit are refused', async t => {
     const f = await fixture(t); await f.login(); const before = await f.snapshot();
     before.config.covers[0].fit = 'contain'; before.config.covers[0].scale = 1.65;
+    before.config.profile.imageAdjustments.avatar = { fit: 'cover', scale: 1.4 };
+    before.config.profile.imageAdjustments.frame = { fit: 'contain', scale: 1.1 };
     assert.equal((await f.request('/api/admin/config', 'PUT', before.config, { 'If-Match': before.revision })).status, 200);
     const data = await (await f.request('/api/public/site')).json();
     assert.equal(data.config.covers[0].fit, 'contain'); assert.equal(data.config.covers[0].scale, 1.65);
+    assert.equal(data.config.profile.imageAdjustments.avatar.scale, 1.4); assert.equal(data.config.profile.imageAdjustments.frame.scale, 1.1);
     const invalid = structuredClone(before.config); invalid.covers[0].scale = 9;
     assert.throws(() => validateConfig(invalid)); invalid.covers[0].scale = 1; invalid.covers[0].fit = 'stretch';
+    assert.throws(() => validateConfig(invalid));
+    invalid.covers[0].fit = 'cover'; invalid.profile.imageAdjustments.frame.scale = 8;
     assert.throws(() => validateConfig(invalid));
 });

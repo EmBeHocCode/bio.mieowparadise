@@ -1,0 +1,16 @@
+/* Owner zoom changes image contents while the avatar frame/layout stay stable. */
+.avatar-media picture {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: var(--avatar-image-size); height: var(--avatar-image-size);
+    overflow: hidden; border-radius: 50%; border: 2px solid var(--border-lit);
+    z-index: 2; box-shadow: 0 0 18px rgba(var(--primary-rgb), .22);
+}
+.avatar-media picture .avatar {
+    width: 100%; height: 100%; border: 0; box-shadow: none;
+    transform: translate(-50%, -50%) scale(var(--owner-image-zoom, 1));
+}
+.avatar-media .avatar-frame { transform: scale(var(--owner-frame-zoom, 1)); transform-origin: center; }
+.owner-focus-crop { display: block; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; }
+.owner-focus-crop .discord-avatar { width: 100% !important; height: 100% !important; display: block; transform: scale(var(--owner-image-zoom, 1)); transform-origin: center; }
+html[data-profile-view="overview"] .owner-focus-crop { width: 34px; height: 34px; }
+@media (max-width: 768px) { .owner-focus-crop { width: 34px; height: 34px; } }

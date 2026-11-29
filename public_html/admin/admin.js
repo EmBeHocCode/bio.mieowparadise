@@ -99,9 +99,46 @@
     async function uploadFile(file) {
         const result = await api('upload', { method: 'POST', body: file, headers: { 'X-File-Name': encodeURIComponent(file.name), 'Content-Type': file.type || 'application/octet-stream' } }); state.media.push(result.media); return result.media;
     }
-    function imageField(label, value, change) {
+    function imageField(label, value, change, profileKey = '') {
+        if (profileKey) return ownerImageField(label, value, change, profileKey);
         const image = node('img', { src: assetUrl(value), alt: label, loading: 'lazy' });
         return node('div', { class: 'span-2' }, [node('div', { class: 'image-field' }, [image, node('div', {}, [node('strong', {}, label), node('div', { class: 'actions' }, button('Chọn ảnh từ máy', async () => { const [file] = await pickFiles('image/png,image/jpeg,image/webp,image/gif,image/avif'); if (!file) return; notice('Đang tải ảnh…'); const media = await uploadFile(file); change(media.url); setDirty(); render(); notice('Đã tải ảnh. Bấm Lưu & áp dụng để dùng trên Bio.'); }))])]), field('Đường dẫn ảnh', value, v => { change(v); image.src = assetUrl(v); }, { placeholder: 'https://… hoặc ./assets/…' })]);
+    }
+    function syncOwnerPreview(preview) {
+        const p = state.config.profile, settings = p.imageAdjustments || {};
+        for (const key of ['avatar', 'frame', 'focusAvatar']) {
+            const image = preview.querySelector(`[data-preview-image="${key}"]`); if (!image) continue;
+            const source = assetUrl(p[key]); image.hidden = !source;
+            if (source && image.src !== source) image.src = source;
+            image.style.objectFit = settings[key]?.fit || (key === 'frame' ? 'contain' : 'cover');
+            image.style.transform = `scale(${settings[key]?.scale ?? 1})`;
+        }
+    }
+    function ownerImageField(label, value, change, key) {
+        const p = state.config.profile;
+        p.imageAdjustments ||= {};
+        const settings = p.imageAdjustments[key] ||= { fit: key === 'frame' ? 'contain' : 'cover', scale: 1 };
+        const preview = node('div', { class: `owner-image-preview ${key === 'focusAvatar' ? 'is-focus' : ''}`, 'data-owner-preview': key });
+        const crop = node('div', { class: 'owner-preview-crop' }, node('img', { 'data-preview-image': key === 'focusAvatar' ? key : 'avatar', alt: label }));
+        const stage = node('div', { class: 'owner-preview-stage' }, crop);
+        if (key !== 'focusAvatar') stage.append(node('img', { class: 'owner-preview-frame', 'data-preview-image': 'frame', alt: 'Khung đại diện' }));
+        preview.append(stage); syncOwnerPreview(preview);
+        const sync = () => { document.querySelectorAll('[data-owner-preview]').forEach(syncOwnerPreview); syncOwnerPreview(preview); };
+        const output = node('output', { class: 'cover-scale-value' }, `${Math.round(settings.scale * 100)}%`);
+        const range = field(`Scale ${label.toLowerCase()}`, settings.scale, v => { settings.scale = v; output.textContent = `${Math.round(v * 100)}%`; sync(); }, { type: 'range', numeric: true, min: .5, max: key === 'frame' ? 1.5 : 3, step: .05 });
+        return node('div', { class: 'span-2 owner-image-editor', 'data-image-editor': key }, [
+            node('h3', {}, label), preview,
+            node('div', { class: 'form-grid' }, [
+                field('Đường dẫn ảnh', value, v => { change(v); sync(); }, { placeholder: 'https://… hoặc ./assets/…', wide: true }),
+                field('Cách vừa khung', settings.fit, v => { settings.fit = v; sync(); }, { options: [{ value: 'cover', label: 'Phủ kín khung' }, { value: 'contain', label: 'Hiện toàn ảnh' }] }),
+                node('div', {}, [node('div', { class: 'cover-scale-header' }, [node('span', {}, 'Thu / phóng'), output]), range])
+            ]),
+            node('div', { class: 'actions' }, [button('Chọn ảnh từ máy', async () => {
+                const [file] = await pickFiles('image/png,image/jpeg,image/webp,image/gif,image/avif'); if (!file) return;
+                notice('Đang tải ảnh…'); const media = await uploadFile(file); change(media.url); setDirty(); render(); notice('Đã tải ảnh. Căn Scale rồi bấm Lưu & áp dụng.');
+            }), button('Về 100%', () => { settings.scale = 1; range.querySelector('input').value = '1'; output.textContent = '100%'; sync(); setDirty(); })]),
+            node('p', { class: 'hint' }, key === 'frame' ? 'Preview ghép với avatar. Khung thu/phóng 50–150%; vị trí và khoảng trống bố cục được giữ nguyên.' : 'Preview ghép với khung nếu có. Ảnh thu/phóng bên trong vùng tròn, không làm lệch kích thước bố cục.')
+        ]);
     }
     function actionEditors(items) {
         return group('Các nút liên kết', collection(items, item => [node('div', { class: 'form-grid' }, [...localeFields('Tên nút', item.label), field('Địa chỉ', item.url, v => { item.url = v; }, { wide: true }), iconField(item)])], () => ({ label: localized('Mở liên kết', 'Open link'), url: '', icon: 'fas fa-link' }), 'Nút liên kết'));
@@ -118,7 +155,7 @@
     }
     function contentPage() {
         const c = state.config, p = c.profile;
-        const profile = panel('Danh tính cá nhân', 'Tên hiển thị, họ tên thật và tài khoản GitHub là ba thông tin riêng.', [node('div', { class: 'form-grid' }, [field('Tên hiển thị', p.displayName, v => { p.displayName = v; }), field('Họ tên thật', p.fullName, v => { p.fullName = v; }), field('GitHub username', p.githubUsername, v => { p.githubUsername = v; }), field('Năm chữ ký', p.signatureYear, v => { p.signatureYear = v; }), field('Website', p.website, v => { p.website = v; }, { wide: true }), imageField('Ảnh đại diện', p.avatar, v => { p.avatar = v; }), imageField('Khung đại diện', p.frame, v => { p.frame = v; }), imageField('Ảnh trạng thái hiện tại', p.focusAvatar, v => { p.focusAvatar = v; })])]);
+        const profile = panel('Danh tính cá nhân', 'Tên hiển thị, họ tên thật và tài khoản GitHub là ba thông tin riêng.', [node('div', { class: 'form-grid' }, [field('Tên hiển thị', p.displayName, v => { p.displayName = v; }), field('Họ tên thật', p.fullName, v => { p.fullName = v; }), field('GitHub username', p.githubUsername, v => { p.githubUsername = v; }), field('Năm chữ ký', p.signatureYear, v => { p.signatureYear = v; }), field('Website', p.website, v => { p.website = v; }, { wide: true }), imageField('Ảnh đại diện', p.avatar, v => { p.avatar = v; }, 'avatar'), imageField('Khung đại diện', p.frame, v => { p.frame = v; }, 'frame'), imageField('Ảnh trạng thái hiện tại', p.focusAvatar, v => { p.focusAvatar = v; }, 'focusAvatar')])]);
         const copy = panel('Nội dung tiếng Việt / English', 'Mỗi ngôn ngữ có ô riêng. Xuống dòng để tách đoạn; nội dung được hiển thị dưới dạng văn bản an toàn.', state.fields.map(f => group(f.label, [node('div', { class: 'form-grid' }, localeFields('Nội dung', c.content[f.id]))])));
         const cards = (key, title) => panel(title, 'Thêm, sắp xếp hoặc ẩn từng mục.', collection(c[key], item => [enabled(item), node('div', { class: 'form-grid' }, [...localeFields('Tiêu đề', item.title), ...localeFields('Mô tả', item.description), iconField(item)])], () => ({ id: unique(key), title: localized('Mục mới', 'New item'), description: localized(), icon: 'fas fa-star', enabled: true }), 'Mục'));
         const skills = panel('Mức thực hành', '', collection(c.skills, item => [enabled(item), node('div', { class: 'form-grid' }, [...localeFields('Kỹ năng', item.title), ...localeFields('Trạng thái', item.level), field('Mức độ (%)', item.progress, v => { item.progress = v; }, { type: 'number', numeric: true, min: 0, max: 100 })])], () => ({ id: unique('skill'), title: localized('Kỹ năng mới', 'New skill'), level: localized('Đang học', 'Learning'), progress: 50, enabled: true }), 'Kỹ năng'));

@@ -12,7 +12,7 @@ Trên máy có SSH `vynx-azure`, chạy `ssh -N -L 127.0.0.1:19108:127.0.0.1:910
 
 1. **Nhạc & lời:** tạo/chọn playlist → thêm MP3/WAV → sửa tên → nhập/nạp LRC → **Lưu & áp dụng**. Ảnh trong bộ bìa chung chọn không lặp đến khi hết bộ ảnh. Khuyến nghị ảnh vuông 800–1200 px; khung nhận cả tỷ lệ khác. Mỗi bìa có lựa chọn phủ kín / hiện toàn ảnh và Scale 50–300%, lưu riêng từng ảnh.
 2. **Canh lời:** tua audio, đặt con trỏ vào dòng rồi **Ctrl + Enter** để gán `mm:ss.xx`. Có ±0.1 giây và ±1 giây. Space phát/dừng khi không nhập trong ô lời. Không trích lời bằng AI.
-3. **Hồ sơ & nội dung:** danh tính riêng Display Name / Full Name / GitHub username; avatar/khung/ảnh focus; nội dung VI/EN, info.yml, chuyên môn, bộ công cụ và kỹ năng.
+3. **Hồ sơ & nội dung:** danh tính riêng Display Name / Full Name / GitHub username; avatar/khung/ảnh focus (có preview ghép, Scale riêng; ảnh 50–300%, khung 50–150%); nội dung VI/EN, info.yml, chuyên môn, bộ công cụ và kỹ năng.
 4. **Dự án & liên kết / Giao diện:** sửa card, thông số, đường dẫn, thứ tự/ẩn hiện, màu/ngôn ngữ mặc định và mức hiệu ứng. Lựa chọn riêng khách đã lưu được ưu tiên hơn mặc định mới.
 5. **Lưu & áp dụng:** Bio đang mở tự cập nhật. Sửa nội dung không reset nhạc; gỡ/thay nguồn chính bài đang phát thì chọn lại trong playlist. Next/ended không tự nhảy playlist. Nếu tab admin báo revision cũ, tải lại trước khi sửa tiếp.
 

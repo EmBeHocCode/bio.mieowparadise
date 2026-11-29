@@ -80,16 +80,26 @@
         const p = config.profile;
         changed('profile', p, () => {
             signal('bio:identitybeforechange'); window.MeowIdentity = Object.freeze({ ...p });
+            document.querySelector('link[rel="canonical"]')?.setAttribute('href', url(p.website));
+            document.querySelector('meta[property="og:url"]')?.setAttribute('content', url(p.website));
             document.querySelectorAll('[data-identity]').forEach(el => {
                 if (p[el.dataset.identity] !== undefined) el.textContent = p[el.dataset.identity];
                 if (el.classList.contains('shiny-text--identity')) el.setAttribute('aria-label', p.displayName);
             });
             const avatar = document.querySelector('img.avatar');
-            if (avatar) { avatar.parentElement.querySelectorAll('source').forEach(source => source.remove()); avatar.src = url(p.avatar); avatar.alt = `${p.displayName} Avatar`; }
+            const adjust = p.imageAdjustments || {};
+            if (avatar) {
+                avatar.parentElement.querySelectorAll('source').forEach(source => source.remove()); avatar.src = url(p.avatar); avatar.alt = `${p.displayName} Avatar`;
+                avatar.style.setProperty('--owner-image-zoom', String(adjust.avatar?.scale ?? 1));
+                avatar.style.objectFit = adjust.avatar?.fit || 'cover';
+            }
             const frame = document.querySelector('img.avatar-frame');
-            if (frame) { frame.hidden = !p.frame; if (p.frame) frame.src = url(p.frame); }
+            if (frame) { frame.hidden = !p.frame; if (p.frame) frame.src = url(p.frame); frame.style.setProperty('--owner-frame-zoom', String(adjust.frame?.scale ?? 1)); frame.style.objectFit = adjust.frame?.fit || 'contain'; }
             const focus = document.querySelector('.discord-avatar');
-            if (focus) focus.src = url(p.focusAvatar);
+            if (focus) {
+                if (!focus.parentElement.classList.contains('owner-focus-crop')) { const crop = node('span', 'owner-focus-crop'); focus.before(crop); crop.append(focus); }
+                focus.src = url(p.focusAvatar); focus.style.setProperty('--owner-image-zoom', String(adjust.focusAvatar?.scale ?? 1)); focus.style.objectFit = adjust.focusAvatar?.fit || 'cover';
+            }
             signal('bio:identitychange');
         });
     }

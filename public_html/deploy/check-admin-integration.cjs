@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
 (async () => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'bio-admin-integration-'));
     const { createAdminServer } = await import(pathToFileURL(path.join(root, 'server/admin/server.mjs')));
-    const app = await createAdminServer({ dataDir: directory, publicBase: preview });
+    const app = await createAdminServer({ dataDir: directory });
     await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
     const api = `http://127.0.0.1:${app.server.address().port}`;
     const password = crypto.randomBytes(24).toString('hex');
@@ -87,6 +87,18 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await page.waitForFunction(() => document.querySelector('#music-cover-image').naturalWidth > 0 && document.querySelector('.music-cover').clientWidth > 0);
         const coverSize = await page.locator('#music-cover-image').evaluate(image => ({ image: image.getBoundingClientRect().width, frame: image.parentElement.getBoundingClientRect().width }));
         assert.ok(coverSize.image > coverSize.frame * 1.65 && coverSize.image < coverSize.frame * 1.85);
+        await owner.locator('[data-tab="content"]').click();
+        await owner.waitForFunction(() => [...document.querySelectorAll('[data-owner-preview] img')].every(img => img.hidden || img.complete && img.naturalWidth > 0));
+        for (const [key, scale] of [['avatar', 1.4], ['frame', 1.1], ['focusAvatar', 1.2]]) {
+            await owner.locator(`[data-image-editor="${key}"] input[type="range"]`).evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }, String(scale));
+        }
+        await owner.locator('#save-button').click();
+        await page.waitForFunction(() => window.MeowLiveContent.config.profile.imageAdjustments?.avatar.scale === 1.4);
+        const profileSizes = await page.evaluate(() => {
+            const avatar = document.querySelector('img.avatar'), frame = document.querySelector('img.avatar-frame');
+            return { avatar: avatar.getBoundingClientRect().width / avatar.parentElement.clientWidth, frame: frame.getBoundingClientRect().width / frame.parentElement.clientWidth };
+        });
+        assert.ok(Math.abs(profileSizes.avatar - 1.4) < .03); assert.ok(Math.abs(profileSizes.frame - 1.1) < .03);
         for (const width of [1440, 900, 780, 390, 320]) {
             await page.setViewportSize({ width, height: 1000 });
             await owner.setViewportSize({ width, height: 1000 });
@@ -95,6 +107,8 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         }
         if (process.env.BIO_QA_OUTPUT) {
             await page.screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'bio-cms-mobile.png'), fullPage: true });
+            await owner.locator('[data-image-editor="avatar"]').screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'admin-avatar-scale-mobile.png') });
+            await owner.locator('[data-tab="music"]').click();
             await owner.locator('.cover-editor').first().screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'admin-cover-scale-mobile.png') });
         }
         await page.evaluate(() => window.MeowProfileLayout.setDetails(true));

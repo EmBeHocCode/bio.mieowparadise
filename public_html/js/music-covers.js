@@ -15,6 +15,22 @@
 
     window.createMusicCoverController = (image) => {
         if (!image) return null;
+        const frame = image.parentElement;
+        function fitCover() {
+            if (!frame || !image.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
+            // Keep original detail for small raster files; contain every aspect ratio.
+            // SVG placeholders remain scalable. Frame dimensions never depend on the image.
+            const vector = /\.svg(?:[?#]|$)/i.test(image.currentSrc || image.src);
+            const scale = Math.min(vector ? Infinity : 1, frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight);
+            const dpr = window.devicePixelRatio || 1;
+            image.style.setProperty('--cover-image-width', `${Math.floor(image.naturalWidth * scale * dpr) / dpr}px`);
+            image.style.setProperty('--cover-image-height', `${Math.floor(image.naturalHeight * scale * dpr) / dpr}px`);
+        }
+        const fitObserver = frame && window.ResizeObserver ? new ResizeObserver(fitCover) : null;
+        fitObserver?.observe(frame);
+        image.addEventListener('load', fitCover);
+        window.addEventListener('resize', fitCover);
+        fitCover();
         const assignments = new Map();
         const failed = new Set();
         let files = [], bag = [], last = null, current = null;
@@ -151,6 +167,9 @@
             },
             dispose() {
                 disposed = true; request?.abort();
+                fitObserver?.disconnect();
+                image.removeEventListener('load', fitCover);
+                window.removeEventListener('resize', fitCover);
                 image.removeEventListener('error', onError);
                 window.removeEventListener('pagehide', onPageHide);
                 window.removeEventListener('pageshow', onPageShow);

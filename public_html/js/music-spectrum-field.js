@@ -4,6 +4,7 @@
     window.createArtworkSpectrumField = ({ count = 52, sampleRate = 48000, fftSize = 2048, minDb = -90, maxDb = -12 } = {}) => {
         count = Math.round(clamp(count, 24, 64));
         const levels = new Float32Array(count), peaks = new Float32Array(count);
+        const frequencyLevels = new Float32Array(count);
         const raw = new Float32Array(count), previous = new Float32Array(count);
         const centers = new Float32Array(count), spans = new Float32Array(count), tilt = new Float32Array(count);
         const amplitude = Float32Array.from({ length: 256 }, (_, i) => i ? 10 ** ((minDb + i / 255 * (maxDb - minDb)) / 20) : 0);
@@ -15,13 +16,14 @@
             spans[i] = Math.max(.6, (next - hz) / binHz);
             tilt[i] = (hz / 110) ** .19;
         }
-        let reference = .09;
-        function reset() { levels.fill(0); peaks.fill(0); raw.fill(0); previous.fill(0); reference = .09; }
+        let reference = .09, phase = 0;
+        function reset() { levels.fill(0); peaks.fill(0); frequencyLevels.fill(0); raw.fill(0); previous.fill(0); reference = .09; phase = 0; }
         function update(bins, { rms = 0, pulse = 0, gain = 1, dt = 1 / 60, playing = true } = {}) {
             dt = clamp(Number.isFinite(dt) ? dt : 1 / 60, 0, .1);
             gain = clamp(gain, 0, 2);
             const active = playing && rms * gain > .0035 && bins?.length > 1;
             let maximum = 0;
+            let flux = 0;
             for (let i = 0; i < count; i++) {
                 let power = 0;
                 if (active) for (let j = 0; j < 4; j++) {
@@ -42,19 +44,31 @@
                 for (let k = Math.max(0, i - 4); k <= Math.min(count - 1, i + 4); k++) { broad += raw[k]; weight++; }
                 const ridge = Math.max(raw[i] * .34, raw[i] - broad / weight * .55);
                 const rise = Math.max(0, raw[i] - previous[i]); previous[i] = raw[i];
+                flux += rise;
                 const bass = 1 - i / (count - 1);
                 const drive = ridge * sensitivity * loudness * 1.8;
                 const accent = active ? Math.min(.16, rise * sensitivity * .16 + pulse * bass * raw[i] / Math.max(.025, maximum) * .12) : 0;
                 const target = active ? Math.min(.96, 1 - Math.exp(-drive) + accent) : 0;
                 const attack = .012 + (1 - bass) * .005;
                 const release = active ? .10 + Math.sin(i / (count - 1) * Math.PI) * .09 : .065;
-                levels[i] += (target - levels[i]) * (1 - Math.exp(-dt / (target > levels[i] ? attack : release)));
+                frequencyLevels[i] += (target - frequencyLevels[i]) * (1 - Math.exp(-dt / (target > frequencyLevels[i] ? attack : release)));
+            }
+            // Translate measured envelopes through the rail. Musical energy and spectral
+            // onsets drive travel; a held bass note is no longer pinned to one corner.
+            if (active) phase = (phase + dt * (rms * gain * .22 + pulse * .34 + Math.min(1, flux * sensitivity / count) * .16)) % 1;
+            const sample = position => {
+                const x = ((position % count) + count) % count, i = Math.floor(x), f = x - i;
+                return frequencyLevels[i] * (1 - f) + frequencyLevels[(i + 1) % count] * f;
+            };
+            for (let i = 0; i < count; i++) {
+                const target = Math.min(.96, sample(i - phase * count) * .88 + sample(count - 1 - i - phase * count * .73 + count * .31) * .24);
+                levels[i] += (target - levels[i]) * (1 - Math.exp(-dt / (active ? .024 : .04)));
                 if (levels[i] < .0008) levels[i] = 0;
                 peaks[i] = Math.max(levels[i], peaks[i] * Math.exp(-dt / (active ? .26 : .09)));
                 if (peaks[i] < .0008) peaks[i] = 0;
             }
             return levels;
         }
-        return { levels, peaks, update, reset };
+        return { levels, peaks, frequencyLevels, update, reset };
     };
 })();

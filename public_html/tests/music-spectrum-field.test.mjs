@@ -14,12 +14,25 @@ function tone(hz, value = 225) {
 const step = (field, bins, frames, options = {}) => { for (let i = 0; i < frames; i++) field.update(bins, { rms: .25, dt: 1 / 60, ...options }); return [...field.levels]; };
 const maximum = field => Math.max(...field.levels);
 
-test('real spectral peaks move from bass rows to vocal rows without random motion', () => {
+test('raw envelopes preserve frequency information; spatial motion is deterministic', () => {
     const bass = create(), vocal = create(), duplicate = create();
     const low = step(bass, tone(130), 35), mid = step(vocal, tone(1400), 35);
-    assert.ok(mid.indexOf(Math.max(...mid)) > low.indexOf(Math.max(...low)) + 12);
+    const rawLow = [...bass.frequencyLevels], rawMid = [...vocal.frequencyLevels];
+    assert.ok(rawMid.indexOf(Math.max(...rawMid)) > rawLow.indexOf(Math.max(...rawLow)) + 12);
     assert.deepEqual(step(duplicate, tone(130), 35), low);
     assert.ok(low.filter(v => v > .04).length < low.length / 2);
+});
+
+test('musical energy carries high peaks across the whole rail instead of fixed corners', () => {
+    const field = create(), bins = tone(130, 245), positions = new Set();
+    for (let frame = 0; frame < 720; frame++) {
+        field.update(bins, { rms: .32, pulse: frame % 30 < 5 ? .8 : 0, dt: 1 / 60 });
+        if (frame % 15 === 0) positions.add([...field.levels].indexOf(maximum(field)));
+    }
+    assert.ok(positions.size > 20, `only ${positions.size} positions moved`);
+    assert.ok(Math.min(...positions) < 8 && Math.max(...positions) > 43);
+    step(field, bins, 150, { playing: false, rms: 0 });
+    assert.ok([...field.levels, ...field.peaks].every(v => v === 0));
 });
 
 test('soft passages stay visibly smaller than strong passages', () => {

@@ -61,56 +61,75 @@
             paint.shadowBlur = 0;
         }
 
-        // Two complementary frequency rails: bass at bottom-left and top-right.
-        // These are the same FFT levels as the original spectrum, with no extra graph or loop.
+        // Thick white bars attach to the rounded cover edge. Each endpoint is
+        // its own dark square with a white rim, never a connected contour.
         function drawSplit() {
-            const art = artBounds || { x: width * .13, y: height * .12, width: width * .74, height: height * .76 };
-            const count = levels.length, step = art.height / count;
-            // Keep substantial bars like the existing player; the smooth contour uses more samples.
-            const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 9)));
-            const barStep = art.height / barCount, barHeight = Math.min(7.2, barStep * .72);
-            const gap = Math.min(8, width * .02);
-            const room = Math.max(2, Math.min(art.x - gap - 3, width - art.x - art.width - gap - 3));
-            const top = art.y + step * .5;
-            const strength = Math.max(...levels);
-            const curve = points => {
-                paint.beginPath(); paint.moveTo(points[0][0], points[0][1]);
-                for (let i = 1; i < points.length - 1; i++) paint.quadraticCurveTo(points[i][0], points[i][1], (points[i][0] + points[i + 1][0]) / 2, (points[i][1] + points[i + 1][1]) / 2);
-                paint.lineTo(...points[points.length - 1]);
-            };
-            paint.lineCap = 'round'; paint.lineJoin = 'round';
+            const art = artBounds;
+            if (!art) return;
+            const count = levels.length;
+            const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 10.8)));
+            const barStep = art.height / barCount, barHeight = Math.min(9, barStep * .84);
+            const radius = Math.min(art.radius, art.width / 2, art.height / 2);
             for (let side = 0; side < 2; side++) {
-                const rail = side ? art.x + art.width + gap : art.x - gap;
-                const points = [], echo = [], direction = side ? 1 : -1;
-                paint.globalAlpha = .08; paint.strokeStyle = color; paint.shadowBlur = 0; paint.lineWidth = .7;
-                paint.beginPath(); paint.moveTo(rail, art.y); paint.lineTo(rail, art.y + art.height); paint.stroke();
-                for (let row = 0; row < count; row++) {
-                    const band = side ? row : count - 1 - row;
-                    const level = levels[band], length = level * room, y = top + row * step;
-                    points.push([rail + direction * length, y]); echo.push([rail + direction * peaks[band] * room, y]);
-                }
+                const direction = side ? 1 : -1;
                 for (let row = 0; row < barCount; row++) {
                     const position = (row + .5) / barCount * (count - 1);
                     const band = side ? position : count - 1 - position;
                     const index = Math.floor(band), f = band - index;
                     const level = levels[index] * (1 - f) + levels[Math.min(count - 1, index + 1)] * f;
-                    const length = level * room, y = art.y + (row + .5) * barStep;
                     if (level < .008) continue;
-                    paint.shadowColor = color; paint.shadowBlur = 3.5 + pulse * 2;
-                    paint.globalAlpha = Math.min(.92, .4 + level * .65); paint.fillStyle = '#fffafc';
-                    paint.fillRect(side ? rail : rail - length, y - barHeight / 2, Math.max(.6, length), barHeight);
-                }
-                if (strength > .008) {
-                    paint.shadowBlur = 0; paint.globalAlpha = .14; paint.strokeStyle = color; paint.lineWidth = 1;
-                    curve(echo); paint.stroke();
-                    paint.shadowColor = color; paint.shadowBlur = 5 + pulse * 3;
-                    paint.globalAlpha = .6; paint.strokeStyle = color; paint.lineWidth = 2.7;
-                    curve(points); paint.stroke();
-                    paint.globalAlpha = .9; paint.strokeStyle = '#fffafc'; paint.lineWidth = 1.65;
-                    curve(points); paint.stroke();
+                    const distance = Math.min((row + .5) * barStep, art.height - (row + .5) * barStep);
+                    const t = Math.min(1, distance / (radius + barHeight));
+                    const fade = t * t * (3 - 2 * t);
+                    const corner = Math.max(0, radius - distance);
+                    const inset = radius - Math.sqrt(Math.max(0, radius * radius - corner * corner));
+                    // Half a pixel under the cover edge prevents a dark seam.
+                    const rail = side ? art.x + art.width - inset - .5 : art.x + inset + .5;
+                    const room = Math.max(0, (side ? width - rail : rail) - barHeight - 7);
+                    const length = Math.min(room, level * room * 1.35);
+                    const y = art.y + (row + .5) * barStep;
+                    const end = rail + direction * length;
+                    const alpha = fade * Math.min(.98, .62 + level * .6);
+                    paint.shadowColor = color; paint.shadowBlur = 12 + pulse * 8;
+                    paint.globalAlpha = alpha;
+                    const body = paint.createLinearGradient(rail, 0, end || rail + direction, 0);
+                    body.addColorStop(0, '#fffafc'); body.addColorStop(.7, '#fffafc'); body.addColorStop(1, color);
+                    paint.fillStyle = body;
+                    paint.fillRect(side ? rail : end, y - barHeight / 2, Math.max(.6, length), barHeight);
+                    const capX = side ? end : end - barHeight;
+                    paint.fillStyle = '#080a0b'; paint.shadowColor = color;
+                    paint.shadowBlur = 8 + pulse * 6;
+                    paint.fillRect(capX, y - barHeight / 2, barHeight, barHeight);
+                    paint.strokeStyle = '#f7ffff'; paint.lineWidth = 1;
+                    paint.strokeRect(capX + .5, y - barHeight / 2 + .5, barHeight - 1, barHeight - 1);
                 }
             }
             paint.globalAlpha = 1; paint.shadowBlur = 0;
+        }
+
+        // The image and spectrum inherit exactly the same pixel-aligned movement.
+        // Reuse this analyser RAF: no scale resampling, independent oscillator or timer.
+        let beatY = 0, beatVelocity = 0, beatHost = null, paintedBeat = '';
+        function resetBeat() {
+            beatHost?.style.removeProperty('--artwork-beat-y');
+            beatY = beatVelocity = 0; beatHost = null; paintedBeat = '';
+        }
+        function updateBeat(dt, playing, loudness) {
+            const host = splitMode ? canvas.parentElement : null;
+            if (host !== beatHost) { resetBeat(); beatHost = host; }
+            if (!host) return false;
+            const target = playing ? -(Math.min(1, loudness) * 2.5 + pulse * 12) : 0;
+            // Stable damped spring even at the mobile 30Hz draw rate.
+            const steps = Math.ceil(dt / .008), step = dt / steps;
+            for (let i = 0; i < steps; i++) {
+                beatVelocity += ((target - beatY) * 310 - beatVelocity * 25) * step;
+                beatY += beatVelocity * step;
+            }
+            if (!playing && Math.abs(beatY) < .03 && Math.abs(beatVelocity) < .08) beatY = beatVelocity = 0;
+            const dpr = window.devicePixelRatio || 1;
+            const value = `${Math.round(beatY * dpr) / dpr}px`;
+            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-y', value); paintedBeat = value; }
+            return beatY !== 0 || beatVelocity !== 0;
         }
 
         function measureArtwork() {
@@ -121,12 +140,13 @@
             const c = canvas.getBoundingClientRect(), r = cover.getBoundingClientRect();
             if (c.width && c.height) artBounds = {
                 x: (r.x - c.x) * width / c.width, y: (r.y - c.y) * height / c.height,
-                width: r.width * width / c.width, height: r.height * height / c.height
+                width: r.width * width / c.width, height: r.height * height / c.height,
+                radius: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 18
             };
         }
 
         function rest(state = 'idle') {
-            cancelFrame(); levels.fill(0); peaks.fill(0);
+            cancelFrame(); resetBeat(); levels.fill(0); peaks.fill(0);
             bassAverage = rmsAverage = pulse = 0;
             splitField?.reset();
             canvas.dataset.state = state;
@@ -137,7 +157,7 @@
             width = Math.max(1, canvas.clientWidth);
             height = Math.max(1, canvas.clientHeight);
             const nextSplit = canvas.dataset.layout === 'split';
-            if (nextSplit !== splitMode) splitField?.reset();
+            if (nextSplit !== splitMode) { splitField?.reset(); resetBeat(); }
             splitMode = nextSplit;
             const count = splitMode ? (compact.matches ? 40 : 52) : width < 420 ? 18 : 24;
             if (levels.length !== count) { levels = new Float32Array(count); peaks = new Float32Array(count); }
@@ -225,6 +245,7 @@
                 peaks[i] = Math.max(levels[i], peaks[i] - dt * 1.8);
                 moving ||= levels[i] > 0 || peaks[i] > 0;
             }
+            moving = updateBeat(dt, playing, loudness) || moving;
             canvas.dataset.state = playing ? 'playing' : 'paused';
             draw();
             if (playing || moving) raf = requestAnimationFrame(frame);

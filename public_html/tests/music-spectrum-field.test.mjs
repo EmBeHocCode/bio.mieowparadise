@@ -53,6 +53,17 @@ test('neighboring bars share a broad crest instead of isolated one-column spikes
     assert.ok(at(-2) > top * .4 && at(2) > top * .4);
 });
 
+test('all columns share one beat envelope while the spectral profile changes smoothly', () => {
+    const field = create(), bins = tone(180, 245);
+    for (let frame = 0; frame < 120; frame++) {
+        field.update(bins, { rms: .25, pulse: frame % 30 < 6 ? .8 : 0, dt: 1 / 60 });
+        for (let i = 0; i < field.levels.length; i++) {
+            if (field.levels[i] > .001) assert.ok(Math.abs(field.levels[i] / field.profile[i] - field.amplitude) < .000001);
+        }
+        assert.ok(Math.abs(maximum(field) - field.amplitude) < .000001);
+    }
+});
+
 test('attacks are quick, release is smooth, and pause or zero gain settle to silence', () => {
     const field = create(), bins = tone(180, 245);
     step(field, bins, 4, { rms: .35, pulse: .6 });

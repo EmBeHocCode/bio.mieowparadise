@@ -151,10 +151,10 @@
             if (!host) return false;
             railPresence += ((playing ? 1 : 0) - railPresence) * (1 - Math.exp(-dt / .12));
             if (!playing && railPresence < .001) railPresence = 0;
-            const target = playing ? Math.min(1, loudness) * .008 + pulse * .075 : 0;
+            const target = playing ? Math.min(1, loudness) * .005 + pulse * .045 : 0;
             const steps = Math.ceil(dt / .008), step = dt / steps;
             for (let i = 0; i < steps; i++) {
-                beatVelocity += ((target - beatAmount) * 400 - beatVelocity * 28) * step;
+                beatVelocity += ((target - beatAmount) * 280 - beatVelocity * 34) * step;
                 beatAmount += beatVelocity * step;
             }
             if (!playing && Math.abs(beatAmount) < .0001 && Math.abs(beatVelocity) < .0002) beatAmount = beatVelocity = 0;

@@ -13,7 +13,7 @@ const INTRO_SECONDS = 1.4;
 const REST_RATE = 0.2;
 const GLITCH_RATE = 0.1;
 const MAX_WALKERS = 48;
-// Trial intensity: 1 = moderate, 0.6 = softer, 0 = disable music reaction.
+// Trial intensity: 1 = expanding field, 0.6 = softer, 0 = disable music reaction.
 const MUSIC_REACTION_STRENGTH = 1;
 
 const VERTEX = `#version 300 es
@@ -47,6 +47,7 @@ uniform float uTime;
 uniform float uFlow;
 uniform float uFlowScale;
 uniform vec4 uMusic;
+uniform vec4 uMusicWaves[3];
 uniform vec3 uMusicAccent;
 uniform vec4 uBackground;
 out vec4 outColor;
@@ -75,15 +76,40 @@ float smoother(float x) {
 
 void main() {
   vec2 screen = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y);
-  // Two broad, soft patches lift only the glyph surface; no filled light or orb.
+  // Bass expands/contracts a viewport-wide glyph field; onsets launch outward waves.
+  // Everything below changes glyph sampling/ink, never a filled light or page layer.
   vec2 uv = screen / uResolution;
   float musicField = 0.0;
-  if (max(uMusic.x, uMusic.w) > 0.001) {
-    vec2 a = (uv - vec2(0.25 + 0.06 * sin(uTime * 0.22), 0.36 + 0.1 * cos(uTime * 0.17))) / vec2(0.29, 0.34);
-    vec2 b = (uv - vec2(0.77 + 0.04 * cos(uTime * 0.19), 0.69 + 0.1 * sin(uTime * 0.21))) / vec2(0.28, 0.32);
-    musicField = max(exp(-2.6 * dot(a, a)), 0.8 * exp(-2.6 * dot(b, b)));
+  float drive = clamp(uMusic.x * 0.78 + uMusic.w * 0.95, 0.0, 1.0);
+  float diagonal = max(1.0, length(uResolution * 0.5));
+  float distanceFromCenter = length(screen - uResolution * 0.5) / diagonal;
+  if (drive > 0.001) {
+    float reach = mix(0.22, 1.38, drive);
+    musicField = 0.18 + 0.82 * (1.0 - smoothstep(reach * 0.48, reach, distanceFromCenter));
   }
-  float musicLift = musicField * (0.42 * uMusic.x + 0.58 * uMusic.w);
+  float musicWave = 0.0;
+  vec2 outward = vec2(0.0);
+  for (int i = 0; i < 3; i++) {
+    vec4 wave = uMusicWaves[i];
+    if (wave.x >= 0.0 && wave.x < 1.0 && wave.y > 0.001) {
+      vec2 delta = screen - wave.zw * uResolution;
+      float distance = length(delta) / diagonal;
+      float reach = 0.035 + wave.x * (0.78 + 1.1 * wave.y);
+      float width = 0.045 + 0.045 * wave.y;
+      // A soft drop has one crest; a hard kick has up to four concentric crests.
+      // Pick the nearest crest analytically instead of adding fragment loops.
+      float echoes = step(0.42, wave.y) + step(0.64, wave.y) + step(0.82, wave.y);
+      float spacing = 0.17;
+      float crest = clamp(floor((reach - distance) / spacing + 0.5), 0.0, echoes);
+      float radius = reach - crest * spacing;
+      float front = (1.0 - smoothstep(0.0, width, abs(distance - radius))) * pow(0.76, crest);
+      front *= wave.y * step(0.015, radius) * (1.0 - smoothstep(0.6, 1.0, wave.x));
+      musicWave = max(musicWave, front);
+      outward += delta / max(length(delta), 1.0) * front;
+    }
+  }
+  outward /= max(1.0, length(outward));
+  float musicLift = min(1.0, musicField * drive * 0.7 + musicWave * 0.9);
   vec2 offset = screen - uPointer;
   float reliefRadius = max(1.0, uRadius * 1.6);
   vec2 radial = offset / reliefRadius;
@@ -93,10 +119,11 @@ void main() {
   float scale = 1.0 + 0.18 * lift;
   vec2 parallax = (vec2(0.0, 12.0) + uTilt * 5.0) * uPixelRatio * lift;
   vec2 surface = uPointer + (offset + parallax) / scale;
-  surface += vec2(sin(uv.y * 11.0 - uTime) * 1.8, 7.5) * uPixelRatio * musicLift;
+  surface -= (screen - uResolution * 0.5) * (0.024 * drive * musicField);
+  surface += (vec2(sin(uv.y * 11.0 - uTime) * 2.4, 10.0) * musicLift + outward * 13.0) * uPixelRatio;
   // Small cell expansion adds depth without changing the page's layout or font size.
   vec2 localCell = mod(surface - uOrigin, vec2(uCell)) - vec2(uCell) * 0.5;
-  surface -= localCell * (0.045 * musicLift);
+  surface -= localCell * (0.085 * musicLift);
   vec2 frag = clamp(surface - uOrigin, vec2(0.0), vec2(uGrid * uCell) - 1.0);
   ivec2 q = ivec2(floor(frag));
   ivec2 cell = q / uCell;
@@ -106,7 +133,7 @@ void main() {
     int glyph = int(state.r * 255.0 + 0.5);
     ivec2 texel = ivec2(glyph % uAtlasColumns, glyph / uAtlasColumns) * uCell + (q - cell * uCell);
     float coverage = texelFetch(uAtlas, texel, 0).a;
-    coverage = mix(coverage, smoothstep(0.12, 0.85, coverage), 0.35 * lift);
+    coverage = mix(coverage, smoothstep(0.12, 0.85, coverage), min(0.6, 0.35 * lift + 0.25 * musicLift));
     if (coverage > 0.0) {
       vec2 center = vec2(cell * uCell) + vec2(uCell) * 0.5 + uOrigin;
       float mask = 1.0;
@@ -134,11 +161,13 @@ void main() {
       float flicker = 0.78 + 0.22 * sin(uTime * (5.0 + seed * 7.0) + seed * 40.0);
       float heat = max(state.b, lift * 0.3 * flicker * visibleGlyph);
       float spark = step(0.978, seed) * (0.5 + 0.5 * sin(uTime * 9.0 + seed * 53.0));
-      float musicHeat = ((uMusic.x * 0.14 + uMusic.w * 0.28) * musicField + uMusic.z * spark * 0.14) * visibleGlyph;
+      float musicHeat = min(0.82, drive * musicField * 0.48 + musicWave * 0.72 + uMusic.z * spark * 0.18) * visibleGlyph;
       heat = max(heat, musicHeat);
       rest = min(rest, 1.0) * (1.0 - heat);
       vec3 tint = uColors[int(state.a * 255.0 + 0.5)];
-      tint = mix(tint, uMusicAccent, min(0.85, musicHeat * 3.0));
+      vec3 musicTint = mix(uMusicAccent, vec3(0.98, 0.98, 1.0), musicWave * 0.32 + drive * 0.08);
+      float preserveStreak = 1.0 - smoothstep(0.25, 0.8, state.b) * 0.85;
+      tint = mix(tint, musicTint, min(0.96, musicHeat * 3.0) * preserveStreak);
       float weight = coverage * mask;
       color = vec4((uBase * rest + tint * heat) * weight, (rest + heat) * weight);
     }
@@ -276,7 +305,12 @@ const link = gl => {
     const walkers = [];
     const palette = new Float32Array(MAX_COLORS * 3);
     const music = new Float32Array(4);
+    // [normalized age, onset strength, origin x, origin y], recycled in the existing RAF.
+    const musicWaves = new Float32Array(12);
+    for (let i = 0; i < 3; i++) musicWaves[i * 4] = -1;
+    let musicWaveSlot = 0;
     let musicBeat = 0;
+    let musicRate = 1;
     let musicAccent = parse('#ff0066');
     const loadedFonts = new Set();
     let pool = [0];
@@ -605,7 +639,7 @@ const link = gl => {
     const ambient = dt => {
       const s = settingsRef.current;
       if (reduce || s.speed <= 0 || !count) return;
-      restCarry += count * REST_RATE * s.speed * (1 + music[1] * 0.7) * dt;
+      restCarry += count * REST_RATE * s.speed * musicRate * dt;
       let changes = Math.min(count, restCarry | 0);
       restCarry -= changes;
       while (changes-- > 0) {
@@ -615,8 +649,8 @@ const link = gl => {
           dirty = true;
         }
       }
-      const tempo = Math.max(s.speed, 0.2);
-      glitchCarry += count * s.glitchAmount ** 1.6 * GLITCH_RATE * s.speed * (1 + music[2] * 0.35) * dt;
+      const tempo = Math.max(s.speed, 0.2) * musicRate;
+      glitchCarry += count * s.glitchAmount ** 1.6 * GLITCH_RATE * s.speed * (1 + music[0] * 0.7 + music[2] * 0.35 + music[3] * 0.7) * dt;
       let events = Math.min(count, glitchCarry | 0);
       glitchCarry -= events;
       while (events-- > 0) {
@@ -646,20 +680,33 @@ const link = gl => {
       const targets = sample?.active ? [sample.bass, sample.mid, sample.treble, sample.pulse] : [0, 0, 0, 0];
       for (let i = 0; i < 4; i++) {
         const target = clamp(targets[i] * MUSIC_REACTION_STRENGTH, 0, 1);
-        music[i] += (target - music[i]) * (1 - Math.exp(-dt / (target > music[i] ? 0.045 : 0.22)));
+        music[i] += (target - music[i]) * (1 - Math.exp(-dt / (target > music[i] ? 0.022 : 0.16)));
         if (music[i] < 0.001 || reduce) music[i] = 0;
+      }
+      musicRate = 1 + music[0] * 0.55 + music[1] * 0.6 + music[3] * 1.5;
+      for (let i = 0; i < 3; i++) {
+        const offset = i * 4;
+        if (reduce || MUSIC_REACTION_STRENGTH <= 0) musicWaves[offset] = -1;
+        else if (musicWaves[offset] >= 0) {
+          musicWaves[offset] += dt / (0.72 + (1 - musicWaves[offset + 1]) * 0.9);
+          if (musicWaves[offset] >= 1) musicWaves[offset] = -1;
+        }
       }
       const state = reduce ? 'reduced' : sample?.active ? 'playing' : 'idle';
       if (container.dataset.musicReactive !== state) container.dataset.musicReactive = state;
       if (sample?.active && sample.beat !== musicBeat && count && !introLeft) {
-        // Reuse existing horizontal streaks, bounded to three short rows per onset.
-        const streaks = compactQuery.matches ? 2 : 3;
+        const strength = clamp((sample.pulse * 0.7 + sample.bass * 0.45) * MUSIC_REACTION_STRENGTH, 0, 1);
+        const waveOffset = musicWaveSlot * 4;
+        musicWaves.set([0, strength, 0.5, 0.5], waveOffset);
+        musicWaveSlot = (musicWaveSlot + 1) % 3;
+        // Distribute streaks over the viewport; stronger onsets reach more rows/cells.
+        const streaks = 2 + Math.round(strength * (compactQuery.matches ? 2 : 5));
         for (let row = 0; row < streaks; row++) {
-          const r = (Math.random() * grid.rows) | 0;
+          const r = Math.min(grid.rows - 1, Math.floor((row + Math.random()) * grid.rows / streaks));
           const c = (Math.random() * Math.max(1, grid.cols - 8)) | 0;
-          const length = Math.min(grid.cols - c, 7 + ((Math.random() * 16 + sample.pulse * 8) | 0));
+          const length = Math.min(grid.cols - c, 8 + ((Math.random() * 12 + strength * 30) | 0));
           const color = randomColor();
-          for (let k = 0; k < length; k++) ignite(r * grid.cols + c + k, 0.5 + sample.pulse * 0.3, 0.035, 0.42, color, k * 0.008);
+          for (let k = 0; k < length; k++) ignite(r * grid.cols + c + k, 0.48 + strength * 0.4, 0.035, 0.42 / Math.sqrt(musicRate), color, k * 0.006 / musicRate);
         }
       }
       musicBeat = sample?.beat ?? musicBeat;
@@ -714,7 +761,7 @@ const link = gl => {
 
     const settle = dt => {
       const s = settingsRef.current;
-      const tempo = Math.max(s.speed, 0.5);
+      const tempo = Math.max(s.speed, 0.5) * musicRate;
       const attack = 1 - Math.exp(-dt / 0.05);
       for (let k = 0; k < activeCount; ) {
         const i = active[k];
@@ -846,6 +893,7 @@ const link = gl => {
       gl.uniform1f(u.uFlow, s.flow);
       gl.uniform1f(u.uFlowScale, Math.max(canvas.width, canvas.height) * 0.32);
       gl.uniform4fv(u.uMusic, music);
+      gl.uniform4fv(u.uMusicWaves, musicWaves);
       gl.uniform3fv(u.uMusicAccent, musicAccent);
       if (s.backgroundColor) {
         const [r, g, b] = parse(s.backgroundColor);
@@ -925,6 +973,7 @@ const link = gl => {
       if (document.hidden) {
         cancelAnimationFrame(raf);
         raf = 0;
+        for (let i = 0; i < 3; i++) musicWaves[i * 4] = -1;
       }
       last = 0;
       wake();

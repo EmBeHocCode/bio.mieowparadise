@@ -67,8 +67,8 @@
             const art = artBounds;
             if (!art) return;
             const count = levels.length;
-            const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 10.8)));
-            const barStep = art.height / barCount, barHeight = Math.min(9, barStep * .84);
+            const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 12.4)));
+            const barStep = art.height / barCount, barHeight = Math.min(10.5, barStep * .85);
             const radius = Math.min(art.radius, art.width / 2, art.height / 2);
             for (let side = 0; side < 2; side++) {
                 const direction = side ? 1 : -1;
@@ -96,6 +96,12 @@
                     body.addColorStop(0, '#fffafc'); body.addColorStop(.7, '#fffafc'); body.addColorStop(1, color);
                     paint.fillStyle = body;
                     paint.fillRect(side ? rail : end, y - barHeight / 2, Math.max(.6, length), barHeight);
+                    // A crisp accent rim sits inside the soft bloom, preserving
+                    // the white body and the separate dark square at its tip.
+                    paint.shadowBlur = 0; paint.strokeStyle = color; paint.lineWidth = .65;
+                    paint.globalAlpha = alpha * .6;
+                    if (length > 1) paint.strokeRect((side ? rail : end) + .325, y - barHeight / 2 + .325, length - .65, barHeight - .65);
+                    paint.globalAlpha = alpha;
                     const capX = side ? end : end - barHeight;
                     paint.fillStyle = '#080a0b'; paint.shadowColor = color;
                     paint.shadowBlur = 8 + pulse * 6;

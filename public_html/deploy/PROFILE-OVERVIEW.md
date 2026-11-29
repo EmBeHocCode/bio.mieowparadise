@@ -21,7 +21,7 @@ Chỉ nút Music trên dock mở console. Player gọn không tự mở console 
 
 Lyrics và spectrum dùng controller gốc; IntersectionObserver của spectrum theo viewport để dùng được ở cả hai vị trí. Tính năng Space sau khi tua vẫn dùng input gốc. Sóng nền Letter Glitch và analyser dùng chung giữ nguyên.
 
-Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Hai dải thanh bám sát mép bìa, tính theo đường bo góc thực tế; opacity giảm mềm tại hai đầu để không tạo vách vuông. Thanh dày khoảng 8–9px, thân trắng sáng với bloom mềm quanh từng cột, chuyển nhẹ sang accent ở đầu, mỗi thanh có một đỉnh vuông nền đen, viền trắng và glow theo setting. Không có đường bao liên tục. Bố cục chừa thêm chỗ cho thanh vươn dài nhưng giữ vùng lyrics tối thiểu 168px.
+Bìa lớn dùng chính canvas spectrum cũ ở grid-area của bìa. Hai dải thanh bám sát mép bìa, tính theo đường bo góc thực tế; opacity giảm mềm tại hai đầu để không tạo vách vuông. Thanh dày khoảng 10–11px theo độ dày của Compact, thân trắng sáng với viền accent mảnh và bloom mềm quanh từng cột, chuyển nhẹ sang accent ở đầu, mỗi thanh có một đỉnh vuông nền đen, viền trắng và glow theo setting. Không có đường bao liên tục. Bố cục chừa thêm chỗ cho thanh vươn dài nhưng giữ vùng lyrics tối thiểu 168px.
 
 `js/music-spectrum-field.js` đổi dB FFT về năng lượng tuyến tính, nội suy dải tần, nhấn đỉnh cục bộ, attack nhanh/release mềm. Envelopes tần số riêng được dịch thành hai cụm chuyển động ngược chiều; tiến độ dịch phụ thuộc RMS, onset và pulse thực, nên đỉnh cao đi qua nhiều vị trí thay vì bass cố định ở góc. Không tạo dữ liệu ngẫu nhiên hoặc sóng giả khi im lặng. Desktop dùng 52 mẫu, mobile 40; số thanh vẽ độc lập để giữ độ dày.
 

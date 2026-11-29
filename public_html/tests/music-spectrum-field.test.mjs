@@ -14,7 +14,7 @@ function tone(hz, value = 225) {
 const step = (field, bins, frames, options = {}) => { for (let i = 0; i < frames; i++) field.update(bins, { rms: .25, dt: 1 / 60, ...options }); return [...field.levels]; };
 const maximum = field => Math.max(...field.levels);
 
-test('raw envelopes preserve frequency information; spatial motion is deterministic', () => {
+test('raw envelopes preserve frequency information; group positions are deterministic', () => {
     const bass = create(), vocal = create(), duplicate = create();
     const low = step(bass, tone(130), 35), mid = step(vocal, tone(1400), 35);
     const rawLow = [...bass.frequencyLevels], rawMid = [...vocal.frequencyLevels];
@@ -23,16 +23,23 @@ test('raw envelopes preserve frequency information; spatial motion is determinis
     assert.ok(low.filter(v => v > .04).length < low.length / 2);
 });
 
-test('musical energy carries high peaks across the whole rail instead of fixed corners', () => {
-    const field = create(), bins = tone(130, 245), positions = new Set();
-    for (let frame = 0; frame < 720; frame++) {
-        field.update(bins, { rms: .32, pulse: frame % 30 < 5 ? .8 : 0, dt: 1 / 60 });
-        if (frame % 15 === 0) positions.add([...field.levels].indexOf(maximum(field)));
+test('frequency changes choose group positions; a sustained tone never travels on a loop', () => {
+    const positions = new Set();
+    for (const hz of [65, 90, 130, 200, 300, 450, 620, 900, 1800, 3600, 7200]) {
+        const field = create(); step(field, tone(hz, 245), 45, { rms: .3, pulse: .4 });
+        positions.add([...field.levels].indexOf(maximum(field)));
     }
-    assert.ok(positions.size > 20, `only ${positions.size} positions moved`);
+    assert.ok(positions.size >= 7);
     assert.ok(Math.min(...positions) < 8 && Math.max(...positions) > 43);
-    step(field, bins, 150, { playing: false, rms: 0 });
-    assert.ok([...field.levels, ...field.peaks].every(v => v === 0));
+    const held = create(), bins = tone(180, 245), steadyPositions = new Set();
+    step(held, bins, 60, { rms: .3, pulse: .4 });
+    for (let frame = 0; frame < 720; frame++) {
+        held.update(bins, { rms: .3, pulse: .4, dt: 1 / 60 });
+        if (frame % 15 === 0) steadyPositions.add([...held.levels].indexOf(maximum(held)));
+    }
+    assert.ok(Math.max(...steadyPositions) - Math.min(...steadyPositions) <= 1);
+    step(held, bins, 150, { playing: false, rms: 0 });
+    assert.ok([...held.levels, ...held.peaks].every(v => v === 0));
 });
 
 test('soft passages stay visibly smaller than strong passages', () => {
@@ -53,7 +60,7 @@ test('neighboring bars share a broad crest instead of isolated one-column spikes
     assert.ok(at(-2) > top * .4 && at(2) > top * .4);
 });
 
-test('all columns share one beat envelope while the spectral profile changes smoothly', () => {
+test('all columns share one beat envelope while connected groups follow the current spectrum', () => {
     const field = create(), bins = tone(180, 245);
     for (let frame = 0; frame < 120; frame++) {
         field.update(bins, { rms: .25, pulse: frame % 30 < 6 ? .8 : 0, dt: 1 / 60 });
@@ -80,4 +87,12 @@ test('mobile envelopes remain close to desktop at the same elapsed time and rese
     assert.ok(Math.abs(maximum(desktop) - maximum(mobile)) < .06);
     mobile.reset(); assert.ok([...mobile.levels, ...mobile.peaks].every(v => v === 0));
     assert.equal(create({ count: 52 }).levels.length, 52);
+});
+
+test('group attacks and recovery are fast enough for short percussion hits', () => {
+    const field = create();
+    step(field, tone(180, 245), 2, { rms: .35, pulse: .8 });
+    const hit = maximum(field); assert.ok(hit > .25);
+    step(field, new Uint8Array(1024), 8, { rms: 0, pulse: 0 });
+    assert.ok(maximum(field) < hit * .1);
 });

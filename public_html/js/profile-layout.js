@@ -2,10 +2,11 @@
 (() => {
     const root = document.documentElement;
     const sectionIds = new Set(['about', 'services', 'skills', 'focus', 'experience', 'connect']);
-    let detailed = false, musicHidden = true, musicLayout = 'classic';
+    let detailed = false, musicHidden = true, musicLayout = 'classic', profileCollapsed = false;
     root.dataset.profileView = detailed ? 'details' : 'overview';
     root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
     root.dataset.musicLayout = musicLayout;
+    root.dataset.overviewProfile = 'shown';
     const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();
     let profile, main, revision = 0;
@@ -26,6 +27,19 @@
         });
         document.querySelectorAll('.profile-view-toggle').forEach(button => button.setAttribute('aria-expanded', String(detailed)));
         const english = root.lang.startsWith('en');
+        const focusMusic = document.querySelector('.profile-focus-music');
+        if (focusMusic) {
+            const label = english ? 'Collapse profile, focus on music' : 'Thu gọn hồ sơ, chỉ xem nhạc';
+            focusMusic.setAttribute('aria-label', label); focusMusic.title = label;
+            focusMusic.setAttribute('aria-expanded', String(!profileCollapsed));
+        }
+        const restoreProfile = document.querySelector('.profile-restore');
+        if (restoreProfile) {
+            const label = english ? 'Show profile' : 'Hiện hồ sơ';
+            restoreProfile.querySelector('span').textContent = label;
+            restoreProfile.setAttribute('aria-label', label); restoreProfile.title = label;
+            restoreProfile.setAttribute('aria-expanded', String(!profileCollapsed));
+        }
         document.querySelectorAll('.profile-music-toggle').forEach(button => {
             const hiding = button.dataset.musicAction === 'hide';
             const label = english ? (hiding ? 'Hide music' : 'Show music') : (hiding ? 'Ẩn nhạc' : 'Hiện nhạc');
@@ -51,11 +65,17 @@
         root.dataset.profileView = detailed ? 'details' : 'overview';
         root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
         root.dataset.musicLayout = musicLayout;
+        root.dataset.overviewProfile = profileCollapsed ? 'hidden' : 'shown';
+        if (profile) { profile.hidden = !detailed && profileCollapsed; profile.inert = profile.hidden; }
         if (main) { main.hidden = !detailed; main.inert = !detailed; }
         const player = document.getElementById('overview-music');
         if (player) { player.hidden = detailed || musicHidden; player.inert = detailed || musicHidden; }
         const restore = document.querySelector('.profile-actions .profile-music-toggle');
         if (restore) restore.hidden = detailed || !musicHidden;
+        const focusMusic = document.querySelector('.profile-focus-music');
+        if (focusMusic) focusMusic.hidden = detailed;
+        const restoreProfile = document.querySelector('.profile-restore');
+        if (restoreProfile) restoreProfile.hidden = detailed || !profileCollapsed;
         labels();
     }
     async function changeLayout(update, { target = null, motion = true, focus = null } = {}) {
@@ -63,32 +83,37 @@
         const token = ++revision, old = profile.getBoundingClientRect();
         const player = document.getElementById('overview-music');
         const oldPlayer = player && !player.hidden ? player.getBoundingClientRect() : null;
-        const before = `${detailed}/${musicHidden}/${musicLayout}`;
+        const before = `${detailed}/${musicHidden}/${musicLayout}/${profileCollapsed}`;
         cancel(); update();
-        const changed = before !== `${detailed}/${musicHidden}/${musicLayout}`;
+        const changed = before !== `${detailed}/${musicHidden}/${musicLayout}/${profileCollapsed}`;
         if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
         reflect(); profile.classList.add('in-view');
-        document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed, musicHidden, musicLayout } }));
+        document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed, musicHidden, musicLayout, profileCollapsed } }));
         if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
         if (target && typeof window.expandSectionById === 'function') window.expandSectionById(target);
-        if (changed && motion && !reduced.matches && old.bottom > 0 && old.top < innerHeight) {
+        if (changed && motion && !reduced.matches) {
+            const pending = [];
             const box = profile.getBoundingClientRect();
-            if (box.width && box.height && old.width && old.height) {
-                root.classList.add('profile-layout-moving');
+            root.classList.add('profile-layout-moving');
+            if (box.width && box.height) {
+                const from = old.width && old.height && old.bottom > 0 && old.top < innerHeight ?
+                    `translate(${old.x - box.x}px,${old.y - box.y}px) scale(${old.width / box.width},${old.height / box.height})` : 'translateY(10px) scale(.98)';
                 const movement = animate(profile, [
-                    { transform: `translate(${old.x - box.x}px,${old.y - box.y}px) scale(${old.width / box.width},${old.height / box.height})`, transformOrigin: '0 0' },
+                    { transform: from, transformOrigin: '0 0' },
                     { transform: 'none', transformOrigin: '0 0' }
                 ], { duration: 560, easing: 'cubic-bezier(.22,1,.36,1)' });
                 for (const child of profile.children) animate(child, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 100, fill: 'backwards', easing: 'ease-out' });
-                const incoming = detailed ? main : document.getElementById('overview-music');
-                if (incoming && !incoming.hidden) {
-                    const next = incoming.getBoundingClientRect();
-                    const from = !detailed && oldPlayer?.width && next.width ?
-                        `translate(${oldPlayer.x - next.x}px,${oldPlayer.y - next.y}px) scale(${oldPlayer.width / next.width},${oldPlayer.height / next.height})` : 'translateY(10px)';
-                    animate(incoming, [{ opacity: .35, transform: from, transformOrigin: '0 0' }, { opacity: 1, transform: 'none', transformOrigin: '0 0' }], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
-                }
-                await movement.finished.catch(() => {});
+                pending.push(movement.finished.catch(() => {}));
             }
+            const incoming = detailed ? main : player;
+            if (incoming && !incoming.hidden) {
+                const next = incoming.getBoundingClientRect();
+                const from = !detailed && oldPlayer?.width && next.width ?
+                    `translate(${oldPlayer.x - next.x}px,${oldPlayer.y - next.y}px) scale(${oldPlayer.width / next.width},${oldPlayer.height / next.height})` : 'translateY(10px)';
+                const movement = animate(incoming, [{ opacity: .35, transform: from, transformOrigin: '0 0' }, { opacity: 1, transform: 'none', transformOrigin: '0 0' }], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
+                pending.push(movement.finished.catch(() => {}));
+            }
+            await Promise.all(pending);
         }
         if (token !== revision) return;
         root.classList.remove('profile-layout-moving');
@@ -98,14 +123,22 @@
             section?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
         }
     }
-    const setDetails = (value, options) => changeLayout(() => { detailed = value; }, options);
-    const setMusicHidden = (value, options) => changeLayout(() => { musicHidden = value; }, options);
+    const setDetails = (value, options) => changeLayout(() => { detailed = value; if (value) profileCollapsed = false; }, options);
+    const setMusicHidden = (value, options) => changeLayout(() => { musicHidden = value; if (value) profileCollapsed = false; }, options);
+    const setProfileCollapsed = (value, options) => changeLayout(() => { profileCollapsed = value; if (value) musicHidden = false; }, options);
     const setMusicLayout = (value, options) => changeLayout(() => { musicLayout = value === 'album' ? 'album' : 'classic'; }, options);
-    window.MeowProfileLayout = { setDetails, setMusicHidden, setMusicLayout, get detailed() { return detailed; }, get musicHidden() { return musicHidden; }, get musicLayout() { return musicLayout; } };
+    window.MeowProfileLayout = { setDetails, setMusicHidden, setMusicLayout, setProfileCollapsed, get detailed() { return detailed; }, get musicHidden() { return musicHidden; }, get musicLayout() { return musicLayout; }, get profileCollapsed() { return profileCollapsed; } };
     on(document, 'DOMContentLoaded', () => {
         profile = document.querySelector('.profile-card'); main = document.getElementById('profile-details');
         reflect(); profile?.classList.add('in-view');
         on(document, 'click', event => {
+            const profileToggle = event.target.closest('.profile-focus-music, .profile-restore');
+            if (profileToggle && !detailed) {
+                event.preventDefault();
+                const collapse = profileToggle.classList.contains('profile-focus-music');
+                void setProfileCollapsed(collapse, { focus: collapse ? '.profile-restore' : '.profile-focus-music' });
+                return;
+            }
             if (event.target.closest('.profile-music-layout-toggle') && !detailed) {
                 event.preventDefault();
                 void setMusicLayout(musicLayout === 'album' ? 'classic' : 'album');

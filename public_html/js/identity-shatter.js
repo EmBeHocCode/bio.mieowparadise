@@ -54,6 +54,12 @@
             // A viewport rect includes its parent's animated scale and corrupts the atlas.
             width = parseFloat(style.width) || root.offsetWidth;
             height = parseFloat(style.height) || root.offsetHeight;
+            // The entire profile can be collapsed while music occupies the center.
+            if (!width || !height) {
+                canvas.width = canvas.height = 1; shards = [];
+                hover = false; pointer = null; intro = -1; burst = null;
+                return;
+            }
             // Measure the browser's actual inline baseline rather than guessing
             // from rounded line boxes; switching renderers must not move the word.
             const marker = document.createElement('span');

@@ -1,6 +1,8 @@
 /* Centered profile is the entrance; the existing sidebar remains the detailed view. */
 .profile-identity { width: 100%; min-width: 0; }
-.profile-actions { width: 100%; margin-top: 12px; }
+.profile-actions { width: 100%; margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+.profile-card[hidden], .profile-focus-music[hidden], .profile-restore[hidden] { display: none !important; }
+html[data-profile-view="overview"][data-overview-music] .profile-actions > .profile-focus-music { flex: 0 0 40px; width: 40px; max-width: 40px; min-height: 40px; padding: 0; }
 .profile-view-toggle {
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
     min-height: 40px; padding: 9px 15px; border: 1px solid var(--effect-border-color);
@@ -20,7 +22,7 @@ html.profile-layout-moving .profile-card { will-change: transform; }
 html[data-profile-view="overview"] .content-wrapper { display: none !important; }
 html[data-profile-view="overview"] .back-to-top-btn { display: none; }
 html[data-profile-view="overview"] .app-container {
-    display: grid; place-items: center; align-content: center; max-width: 100%;
+    display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center; max-width: 100%;
     min-height: 100svh; padding: 36px 24px 100px; gap: 0;
 }
 html[data-profile-view="overview"] .sidebar-wrapper {
@@ -68,8 +70,9 @@ html[data-profile-view="overview"] .profile-actions .profile-view-toggle { width
 .overview-player { display: none; }
 html[data-profile-view="overview"] .overview-player {
     display: block; position: relative; width: 100%; max-width: 900px; min-width: 0;
-    padding: 18px 24px 14px; border-radius: 18px; transform: none;
+    padding: 18px 24px 14px; border-radius: 18px; transform: none; will-change: auto;
 }
+html.profile-layout-moving .overview-player { will-change: transform; }
 .overview-music-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font: 500 .64rem var(--font-mono); letter-spacing: .04em; color: var(--text-muted); }
 .overview-music-heading > span:first-child { display: inline-flex; gap: 8px; align-items: center; }
 .overview-music-heading i { color: var(--effect-text-color); }
@@ -236,6 +239,8 @@ html[data-profile-view="overview"][data-overview-music="hidden"] .profile-action
 }
 @media (max-width: 480px) {
     .overview-music-actions { gap: 6px; }
+    .overview-music-actions .profile-restore { width: 34px; padding-inline: 0; }
+    .overview-music-actions .profile-restore span { display: none; }
     .overview-music-actions .overview-music-live { display: none; }
     .overview-music-actions > button { padding-inline: 7px; gap: 5px; font-size: .63rem; }
     html[data-profile-view="overview"][data-overview-music="hidden"] .profile-card {

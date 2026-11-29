@@ -38,6 +38,7 @@
             for (const node of nodes) if (node.parentNode !== destination) {
                 if (inline) host.append(node); else panel.insertBefore(node, marker);
             }
+            if (inline) host.style.minHeight = '';
             const spectrum = nodes.find(node => node.id === 'music-visualizer');
             const layout = inline && document.documentElement.dataset.musicLayout === 'album' ? 'split' : 'bars';
             volumeCompact = layout === 'split';

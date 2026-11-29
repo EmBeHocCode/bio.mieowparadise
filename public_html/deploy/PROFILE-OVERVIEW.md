@@ -7,8 +7,11 @@ Mỗi lần mở/tải lại trang đều mặc định hồ sơ gần vuông �
 - **Tổng quan:** một profile tối đa 900px, avatar + danh tính + mô tả + trạng thái, menu ngang chỉ có icon. Hover hoặc focus hiện nhãn; icon có aria-label và cập nhật VI/EN. Mobile giới hạn mô tả ngắn ba dòng; mở chi tiết sẽ thấy đầy đủ nội dung gốc.
 - **Ẩn nhạc (mặc định):** hồ sơ thành thẻ gần vuông tối đa 560px giữa trang. Avatar và thông tin ở hàng đầu, trạng thái, menu icon và các hành động xếp lại bên dưới. Nút Hiện nhạc trong thẻ khôi phục bảng nhạc và bố cục ngang; nút Ẩn nhạc ở đầu bảng nhạc gom lại như cũ. Điện thoại dùng chiều cao tự nhiên để chữ và nút không tràn. Ẩn bảng nhạc không tắt hoặc đổi cơ chế phát nhạc.
 - **Bìa lớn:** nút chuyển dạng ở đầu bảng nhạc đổi qua lại giữa bố cục gốc và bố cục bìa lớn. Khi chọn bìa lớn, cả hồ sơ và player thu còn tối đa 760px; bìa bên trái, điều khiển bên phải, lyrics bên dưới điều khiển. Mobile xếp bìa trên để giữ kích thước nút và chữ. Ẩn/hiện nhạc và mở/đóng console giữ lựa chọn này trong phiên; reload trả về bố cục gốc.
+- **Chỉ xem nhạc:** nút thu gọn ở hàng hành động hồ sơ ẩn hồ sơ và đưa player ra giữa màn hình. Từ trạng thái mặc định chỉ có hồ sơ, nút này cũng mở nhạc. Dùng được với cả Compact và Artwork; đổi dạng nhạc vẫn giữ player ở giữa. Nút Hiện hồ sơ trong đầu player mở lại hồ sơ. Nếu bấm Ẩn nhạc khi đang chỉ xem nhạc, hồ sơ vuông tự trở lại để giao diện luôn có một khung chính. Reload vẫn về hồ sơ vuông/nhạc ẩn.
 - **Chi tiết:** nút Xem chi tiết hoặc một icon section chuyển nguyên profile về vị trí sidebar hiện có; nội dung đầy đủ hiển thị phía bên phải. Ở màn hình nhỏ, giữ bố cục xếp dọc vốn có. Thu gọn đưa về hồ sơ giữa trang.
 - `js/profile-layout.js` đặt trạng thái trước paint. Main ẩn được đặt hidden/inert. Chuyển cảnh dùng Web Animations trên chính profile, không transform/filter ancestor của phần tử fixed. Nhấn nhanh, resize, reduced motion hoặc pagehide đều hủy chuyển động cũ; trạng thái ngữ nghĩa luôn được cập nhật ngay.
+
+Profile và player giữ `will-change: auto` khi nghỉ, kể cả hover, để không đổi lớp raster khiến ảnh/chữ nhích nhẹ. Chỉ lúc chuyển cảnh mới dùng `will-change: transform`; chuyển cảnh cũng xử lý trường hợp profile đã ẩn, nên form nhạc vẫn chuyển dạng/căn giữa mượt. Canvas tên bỏ qua kích thước bằng 0 khi hồ sơ ẩn và dựng lại khi mở hồ sơ.
 
 ## Một trình phát, hai vị trí
 

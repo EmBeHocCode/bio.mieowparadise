@@ -14,7 +14,7 @@
         const compact = matchMedia('(max-width: 767px), (pointer: coarse)');
         let analyser = null, source = null, context = null, gain = null, pending = null;
         let bins = null, waveform = null, levels = new Float32Array(24), peaks = new Float32Array(24), bands = [];
-        let width = 1, height = 78, color = '#ff0066', gradient = null, reflection = null;
+        let width = 1, height = 78, color = '#ff0066', reflection = null;
         let bassAverage = 0, rmsAverage = 0, pulse = 0;
         let artBounds = null;
         let splitField = null, splitMode = false, railPresence = 0;
@@ -25,51 +25,77 @@
 
         function cancelFrame() { cancelAnimationFrame(raf); raf = 0; last = 0; }
 
+        // Exclude ALL column interiors at once. A later column's bloom can
+        // never tint an earlier white core or fill its transparent square tip.
+        function drawOutsideGlow(bars) {
+            if (!bars.length) return;
+            paint.save(); paint.beginPath(); paint.rect(0, 0, width, height);
+            for (const bar of bars) paint.rect(bar.x, bar.y, bar.w, bar.h);
+            paint.clip('evenodd');
+            paint.fillStyle = color; paint.strokeStyle = color; paint.shadowColor = color;
+            for (const bar of bars) {
+                paint.globalAlpha = bar.glow; paint.shadowBlur = (splitMode ? 16 : 7) + pulse * 8;
+                paint.fillRect(bar.x, bar.y, bar.w, bar.h);
+            }
+            paint.shadowBlur = 0; paint.lineWidth = 1.2;
+            for (const bar of bars) {
+                paint.globalAlpha = bar.alpha * .7;
+                paint.strokeRect(bar.x, bar.y, bar.w, bar.h);
+                if (!bar.direction || !bar.gap || bar.alpha < .01) continue;
+                // Thin tapered diffraction streak at the separator, not a round orb.
+                const x = bar.direction > 0 ? bar.x + bar.w : bar.x;
+                const y = bar.y + bar.h + bar.gap / 2;
+                const available = bar.direction > 0 ? width - x - 2 : x - 2;
+                const reach = Math.min(available, 10 + bar.level * 13 + pulse * 7);
+                if (reach < 2) continue;
+                const tip = x + bar.direction * reach;
+                const shine = paint.createLinearGradient(x, y, tip, y);
+                shine.addColorStop(0, '#ffffff'); shine.addColorStop(.24, color); shine.addColorStop(1, '#0000');
+                paint.fillStyle = shine;
+                paint.globalAlpha = bar.alpha * (.16 + bar.level * .4 + pulse * .2);
+                paint.beginPath(); paint.moveTo(x - bar.direction, y);
+                paint.lineTo(x + bar.direction * 1.2, y - .65);
+                paint.lineTo(tip, y); paint.lineTo(x + bar.direction * 1.2, y + .65);
+                paint.closePath(); paint.fill();
+            }
+            paint.restore(); paint.shadowBlur = 0; paint.globalAlpha = 1;
+        }
+
         function draw() {
             paint.clearRect(0, 0, width, height);
             if (canvas.dataset.layout === 'split') { drawSplit(); return; }
-            const baseline = height * .76;
-            const maxHeight = baseline - 7;
-            const count = levels.length * 2;
-            const step = width / count;
-            const barWidth = Math.max(2, step * .6);
-            paint.shadowColor = color;
-            paint.shadowBlur = 5 + pulse * 7;
+            const baseline = height * .76, maxHeight = baseline - 7;
+            const count = levels.length * 2, step = width / count;
+            const barWidth = Math.max(2, step * .6), bars = [];
             for (let i = 0; i < count; i++) {
-                // Bass meets at the center; higher frequencies spread toward both edges.
                 const band = i < levels.length ? levels.length - 1 - i : i - levels.length;
-                const level = levels[band];
-                const barHeight = 2 + level * maxHeight;
-                const x = step * i + (step - barWidth) / 2;
-                paint.fillStyle = gradient || color;
-                paint.globalAlpha = .16 + Math.min(.84, level * 1.1);
-                paint.beginPath();
-                paint.roundRect(x, baseline - barHeight, barWidth, barHeight, Math.min(2, barWidth / 2));
-                paint.fill();
-                if (level > .01) {
-                    paint.fillStyle = reflection || color;
-                    paint.globalAlpha = .12 + level * .12;
-                    paint.fillRect(x, baseline + 4, barWidth, barHeight * .25);
+                const level = levels[band], h = 2 + level * maxHeight;
+                bars.push({x: step * i + (step - barWidth) / 2, y: baseline - h, w: barWidth, h, band, level,
+                    alpha: level > .008 ? 1 : .18, glow: .16 + Math.min(.84, level * 1.1)});
+            }
+            drawOutsideGlow(bars);
+            for (const bar of bars) {
+                paint.fillStyle = '#ffffff'; paint.globalAlpha = bar.alpha;
+                paint.beginPath(); paint.roundRect(bar.x, bar.y, bar.w, bar.h, Math.min(2, bar.w / 2)); paint.fill();
+                if (bar.level > .01) {
+                    paint.fillStyle = reflection || '#ffffff'; paint.globalAlpha = .12 + bar.level * .12;
+                    paint.fillRect(bar.x, baseline + 4, bar.w, bar.h * .25);
                 }
-                if (peaks[band] > .07) {
-                    paint.fillStyle = '#f7f7f7';
-                    paint.globalAlpha = .22 + level * .6;
-                    paint.fillRect(x, baseline - 2 - peaks[band] * maxHeight, barWidth, 1.3);
+                if (peaks[bar.band] > .07) {
+                    paint.fillStyle = '#ffffff'; paint.globalAlpha = 1;
+                    paint.fillRect(bar.x, baseline - 2 - peaks[bar.band] * maxHeight, bar.w, 1.3);
                 }
             }
-            paint.globalAlpha = 1;
-            paint.shadowBlur = 0;
+            paint.globalAlpha = 1; paint.shadowBlur = 0;
         }
 
-        // Thick white bars attach to the rounded cover edge. Each endpoint is
-        // its own dark square with a white rim, never a connected contour.
         function drawSplit() {
             const art = artBounds;
             if (!art) return;
             const count = levels.length;
             const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 12.4)));
             const barStep = art.height / barCount, barHeight = Math.min(10.5, barStep * .85);
-            const radius = Math.min(art.radius, art.width / 2, art.height / 2);
+            const radius = Math.min(art.radius, art.width / 2, art.height / 2), bars = [];
             for (let side = 0; side < 2; side++) {
                 const direction = side ? 1 : -1;
                 for (let row = 0; row < barCount; row++) {
@@ -79,38 +105,32 @@
                     const level = levels[index] * (1 - f) + levels[Math.min(count - 1, index + 1)] * f;
                     if (level < .008 && railPresence < .001) continue;
                     const distance = Math.min((row + .5) * barStep, art.height - (row + .5) * barStep);
-                    const t = Math.min(1, distance / (radius + barHeight));
-                    const fade = t * t * (3 - 2 * t);
+                    const t = Math.min(1, distance / (radius + barHeight)), fade = t * t * (3 - 2 * t);
                     const corner = Math.max(0, radius - distance);
                     const inset = radius - Math.sqrt(Math.max(0, radius * radius - corner * corner));
-                    // Half a pixel under the cover edge prevents a dark seam.
                     const rail = side ? art.x + art.width - inset - .5 : art.x + inset + .5;
                     const room = Math.max(0, (side ? width - rail : rail) - barHeight - 7);
                     const base = Math.min(14, room * .35) * railPresence;
                     const crest = Math.min(1, (Math.max(0, level - .1) / .86) ** 1.6 * 1.15);
                     const length = base + (room - base) * crest;
-                    const y = art.y + (row + .5) * barStep;
                     const end = rail + direction * length;
-                    const alpha = fade * Math.min(.98, .62 * railPresence + level * .6);
-                    paint.shadowColor = color; paint.shadowBlur = 12 + pulse * 8;
-                    paint.globalAlpha = alpha;
-                    const body = paint.createLinearGradient(rail, 0, end || rail + direction, 0);
-                    body.addColorStop(0, '#fffafc'); body.addColorStop(.7, '#fffafc'); body.addColorStop(1, color);
-                    paint.fillStyle = body;
-                    paint.fillRect(side ? rail : end, y - barHeight / 2, Math.max(.6, length), barHeight);
-                    // A crisp accent rim sits inside the soft bloom, preserving
-                    // the white body and the separate dark square at its tip.
-                    paint.shadowBlur = 0; paint.strokeStyle = color; paint.lineWidth = .65;
-                    paint.globalAlpha = alpha * .6;
-                    if (length > 1) paint.strokeRect((side ? rail : end) + .325, y - barHeight / 2 + .325, length - .65, barHeight - .65);
-                    paint.globalAlpha = alpha;
-                    if (length < barHeight) continue;
-                    const capX = side ? end - barHeight : end;
-                    paint.fillStyle = '#080a0b'; paint.shadowColor = color;
-                    paint.shadowBlur = 8 + pulse * 6;
-                    paint.fillRect(capX, y - barHeight / 2, barHeight, barHeight);
-                    paint.strokeStyle = '#f7ffff'; paint.lineWidth = 1;
-                    paint.strokeRect(capX + .5, y - barHeight / 2 + .5, barHeight - 1, barHeight - 1);
+                    const alpha = fade * Math.min(1, railPresence + level);
+                    bars.push({x: side ? rail : end, y: art.y + (row + .5) * barStep - barHeight / 2,
+                        w: Math.max(.6, length), h: barHeight, level, alpha, direction,
+                        gap: barStep - barHeight, glow: fade * Math.min(.98, .42 * railPresence + level * .45 + pulse * .15)});
+                }
+            }
+            drawOutsideGlow(bars);
+            // Paint white bodies AFTER every colored halo. Tips are holes, not black paint.
+            for (const bar of bars) {
+                const cap = bar.w >= bar.h ? bar.h : 0;
+                const capX = bar.direction > 0 ? bar.x + bar.w - cap : bar.x;
+                const bodyX = bar.direction > 0 ? bar.x : bar.x + cap;
+                paint.shadowBlur = 0; paint.globalAlpha = bar.alpha; paint.fillStyle = '#ffffff';
+                paint.fillRect(bodyX, bar.y, bar.w - cap, bar.h);
+                if (cap) {
+                    paint.strokeStyle = '#ffffff'; paint.lineWidth = 1;
+                    paint.strokeRect(capX + .5, bar.y + .5, cap - 1, cap - 1);
                 }
             }
             paint.globalAlpha = 1; paint.shadowBlur = 0;
@@ -196,12 +216,8 @@
         function updateColors() {
             color = getComputedStyle(canvas).color;
             const baseline = height * .76;
-            gradient = paint.createLinearGradient(0, baseline, 0, 4);
-            gradient.addColorStop(0, color);
-            gradient.addColorStop(.65, color);
-            gradient.addColorStop(1, '#fff7fb');
             reflection = paint.createLinearGradient(0, baseline + 4, 0, height);
-            reflection.addColorStop(0, color);
+            reflection.addColorStop(0, '#ffffff');
             reflection.addColorStop(1, 'rgba(0, 0, 0, 0)');
         }
 

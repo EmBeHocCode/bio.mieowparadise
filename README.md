@@ -25,6 +25,4 @@ Form nhạc có dải phổ tần phản ứng theo MP3 thật, đồng bộ mà
 
 ## Cập nhật ngày 26/11/2026
 
-Thẻ dự án SnapTrans đã được thay bằng Meow Tu Tiên với link chơi game và repo riêng tư. Security Lab đã được gỡ khỏi trang và menu; sáu section được đánh số từ 01 đến 06.
-
-Ảnh đại diện và các LRC chỉnh trực tiếp trên VPS đã được đưa về source. Khi deploy tiếp, đối chiếu các file đã chỉnh trên server trước khi ghi đè. Công cụ đóng gói chỉ đưa các file phục vụ web vào bản phát hành; browser profile, cache, bản sao cũ và công cụ phát triển được giữ ngoài gói deploy.
+End.

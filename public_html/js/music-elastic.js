@@ -24,16 +24,16 @@
         const listen = (target, name, fn) => target.addEventListener(name, fn, { signal: events.signal });
         const fraction = () => (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min) || 1);
         const m = { p: fraction(), target: fraction(), vp: 0, s: 0, vs: 0, a: 0, va: 0, goal: 0, side: 1, held: false, drag: null, raf: 0, last: 0, hover: false, focus: false };
+        let length = 1;
         function paint() {
-            const length = Math.max(1, root.clientWidth);
             const along = 1 + m.s / length;
             const across = 1 - .22 * clamp(m.s / maxStretch, -1, 1);
             const thick = 6 + 6 * m.a;
-            track.style.height = `${thick}px`;
-            track.style.marginTop = `${-thick / 2}px`;
+            track.style.height = '6px';
+            track.style.marginTop = '-3px';
             track.style.opacity = .7 + .3 * m.a;
             track.style.transformOrigin = m.side > 0 ? '0% 50%' : '100% 50%';
-            track.style.transform = `scale(${along}, ${across})`;
+            track.style.transform = `scale(${along}, ${across * thick / 6})`;
             fill.style.clipPath = `inset(0 ${(1 - clamp(m.p, 0, 1)) * 100}% 0 0 round 999px)`;
         }
         function frame(now) {
@@ -126,7 +126,7 @@
             } else { sync(); }
         });
         listen(reduced, 'change', () => { m.s = m.vs = 0; kick(); });
-        const resize = new ResizeObserver(paint);
+        const resize = new ResizeObserver(entries => { length = Math.max(1, entries[0].contentRect.width); paint(); });
         resize.observe(root);
         paint();
         instances.set(input, () => {

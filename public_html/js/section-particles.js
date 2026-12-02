@@ -302,9 +302,9 @@ function mount(container, canvas) {
     gl.vertexAttribDivisor(location,divisor);
   }
   attribute(new Float32Array([-1,-1,1,-1,-1,1,1,1]),0,2,0);
-  const compact=matchMedia('(max-width: 767px)').matches;
+  const compact=matchMedia('(max-width: 767px), (pointer: coarse)').matches;
   const weak=navigator.connection?.saveData || (navigator.hardwareConcurrency || 8)<=4;
-  const count=weak ? 240 : compact ? 320 : 640;
+  const count=weak || compact ? 240 : 640;
   const positions=new Float32Array(count*3), randoms=new Float32Array(count*4), tints=new Float32Array(count*3);
   const colors=[[21/255,217/255,197/255],[1,1,1],[235/255,11/255,107/255]], next=seeded(1);
   for (let i=0;i<count;i++) {
@@ -328,7 +328,8 @@ function mount(container, canvas) {
   const rotation=new Float32Array(9), emptyBursts=new Float32Array(16);
   let width=1,height=1,ratio=1,raf=0,last=0,clock=0,spin=0,alive=true,lost=false;
   let nx=0,ny=0,offsetX=0,offsetY=0,frames=0,dirty=true,pendingReveal=false;
-  const interval=1000/(compact || weak ? 24 : 30);
+  const interval=1000/(compact || weak ? 20 : 30);
+  let scopedCards=0, scopedAt=-Infinity;
   let frostClip = '';
   function syncFrostClip(n) {
     let path = '';
@@ -365,6 +366,8 @@ function mount(container, canvas) {
           const cardStyle=getComputedStyle(card);
           const opacity=sectionOpacity*Number(cardStyle.opacity);
           if (cardStyle.visibility==='hidden') continue;
+          if (opacity<.999) pendingReveal ||= [card,section,body,detailContent].filter(Boolean).some(element =>
+            element.getAnimations().some(animation => animation.playState==='running'));
           if (opacity<0.002) {
             // A visible card may still be at the first transparent frame of its
             // entrance transition. Keep sampling only until that reveal settles.
@@ -421,10 +424,14 @@ function mount(container, canvas) {
   function frame(now) {
     raf=0;
     if (!alive || lost || document.hidden) return;
-    if (last && !dirty && !document.documentElement.classList.contains('profile-layout-moving') && now-last<interval) { raf=requestAnimationFrame(frame); return; }
-    dirty=false;
+    const moving=document.documentElement.classList.contains('profile-layout-moving') || groups.some(({section})=>section.classList.contains('instrumental-scene-moving'));
+    if (last && !dirty && !moving && now-last<interval) { raf=requestAnimationFrame(frame); return; }
     const dt=last ? Math.min((now-last)/1000,.08) : 1/30; last=now;
-    const n=scope();
+    // Beat transforms change the cover, not the card masks. Reuse stable masks
+    // instead of forcing style/layout reads across the whole page every paint.
+    if (dirty || moving || pendingReveal || now-scopedAt>=250) { scopedCards=scope(); scopedAt=now; }
+    dirty=false;
+    const n=scopedCards;
     if (!motion.matches) {
       clock+=dt*.17; spin+=dt*.17*.6;
       const follow=1-Math.exp(-dt/.35);
@@ -440,8 +447,10 @@ function mount(container, canvas) {
   // Track scrolling card surfaces at the next paint, even between particle frames.
   function invalidate() { dirty=true; wake(); }
   function resize() {
-    width=Math.max(1,container.clientWidth); height=Math.max(1,container.clientHeight);
-    ratio=Math.min(devicePixelRatio || 1,compact || weak ? 1.25 : 1.5);
+    const nextWidth=Math.max(1,container.clientWidth),nextHeight=Math.max(1,container.clientHeight);
+    const nextRatio=Math.min(devicePixelRatio || 1,compact || weak ? 1 : 1.5);
+    if(width===nextWidth && height===nextHeight && canvas.width===Math.round(nextWidth*nextRatio) && canvas.height===Math.round(nextHeight*nextRatio)) { invalidate(); return; }
+    width=nextWidth; height=nextHeight; ratio=nextRatio;
     canvas.width=Math.max(1,Math.round(width*ratio)); canvas.height=Math.max(1,Math.round(height*ratio));
     ratio=canvas.width/width; last=0; invalidate();
   }

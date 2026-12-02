@@ -10,6 +10,7 @@
     function mount(root, options = {}) {
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const forced = matchMedia('(forced-colors: active)');
+        const frameRate = options.fps || (matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 30 : 0);
         const base = options.base || [114, 109, 109], shine = options.shine || [247, 247, 247];
         const ink = `rgb(${base.join(',')})`;
         const extent = 11.5, entry = 100 + extent, exit = -extent;
@@ -46,6 +47,7 @@
         function tick(now) {
             raf = 0;
             if (blocked()) return;
+            if (frameRate && previous && now - previous < 1000 / frameRate - 1) { raf = requestAnimationFrame(tick); return; }
             const dt = previous ? Math.min(50, now - previous) : 0; previous = now;
             if (inside) {
                 // Follow Pointer takes priority over the paused autonomous sweep.

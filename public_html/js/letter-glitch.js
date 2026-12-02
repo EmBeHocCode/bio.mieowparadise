@@ -291,7 +291,7 @@ const link = gl => {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reduce = motionQuery.matches;
     const compactQuery = window.matchMedia('(max-width: 768px), (pointer: coarse)');
-    const frameInterval = navigator.connection?.saveData ? 1000 / 24 : 1000 / 40;
+    const frameInterval = () => 1000 / (navigator.connection?.saveData ? 18 : compactQuery.matches ? 24 : 40);
     const view = { width: 1, height: 1, ratio: 1 };
     const grid = { cols: 0, rows: 0, cellW: 0, cellH: 0, originX: 0, originY: 0, atlasColumns: 1 };
     const pointer = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, inside: false, presence: 0, stir: 0, fresh: true };
@@ -819,7 +819,7 @@ const link = gl => {
     const frame = now => {
       raf = 0;
       if (!alive || !visible || document.hidden || gl.isContextLost()) return;
-      if (last && now - last < frameInterval - 0.5) {
+      if (last && now - last < frameInterval() - 0.5) {
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -921,9 +921,10 @@ const link = gl => {
 
     const resize = () => {
       const s = settingsRef.current;
-      view.width = Math.max(1, container.clientWidth);
-      view.height = Math.max(1, container.clientHeight);
-      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, compactQuery.matches ? 1.5 : 2);
+      const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
+      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, compactQuery.matches ? 1 : 2);
+      if (view.width === width && view.height === height && view.ratio === ratio && grid.cols) return;
+      view.width = width; view.height = height; view.ratio = ratio;
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
       syncType();

@@ -15,8 +15,9 @@
             const video = document.createElement('video');
             video.muted = video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
             video.disablePictureInPicture=true;
-            const source = new URL(`./assets/musiceffect/${name}.mp4`, document.baseURI);
-            source.searchParams.set('v', '2-clear'); video.src = source.href;
+            const asset = compact.matches ? name.replace('-lite', '-mobile') : name;
+            const source = new URL(`./assets/musiceffect/${asset}.mp4`, document.baseURI);
+            source.searchParams.set('v', '3-mobile-budget'); video.src = source.href;
             return video;
         });
         const uploaded = [-1, -1, -1], fadeStart = [-1, -1, -1], uploadAt = [-Infinity, -Infinity, -Infinity];
@@ -91,12 +92,15 @@
         function resize() {
             width = Math.max(1, card.clientWidth - 2); height = Math.max(1, card.clientHeight - 2);
             // Background decoration stays at CSS resolution; spectrum keeps its own DPR.
-            if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+            const scale = compact.matches ? .8 : 1;
+            const pixelsWide = Math.max(1, Math.round(width * scale)), pixelsHigh = Math.max(1, Math.round(height * scale));
+            if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) { canvas.width = pixelsWide; canvas.height = pixelsHigh; }
             const c = canvas.getBoundingClientRect(), a = halo.getBoundingClientRect();
             const zoom = a.width / Math.max(1, halo.offsetWidth) / (c.width / Math.max(1, canvas.clientWidth));
             const size = (parseFloat(host.style.getPropertyValue('--artwork-network-size')) || 300) * zoom;
             if (c.width && c.height) rect = [((a.x + a.width/2 - c.x)/c.width), ((a.y + a.height/2 - c.y)/c.height), size/width, size/height];
-            if (gl) gl.viewport(0,0,width,height);
+            if (gl) gl.viewport(0,0,canvas.width,canvas.height);
+            else ctx.setTransform(scale,0,0,scale,0,0);
         }
         function draw2D(beat, now) {
             ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0,0,width,height);
@@ -118,16 +122,18 @@
                 // blocking the audio/UI with three uploads in the same paint.
                 for (let offset = 0; offset < videos.length; offset++) {
                     const index = (uploadCursor + offset) % videos.length, video = videos[index];
-                    if (video.readyState < 2 || uploaded[index] === video.currentTime || now - uploadAt[index] < interval - 1) continue;
+                    const decoded = video.getVideoPlaybackQuality?.().totalVideoFrames;
+                    const stamp = decoded > 0 ? decoded : Math.floor(video.currentTime * (compact.matches ? 16 : 24));
+                    if (video.readyState < 2 || uploaded[index] === stamp || now - uploadAt[index] < interval - 1) continue;
                     gl.activeTexture(gl.TEXTURE0 + index); gl.bindTexture(gl.TEXTURE_2D, textures[index]);
-                    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); uploaded[index] = video.currentTime; uploadAt[index] = now; } catch { /* Keep the last valid texture. */ }
+                    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); uploaded[index] = stamp; uploadAt[index] = now; } catch { /* Keep the last valid texture. */ }
                     uploadCursor = (index + 1) % videos.length;
                     break;
                 }
             }
             if (last && now-last < interval-1) { raf=requestAnimationFrame(frame); return; } last=now;
             if (tracking) resize();
-            const beat = Math.max(1, parseFloat(host.style.getPropertyValue('--artwork-beat-scale')) || 1);
+            const beat = Math.max(1, host.artworkBeatScale || 1);
             if (gl) {
                 gl.useProgram(program);
                 const loaded = videos.map((_, index) => uploaded[index] < 0 ? 0 : layerFade(index, now));
@@ -147,18 +153,27 @@
             timers.forEach(clearTimeout);timers=[];
             if (!value) { cancelAnimationFrame(raf);raf=0;videos.forEach(v=>v.pause());canvas.dataset.state='paused';return; }
             fadeStart.fill(-1); ready = false; canvas.classList.remove('is-ready');
-            videos.forEach((video,index)=>timers.push(setTimeout(()=>{if(running&&!disposed)void video.play().catch(()=>{});},index*180)));
+            videos.forEach((video,index)=>timers.push(setTimeout(()=>playVideo(video),index*180)));
             canvas.dataset.state=gl?'playing':'fallback';raf=requestAnimationFrame(frame);
         }
         const size = new ResizeObserver(resize);size.observe(card);size.observe(halo);
         const theme = new MutationObserver(updateTint);theme.observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
-        const resumeWarmMedia = () => { if(running)videos.filter(v=>v.paused&&v.readyState>=2).forEach(v=>void v.play().catch(()=>{})); };
+        const starting = new Set();
+        function playVideo(video) {
+            if (!running || disposed || lost || document.hidden || !video.paused || starting.has(video)) return;
+            starting.add(video);
+            void video.play().catch(()=>{}).finally(()=>{ starting.delete(video); if (!running || disposed || lost || document.hidden) video.pause(); });
+        }
+        // Retry after media becomes ready and on the next gesture, including a
+        // first play rejected before metadata loaded. Never reload a live video.
+        const resumeWarmMedia = () => videos.forEach(playVideo);
+        videos.forEach(video => ['loadeddata','canplay'].forEach(name => video.addEventListener(name, () => playVideo(video), {signal:events.signal})));
         card.addEventListener('pointerdown',resumeWarmMedia,{signal:events.signal});
         card.addEventListener('keydown',resumeWarmMedia,{signal:events.signal});
         canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;videos.forEach(v=>v.pause());},{signal:events.signal});
         canvas.addEventListener('webglcontextrestored',()=>{
             lost=false;
-            try { setupGL();resize();if(running){videos.forEach(v=>void v.play().catch(()=>{}));raf=requestAnimationFrame(frame);} }
+            try { setupGL();resize();if(running){videos.forEach(playVideo);raf=requestAnimationFrame(frame);} }
             catch { setRunning(false);canvas.hidden=true;canvas.dataset.state='unavailable'; }
         },{signal:events.signal});
         updateTint();resize();

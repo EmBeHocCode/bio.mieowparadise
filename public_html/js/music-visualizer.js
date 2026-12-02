@@ -34,12 +34,21 @@
             for (const bar of bars) paint.rect(bar.x, bar.y, bar.w, bar.h);
             paint.clip('evenodd');
             paint.fillStyle = color; paint.strokeStyle = color; paint.shadowColor = color;
-            for (const bar of bars) {
-                const glow = window.MeowLiveContent?.config?.appearance?.musicGlow ?? 1;
-                const limitGlow = bar.limitGlow || 0;
-                paint.globalAlpha = Math.min(1, (bar.glow + limitGlow * pulse * .12) * glow);
-                paint.shadowBlur = ((splitMode ? 16 + limitGlow * 12 : 7) + pulse * 8) * glow;
-                paint.fillRect(bar.x, bar.y, bar.w, bar.h);
+            const glow = window.MeowLiveContent?.config?.appearance?.musicGlow ?? 1;
+            // Rasterize three shared bloom paths, rather than a separate blurred
+            // bitmap for every bar. The original white cores/tip holes stay intact.
+            for (let bucket = 0; bucket < 3; bucket++) {
+                let count = 0, strength = 0, pressure = 0;
+                paint.beginPath();
+                for (const bar of bars) {
+                    if (Math.min(2, Math.floor(bar.glow * 3)) !== bucket) continue;
+                    paint.rect(bar.x, bar.y, bar.w, bar.h);
+                    strength += bar.glow; pressure = Math.max(pressure, bar.limitGlow || 0); count++;
+                }
+                if (!count) continue;
+                paint.globalAlpha = Math.min(1, (strength / count + pressure * pulse * .12) * glow);
+                paint.shadowBlur = ((splitMode ? 16 + pressure * 12 : 7) + pulse * 8) * glow;
+                paint.fill();
             }
             paint.shadowBlur = 0; paint.lineWidth = 1.2;
             for (const bar of bars) {
@@ -179,17 +188,18 @@
 
         // Cover and rails share a center and scale, driven by the same real beat.
         // A damped spring gives expansion/recovery without a vertical jump.
-        let beatAmount = 0, beatVelocity = 0, beatHost = null, fxHost = null, paintedBeat = '';
+        let beatAmount = 0, beatVelocity = 0, beatHost = null, beatCover = null, paintedBeat = '';
         function resetBeat() {
-            beatHost?.style.removeProperty('--artwork-beat-scale');
-            fxHost?.style.removeProperty('--artwork-beat-scale');
+            if (beatHost) beatHost.artworkBeatScale = 1;
+            beatCover?.style.removeProperty('--artwork-beat-scale');
+            canvas.style.removeProperty('--artwork-beat-scale');
             beatAmount = beatVelocity = 0; beatHost = null; paintedBeat = '';
-            fxHost = null;
+            beatCover = null;
             railPresence = 0;
         }
         function updateBeat(dt, playing, loudness) {
             const host = splitMode ? canvas.parentElement : null;
-            if (host !== beatHost) { resetBeat(); beatHost = host; fxHost = host?.closest('#overview-music'); }
+            if (host !== beatHost) { resetBeat(); beatHost = host; beatCover = host?.querySelector('.music-cover'); }
             if (!host) return false;
             railPresence += ((playing ? 1 : 0) - railPresence) * (1 - Math.exp(-dt / .12));
             if (!playing && railPresence < .001) railPresence = 0;
@@ -201,7 +211,11 @@
             }
             if (!playing && Math.abs(beatAmount) < .0001 && Math.abs(beatVelocity) < .0002) beatAmount = beatVelocity = 0;
             const value = String(+(1 + beatAmount).toFixed(4));
-            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-scale', value); fxHost?.style.setProperty('--artwork-beat-scale', value); paintedBeat = value; }
+            if (paintedBeat !== value) {
+                // Keep beat writes out of the title/lyrics/control ancestors.
+                host.artworkBeatScale = Number(value);
+                beatCover?.style.setProperty('--artwork-beat-scale', value); canvas.style.setProperty('--artwork-beat-scale', value); paintedBeat = value;
+            }
             return beatAmount !== 0 || beatVelocity !== 0 || railPresence > 0;
         }
 

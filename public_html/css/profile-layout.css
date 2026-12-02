@@ -108,6 +108,16 @@ html.profile-layout-moving .overview-player { will-change: transform; }
 @supports not (clip-path: path("M0 0H1V1Z")) {
     body.particles-cards-ready [data-particles-card], body.particles-cards-ready [data-particles-section] .glass-card { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 }
+/* Avoid re-blurring a changing full-screen WebGL surface on phone GPUs.
+   The particle compositor already supplies the translucent dark card backing. */
+@media (max-width: 768px), (pointer: coarse) {
+    body.particles-cards-ready .section-particles-layer[data-active="true"],
+    body.particles-cards-ready [data-particles-card],
+    body.particles-cards-ready [data-particles-section] .glass-card,
+    .music-backdrop {
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+}
 @media (max-width: 900px) {
     html[data-profile-view="overview"] .app-container { padding: 24px 16px 100px !important; }
     html[data-profile-view="overview"] .profile-card { grid-template-columns: 110px minmax(0, 1fr); padding: 20px; gap: 16px; }

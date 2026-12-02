@@ -18,7 +18,7 @@
     }
     function create(element, { getSize = () => 18 } = {}) {
         if (!element) return null;
-        let text = '', phrases = [], cache = '', disposed = false;
+        let text = '', phrases = [], cache = '', disposed = false, resizeFrame = 0;
         function update(force = false) {
             if (disposed || !element.clientWidth || !phrases.length) return;
             const base = Math.max(12, Math.min(32, Number(getSize()) || 18));
@@ -52,7 +52,11 @@
                 element.style.fontSize = `${Math.max(10, Math.floor(size * .95 * 100) / 100)}px`;
             }
         }
-        const observer = new ResizeObserver(() => update()); observer.observe(element);
+        // Fitting changes this element's own height. Leave the observer delivery
+        // before writing font size, so WebKit does not enter a resize loop.
+        const observer = new ResizeObserver(() => {
+            if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; update(); });
+        }); observer.observe(element);
         const refresh = () => update(true);
         document.addEventListener('bio:appearancechange', refresh);
         document.fonts?.addEventListener('loadingdone', refresh);
@@ -67,7 +71,7 @@
         }
         element.classList.add('music-title-balanced'); set(element.textContent);
         document.fonts?.ready.then(() => update(true));
-        return { set, update: refresh, dispose() { disposed = true; observer.disconnect(); document.removeEventListener('bio:appearancechange', refresh); document.fonts?.removeEventListener('loadingdone', refresh); } };
+        return { set, update: refresh, dispose() { disposed = true; cancelAnimationFrame(resizeFrame); observer.disconnect(); document.removeEventListener('bio:appearancechange', refresh); document.fonts?.removeEventListener('loadingdone', refresh); } };
     }
     window.MeowMusicTitle = { groupWords, create };
 })();

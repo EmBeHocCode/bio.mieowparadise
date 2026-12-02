@@ -10,11 +10,12 @@
         canvas.className = 'identity-shards'; canvas.setAttribute('aria-hidden', 'true');
         if (options.overlay) { canvas.classList.add('music-title-shards'); root.after(canvas); }
         else root.append(canvas);
-        const ctx = canvas.getContext('2d'), atlas = document.createElement('canvas');
-        const ink = atlas.getContext('2d', { willReadFrequently: true });
-        if (!ctx || !ink) { canvas.remove(); return () => {}; }
+        const ctx = canvas.getContext('2d'), atlas = document.createElement('canvas'), glyphs = document.createElement('canvas');
+        const ink = atlas.getContext('2d'), glyphInk = glyphs.getContext('2d', { willReadFrequently: true });
+        if (!ctx || !ink || !glyphInk) { canvas.remove(); return () => {}; }
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const forced = matchMedia('(forced-colors: active)');
+        const frameRate = options.fps || (matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 30 : 0);
         const padding = options.overlay ? 24 : 36, ratio = Math.min(devicePixelRatio || 1, 2);
         let width = 1, height = 1, font = 22, baseline = 0, shards = [], style, runs = [];
         let raf = 0, timer = 0, alive = true, visible = false, seen = false;
@@ -27,12 +28,20 @@
         const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
         const smooth = t => .5 - Math.cos(Math.PI * Math.min(1, Math.max(0, t))) / 2;
         function texture(mask = false) {
+            ink.setTransform(1, 0, 0, 1, 0, 0);
             ink.clearRect(0, 0, atlas.width, atlas.height);
             ink.setTransform(ratio, 0, 0, ratio, 0, 0);
-            ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-            ink.textBaseline = 'alphabetic'; ink.letterSpacing = style.letterSpacing;
-            if (mask) ink.fillStyle = '#fff';
+            if (mask) {
+                ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+                ink.textBaseline = 'alphabetic'; ink.letterSpacing = style.letterSpacing; ink.fillStyle = '#fff';
+                for (const run of runs) ink.fillText(run.text, run.x, run.y);
+            }
             else {
+                // Shape/rasterize a font only when its text or layout changes.
+                // Recolor the cached alpha mask instead of fillText on every sweep.
+                ink.setTransform(1, 0, 0, 1, 0, 0); ink.drawImage(glyphs, 0, 0);
+                ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+                ink.globalCompositeOperation = 'source-in';
                 const angle = 131 * Math.PI / 180, dx = Math.sin(angle), dy = -Math.cos(angle);
                 const length = width * Math.abs(dx) + height * Math.abs(dy);
                 const gradient = ink.createLinearGradient(width / 2 - dx * length / 2, height / 2 - dy * length / 2,
@@ -46,8 +55,9 @@
                     gradient.addColorStop(Math.max(0, Math.min(1, (position + offset) / 100)), colors[index]);
                 }
                 gradient.addColorStop(1, colors[0]); ink.fillStyle = gradient;
+                ink.fillRect(0, 0, width, height);
+                ink.globalCompositeOperation = 'source-over';
             }
-            for (const run of runs) ink.fillText(run.text, run.x, run.y);
         }
         function rebuild() {
             style = getComputedStyle(root);
@@ -88,7 +98,9 @@
             canvas.style.cssText = `left:${(options.overlay ? root.offsetLeft : 0) - padding}px;top:${(options.overlay ? root.offsetTop : 0) - padding}px;width:${width + padding * 2}px;height:${height + padding * 2}px`;
             atlas.width = Math.ceil(width * ratio); atlas.height = Math.ceil(height * ratio);
             texture(true);
-            const pixels = ink.getImageData(0, 0, atlas.width, atlas.height).data;
+            glyphs.width = atlas.width; glyphs.height = atlas.height;
+            glyphInk.drawImage(atlas, 0, 0);
+            const pixels = glyphInk.getImageData(0, 0, glyphs.width, glyphs.height).data;
             const cell = Math.max(4, font * .18, options.maxCells ? Math.sqrt(width * height / options.maxCells) : 0);
             const cols = Math.ceil(width / cell), rows = Math.ceil(height / cell);
             const points = Array.from({ length: rows + 1 }, (_, y) => Array.from({ length: cols + 1 }, (_, x) => [
@@ -141,7 +153,7 @@
         function shatter(x, y) { if (!ready()) return; burst = { x, y, age: 0 }; wake(); }
         function frame(now) {
             raf = 0; if (!ready()) { clear(); return; }
-            if (options.fps && previous && now - previous < 1000 / options.fps - 1) { raf = requestAnimationFrame(frame); return; }
+            if (frameRate && previous && now - previous < 1000 / frameRate - 1) { raf = requestAnimationFrame(frame); return; }
             const dt = previous ? Math.min(.05, (now - previous) / 1000) : 1 / 60; previous = now;
             if (!seen) { seen = true; intro = 0; }
             if (intro >= 0) { intro += dt; if (intro >= 1.6) intro = -1; }

@@ -18,6 +18,7 @@
         let bassAverage = 0, rmsAverage = 0, pulse = 0;
         let artBounds = null;
         let splitField = null, splitMode = false, railPresence = 0;
+        let tipFlex = new Float32Array(24);
         let open = false, inView = true, disposed = false, raf = 0, last = 0;
         const visible = () => !disposed && open && inView && !document.hidden;
         const audible = () => !audio.paused && !audio.ended && !audio.seeking &&
@@ -105,6 +106,7 @@
                     const band = side ? position : count - 1 - position;
                     const index = Math.floor(band), f = band - index;
                     const level = levels[index] * (1 - f) + levels[Math.min(count - 1, index + 1)] * f;
+                    const flex = tipFlex[index] * (1 - f) + tipFlex[Math.min(count - 1, index + 1)] * f;
                     if (level < .008 && railPresence < .001) continue;
                     const distance = Math.min((row + .5) * barStep, art.height - (row + .5) * barStep);
                     const t = Math.min(1, distance / (radius + barHeight)), fade = t * t * (3 - 2 * t);
@@ -115,24 +117,28 @@
                     const base = Math.min(14, room * .35) * railPresence;
                     const crest = Math.min(1, (Math.max(0, level - .1) / .86) ** 1.6 * 1.15);
                     const length = base + (room - base) * crest;
-                    const end = rail + direction * length;
+                    // Stretch only the hollow tip, at most 18% (~1.9 CSS px).
+                    // The single expanded footprint also keeps every halo outside the hole.
+                    const cap = length >= barHeight ? barHeight * (1 + flex * .18) : 0;
+                    const extendedLength = length + (cap ? cap - barHeight : 0);
+                    const end = rail + direction * extendedLength;
                     const alpha = fade * Math.min(1, railPresence + level);
                     bars.push({x: side ? rail : end, y: art.y + (row + .5) * barStep - barHeight / 2,
-                        w: Math.max(.6, length), h: barHeight, level, alpha, direction,
+                        w: Math.max(.6, extendedLength), h: barHeight, cap, level, alpha, direction,
                         gap: barStep - barHeight, glow: fade * Math.min(.98, .42 * railPresence + level * .45 + pulse * .15)});
                 }
             }
             drawOutsideGlow(bars);
             // Paint white bodies AFTER every colored halo. Tips are holes, not black paint.
             for (const bar of bars) {
-                const cap = bar.w >= bar.h ? bar.h : 0;
+                const cap = bar.cap;
                 const capX = bar.direction > 0 ? bar.x + bar.w - cap : bar.x;
                 const bodyX = bar.direction > 0 ? bar.x : bar.x + cap;
                 paint.shadowBlur = 0; paint.globalAlpha = bar.alpha; paint.fillStyle = '#ffffff';
                 paint.fillRect(bodyX, bar.y, bar.w - cap, bar.h);
                 if (cap) {
                     paint.strokeStyle = '#ffffff'; paint.lineWidth = 1;
-                    paint.strokeRect(capX + .5, bar.y + .5, cap - 1, cap - 1);
+                    paint.strokeRect(capX + .5, bar.y + .5, cap - 1, bar.h - 1);
                 }
             }
             paint.globalAlpha = 1; paint.shadowBlur = 0;
@@ -179,6 +185,7 @@
 
         function rest(state = 'idle') {
             cancelFrame(); resetBeat(); levels.fill(0); peaks.fill(0);
+            tipFlex.fill(0);
             bassAverage = rmsAverage = pulse = 0;
             splitField?.reset();
             canvas.dataset.state = state;
@@ -189,10 +196,11 @@
             width = Math.max(1, canvas.clientWidth);
             height = Math.max(1, canvas.clientHeight);
             const nextSplit = canvas.dataset.layout === 'split';
-            if (nextSplit !== splitMode) { splitField?.reset(); resetBeat(); }
+            if (nextSplit !== splitMode) { splitField?.reset(); tipFlex.fill(0); resetBeat(); }
             splitMode = nextSplit;
             const count = splitMode ? (compact.matches ? 40 : 52) : width < 420 ? 18 : 24;
             if (levels.length !== count) { levels = new Float32Array(count); peaks = new Float32Array(count); }
+            if (tipFlex.length !== count) tipFlex = new Float32Array(count);
             const ratio = Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.round(width * ratio);
             canvas.height = Math.round(height * ratio);
@@ -253,6 +261,14 @@
             if (splitMode && splitField) {
                 splitField.update(bins, { rms, pulse, dt, playing, gain: audio.volume * (gain?.gain.value ?? 1) });
                 moving = levels.some(v => v > 0) || peaks.some(v => v > 0);
+                for (let i = 0; i < tipFlex.length; i++) {
+                    // Actual attacks and the band's recent peak supply the small flex;
+                    // no timer-driven wobble, and adjacent bars retain their shared rhythm.
+                    const target = playing ? Math.min(1, pulse * (.4 + levels[i] * .6) + Math.max(0, peaks[i] - levels[i]) * 1.8) : 0;
+                    tipFlex[i] += (target - tipFlex[i]) * (1 - Math.exp(-dt / (target > tipFlex[i] ? .018 : .1)));
+                    if (tipFlex[i] < .001) tipFlex[i] = 0;
+                    moving ||= tipFlex[i] > 0;
+                }
             } else for (let i = 0; i < levels.length; i++) {
                 let power = 0, peak = 0;
                 const [start, end] = bands[i];

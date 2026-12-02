@@ -2,7 +2,7 @@
 (() => {
     const root = document.documentElement;
     const sectionIds = new Set(['about', 'services', 'skills', 'focus', 'experience', 'connect']);
-    let detailed = false, musicHidden = true, musicLayout = 'classic', profileCollapsed = false;
+    let detailed = false, musicHidden = true, musicLayout = 'album', profileCollapsed = false;
     root.dataset.profileView = detailed ? 'details' : 'overview';
     root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
     root.dataset.musicLayout = musicLayout;
@@ -130,8 +130,16 @@
         }
     }
     const setDetails = (value, options) => changeLayout(() => { detailed = value; if (value) profileCollapsed = false; }, options);
-    const setMusicHidden = (value, options) => changeLayout(() => { musicHidden = value; if (value) profileCollapsed = false; }, options);
-    const setProfileCollapsed = (value, options) => changeLayout(() => { profileCollapsed = value; if (value) musicHidden = false; }, options);
+    const setMusicHidden = (value, options) => changeLayout(() => {
+        if (!value && musicHidden) musicLayout = 'album';
+        musicHidden = value;
+        if (value) profileCollapsed = false;
+    }, options);
+    const setProfileCollapsed = (value, options) => changeLayout(() => {
+        if (value && musicHidden) musicLayout = 'album';
+        profileCollapsed = value;
+        if (value) musicHidden = false;
+    }, options);
     const setMusicLayout = (value, options) => changeLayout(() => { musicLayout = value === 'album' ? 'album' : 'classic'; }, options);
     window.MeowProfileLayout = { setDetails, setMusicHidden, setMusicLayout, setProfileCollapsed, get detailed() { return detailed; }, get musicHidden() { return musicHidden; }, get musicLayout() { return musicLayout; }, get profileCollapsed() { return profileCollapsed; } };
     on(document, 'DOMContentLoaded', () => {

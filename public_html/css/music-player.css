@@ -28,6 +28,11 @@ body.music-is-open { overflow: hidden; }
 /* Keep wheel/touch scrolling without a second rail beside the track list. */
 .music-content.music-player::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .music-player-top { display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 24px; align-items: center; }
+@font-face {
+    font-family: 'Bungee Shade';
+    src: url('../assets/vendor/bungee-shade/BungeeShade-Regular.ttf') format('truetype');
+    font-style: normal; font-weight: 400; font-display: swap;
+}
 /* The color picker must remain usable when both floating panels are open. */
 body:has(.music-player.active) .theme-manager-panel.active { z-index: 1008; }
 .music-player .music-cover {
@@ -74,7 +79,12 @@ body:has(.music-player.active) .theme-manager-panel.active { z-index: 1008; }
 .music-player .music-info { gap: 5px; padding-right: 20px; }
 .music-close { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
 .music-close:hover { color: var(--effect-text-color); background: var(--effect-active-bg); }
-.music-player .music-title { font-size: 1.05rem; font-weight: 700; }
+.music-player .music-title {
+    font-family: 'Bungee Shade', var(--font-sans); font-size: 1.05rem; font-weight: 400;
+    line-height: 1.6; letter-spacing: .015em; font-synthesis: none;
+}
+.music-title-balanced { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal !important; text-wrap: balance; overflow-wrap: normal !important; word-break: normal; hyphens: none; }
+.music-title-phrase { display: inline-block; max-width: 100%; white-space: nowrap; vertical-align: top; overflow: hidden; text-overflow: ellipsis; }
 .music-player .music-subtitle { font-family: var(--font-sans); font-size: .76rem; }
 .music-player .music-kicker { font-size: .58rem; letter-spacing: .16em; }
 .music-player .music-progress-block { gap: 0; }

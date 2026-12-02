@@ -304,6 +304,33 @@
     function filesPanel() {
         return group('Kho file đã tải lên / Thùng rác', [state.media.length ? node('div', {}, state.media.map(media => node('div', { class: 'info-row' }, [node('div', {}, [node('p', {}, media.name), node('span', { class: 'muted' }, `${(media.bytes / 1024 / 1024).toFixed(2)} MB · ${media.trashed ? 'Trong thùng rác' : 'Đang lưu'}`)]), node('div', { class: 'actions' }, [!media.trashed && media.type.startsWith('image/') ? button('Dùng làm bìa', () => { if (!state.config.covers.some(c => c.url === media.url)) state.config.covers.push({ id: unique('cover'), name: media.name, url: media.url, enabled: true }); setDirty(); render(); }) : null, button(media.trashed ? 'Khôi phục file' : 'Chuyển thùng rác', async () => { if (!media.trashed && !confirm(`Chuyển “${media.name}” vào thùng rác?`)) return; await api(`media/${media.id}`, { method: 'PATCH', body: { trashed: !media.trashed } }); media.trashed = !media.trashed; render(); })])]))): node('div', { class: 'empty' }, 'Các file mới sẽ xuất hiện ở đây. File đang có trong source vẫn dùng bình thường.')]);
     }
+    function musicTitlePanel() {
+        const a = state.config.appearance; a.musicTitleSize ??= 18;
+        const preview = node('div', { class: 'music-title-preview', 'aria-label': 'Xem trước tên bài hát' }, 'Giới hạn của nỗi đau');
+        const controller = window.MeowMusicTitle.create(preview, { getSize: () => a.musicTitleSize });
+        previewDisposers.push(() => controller.dispose());
+        const output = node('output', {}, `${a.musicTitleSize}px`);
+        const range = node('input', { type: 'range', min: 12, max: 32, step: 1, value: a.musicTitleSize, 'aria-label': 'Cỡ chữ gốc tên bài hát' });
+        const number = node('input', { type: 'number', min: 12, max: 32, step: 1, value: a.musicTitleSize, 'aria-label': 'Nhập cỡ chữ tên bài hát', inputmode: 'numeric' });
+        const setSize = value => {
+            const size = Math.max(12, Math.min(32, Math.round(Number(value) || 18)));
+            a.musicTitleSize = size; range.value = number.value = size; output.textContent = `${size}px`;
+            controller.update(); setDirty();
+        };
+        range.addEventListener('input', () => setSize(range.value));
+        number.addEventListener('input', () => { if (number.validity.valid && number.value) setSize(number.value); });
+        number.addEventListener('change', () => setSize(number.value));
+        const sample = node('select', { 'aria-label': 'Mẫu tên bài hát' }, [
+            ['Lệ Lưu Ly', 'Tên ngắn — Lệ Lưu Ly'], ['Giới hạn của nỗi đau', 'Tên vừa — Giới hạn của nỗi đau'],
+            ['Anh Chỉ Là Người Thay Thế - HuyPT Remix - MeowDev', 'Tên dài — Anh Chỉ Là Người Thay Thế (Remix)']
+        ].map(([value, label]) => node('option', { value }, label)));
+        sample.value = 'Giới hạn của nỗi đau'; sample.addEventListener('change', () => controller.set(sample.value));
+        return panel('Tên bài hát', 'Font Bungee Shade. Chỉnh cỡ chữ gốc; tên ngắn được nhấn lớn hơn, tên dài tự thu vừa khung. Xuống dòng theo cụm, không tách lẻ một từ.', [
+            node('label', {}, ['Cỡ chữ gốc (12–32 px)', node('div', { class: 'title-size-controls' }, [range, number, output])]),
+            node('label', {}, ['Mẫu xem trước', sample]), preview,
+            node('p', { class: 'helper-note' }, 'Bấm Lưu & áp dụng để đổi trên Bio mà không ngắt nhạc.')
+        ]);
+    }
     function appearancePage() {
         const a = state.config.appearance;
         const controls = [
@@ -323,7 +350,7 @@
         clearInterval(editorTimer); $('#editor-audio')?.pause(); lyricsRequest++;
         $('#page-title').textContent = titles[state.tab];
         document.querySelectorAll('[data-tab]').forEach(button => { const active = button.dataset.tab === state.tab; button.classList.toggle('active', active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
-        const views = { overview, music: musicPage, content: contentPage, projects: projectPage, appearance: appearancePage };
+        const views = { overview, music: musicPage, content: contentPage, projects: projectPage, appearance: () => [musicTitlePanel(), ...appearancePage()] };
         $('#page-content').replaceChildren(...views[state.tab]()); updateSaveState();
     }
     async function save() {

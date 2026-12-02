@@ -23,7 +23,7 @@
             const maxScale = 1 + Math.max(0, window.MeowLiveContent?.config?.appearance?.coverPulsePercent ?? 5) / 100;
             // Extend beyond the cover even in a narrow art column. Transparent
             // network edges can overlap the spectrum without covering it.
-            const size = coverSize * 1.65;
+            const size = coverSize * 1.5;
             host.style.setProperty('--artwork-cover-size', `${coverSize}px`);
             host.style.setProperty('--artwork-network-size', `${size}px`);
             // Reserve space for the ENTIRE animation at the cover's maximum beat scale.

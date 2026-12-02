@@ -26,3 +26,9 @@
 .image-pan-controls input[type=range]{width:100%;padding:0;min-height:32px;accent-color:var(--accent)}
 .image-pan-controls label{font-size:.76rem}.image-pan-controls output{font-size:.72rem;font-variant-numeric:tabular-nums}
 .image-pan-controls>div{min-width:0}.image-pan-controls label{overflow-wrap:anywhere}
+@font-face{font-family:'Bungee Shade';src:url('/music-title-font.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.title-size-controls{display:grid;grid-template-columns:minmax(0,1fr) 76px 52px;align-items:center;gap:12px}
+.title-size-controls input[type=range]{padding:0;accent-color:var(--accent)}
+.title-size-controls output{font-variant-numeric:tabular-nums;font-size:.8rem}
+.music-title-preview{font-family:'Bungee Shade',sans-serif;font-weight:400;line-height:1.6;letter-spacing:.015em;text-wrap:balance;overflow-wrap:normal;word-break:normal;hyphens:none;max-width:360px;min-height:100px;padding:18px;border:1px solid var(--line);border-radius:12px;background:#0c0c0e;color:#fafafa}
+.music-title-phrase{display:inline-block;max-width:100%;white-space:nowrap;vertical-align:top;overflow:hidden;text-overflow:ellipsis}

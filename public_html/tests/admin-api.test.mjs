@@ -32,6 +32,25 @@ async function fixture(t, options = {}) {
     return { app, base, directory, request, login, snapshot, anonymous: (path, options) => fetch(base + path, options) };
 }
 
+test('song title size is backward compatible, validated, published and persisted', async t => {
+    const legacy = structuredClone(seed.config); delete legacy.appearance.musicTitleSize;
+    assert.equal(validateConfig(legacy).appearance.musicTitleSize, 18);
+    for (const value of [11, 33, '24', null]) {
+        const invalid = structuredClone(seed.config); invalid.appearance.musicTitleSize = value;
+        if (value === null) assert.equal(validateConfig(invalid).appearance.musicTitleSize, 18);
+        else assert.throws(() => validateConfig(invalid), /musicTitleSize/);
+    }
+    const f = await fixture(t); await f.login();
+    const before = await f.snapshot(); before.config.appearance.musicTitleSize = 28;
+    const saved = await f.request('/api/admin/config', 'PUT', { config: before.config }, { 'If-Match': before.revision });
+    assert.equal(saved.status, 200);
+    assert.equal((await (await f.request('/api/public/site')).json()).config.appearance.musicTitleSize, 28);
+    assert.equal((await new ContentStore(f.directory).init()).state.config.appearance.musicTitleSize, 28);
+    const font = await f.request('/music-title-font.ttf'); assert.equal(font.status, 200); assert.equal(font.headers.get('content-type'), 'font/ttf');
+    assert.ok((await font.arrayBuffer()).byteLength > 10000);
+    assert.equal((await f.request('/music-title.js')).status, 200);
+});
+
 test('admin is closed before login; setup requires localhost and passwords are hashed', async t => {
     const f = await fixture(t);
     assert.equal((await f.request('/api/admin/bootstrap')).status, 401);

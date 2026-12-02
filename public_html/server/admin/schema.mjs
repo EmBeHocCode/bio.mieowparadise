@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 export const seed = JSON.parse(readFileSync(new URL('./seed.json', import.meta.url), 'utf8'));
 export const seedLyrics = JSON.parse(readFileSync(new URL('./seed-lyrics.json', import.meta.url), 'utf8'));
-export const ranges = Object.freeze({ backgroundOpacity: [0, 1], particlesOpacity: [0, 1], musicSensitivity: [.2, 2], musicGlow: [0, 2], coverPulsePercent: [0, 8] });
+export const ranges = Object.freeze({ backgroundOpacity: [0, 1], particlesOpacity: [0, 1], musicSensitivity: [.2, 2], musicGlow: [0, 2], coverPulsePercent: [0, 8], musicTitleSize: [12, 32] });
 export class InputError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const fail = path => { throw new InputError(`Giá trị không hợp lệ: ${path}`); };
 const object = (v, path) => v && typeof v === 'object' && !Array.isArray(v) ? v : fail(path);
@@ -58,7 +58,7 @@ export function validateConfig(input) {
     const appearance = { accentColor: text(a.accentColor, 'appearance.accentColor', 7), defaultLanguage: a.defaultLanguage };
     if (!/^#[a-f\d]{6}$/i.test(appearance.accentColor) || !['vi', 'en'].includes(a.defaultLanguage)) fail('appearance');
     for (const key of ['introEnabled', 'letterGlitchEnabled', 'particlesEnabled']) appearance[key] = bool(a[key], `appearance.${key}`);
-    for (const [key, [min, max]] of Object.entries(ranges)) appearance[key] = number(a[key], `appearance.${key}`, min, max);
+    for (const [key, [min, max]] of Object.entries(ranges)) appearance[key] = number(key === 'musicTitleSize' ? a[key] ?? 18 : a[key], `appearance.${key}`, min, max);
     const music = {
         startupPlaylist: text(m.startupPlaylist, 'music.startupPlaylist', 200, true),
         startupRandomPlaylists: Array.isArray(m.startupRandomPlaylists) && m.startupRandomPlaylists.every(s => typeof s === 'string') ? [...new Set(m.startupRandomPlaylists)] : fail('music.startupRandomPlaylists'),

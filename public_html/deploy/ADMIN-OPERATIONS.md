@@ -13,7 +13,7 @@ Trên máy có SSH `vynx-azure`, chạy `ssh -N -L 127.0.0.1:19108:127.0.0.1:910
 1. **Nhạc & lời:** tạo/chọn playlist → thêm MP3/WAV → sửa tên → nhập/nạp LRC → **Lưu & áp dụng**. Ảnh trong bộ bìa chung chọn không lặp đến khi hết bộ ảnh. Khuyến nghị ảnh vuông 800–1200 px; khung nhận cả tỷ lệ khác. Mỗi bìa có lựa chọn phủ kín / hiện toàn ảnh và Scale 50–300%, lưu riêng từng ảnh. Kéo ảnh trong preview để chọn vùng cắt, hoặc dùng thanh Ngang / Dọc; phím mũi tên dịch vị trí, Shift dịch nhanh. Nút Đưa về giữa giữ nguyên mức Scale.
 2. **Canh lời:** tua audio, đặt con trỏ vào dòng rồi **Ctrl + Enter** để gán `mm:ss.xx`. Có ±0.1 giây và ±1 giây. Space phát/dừng khi không nhập trong ô lời. Không trích lời bằng AI.
 3. **Hồ sơ & nội dung:** danh tính riêng Display Name / Full Name / GitHub username; avatar/khung/ảnh focus (có preview ghép, Scale riêng; ảnh 50–300%, khung 50–150%, kéo căn vị trí riêng); nội dung VI/EN, info.yml, chuyên môn, bộ công cụ và kỹ năng.
-4. **Dự án & liên kết / Giao diện:** sửa card, thông số, đường dẫn, thứ tự/ẩn hiện, màu/ngôn ngữ mặc định và mức hiệu ứng. Lựa chọn riêng khách đã lưu được ưu tiên hơn mặc định mới.
+4. **Dự án & liên kết / Giao diện:** sửa card, thông số, đường dẫn, thứ tự/ẩn hiện, màu/ngôn ngữ mặc định và mức hiệu ứng. Mục Tên bài hát dùng Bungee Shade, chỉnh cỡ chữ gốc 12–32 px và xem trước tên ngắn/vừa/dài; tên dài tự thu vừa và xuống dòng theo cụm. Lựa chọn riêng khách đã lưu được ưu tiên hơn mặc định mới.
 5. **Lưu & áp dụng:** Bio đang mở tự cập nhật. Sửa nội dung không reset nhạc; gỡ/thay nguồn chính bài đang phát thì chọn lại trong playlist. Next/ended không tự nhảy playlist. Nếu tab admin báo revision cũ, tải lại trước khi sửa tiếp.
 
 ## Dữ liệu và vận hành
@@ -35,11 +35,11 @@ DNS `bio-admin`: A → `4.193.101.70`, DNS only. Caddy cấp HTTPS; dùng inboun
 
 ## Giới hạn
 
-Media cũ giữ URL Pages; file mới tải lên nằm Azure. API mất kết nối: tab đang mở giữ nội dung gần nhất; tải trang mới dùng nội dung dự phòng trong source. Bot không chạy JavaScript vẫn đọc SEO tĩnh của bản deploy; metadata trong trình duyệt cập nhật theo admin.
+Media cũ giữ URL Pages; file mới tải lên nằm Azure. API mất kết nối: tab đang mở giữ nội dung gần nhất; tải trang mới ưu tiên bản công khai gần nhất đã lưu trên trình duyệt, rồi dùng nội dung dự phòng trong source nếu chưa có cache. Nhạc và thao tác không phải chờ API; ảnh bìa/FX nhường lượt tải đầu cho âm thanh. Bot không chạy JavaScript vẫn đọc SEO tĩnh của bản deploy; metadata trong trình duyệt cập nhật theo admin.
 
 ## Kiểm thử
 
-`node --test tests/admin-api.test.mjs tests/image-framing.test.mjs tests/music-covers.test.mjs tests/music-analysis.test.mjs tests/music-spectrum-field.test.mjs tests/pages-build.test.mjs tests/owner-location.test.cjs`
+`node --test tests/admin-api.test.mjs tests/image-framing.test.mjs tests/music-covers.test.mjs tests/music-title.test.mjs tests/music-analysis.test.mjs tests/music-spectrum-field.test.mjs tests/pages-build.test.mjs tests/owner-location.test.cjs`
 
 `node tests/music-lrc.test.cjs`
 
@@ -48,3 +48,5 @@ Preview source tại `http://127.0.0.1:8787/`, rồi `node deploy/check-admin-in
 Ảnh đại diện/khung mặc định được giữ ẩn trong lúc kiểm tra cấu hình quản trị, không làm đổi kích thước vùng ảnh. Trình duyệt lưu đường dẫn bộ ảnh gần nhất để tải sớm cho lần sau; chỉ dữ liệu ảnh công khai được lưu, không có tài khoản hay phiên đăng nhập.
 
 Khi tải MP3 từ máy, giữ nguyên Nguồn phát được tạo tự động trên Azure; chỉ sửa Tên hiển thị để đổi tên bài. Nếu đã nhập nhầm nguồn sang đường dẫn assets không tồn tại, bấm Khôi phục nguồn file đã tải trong phần Chỉnh bài & lời rồi Lưu & áp dụng.
+
+Kiểm tra khởi động khi API/CSS phụ chậm hoặc offline: `node deploy/check-player-loading.cjs`. Kiểm tra font thật, xuống dòng và lưu cỡ chữ: `node deploy/check-music-title.cjs`. Cả hai nhận các biến preview/browser ở trên; bài kiểm tra tên dùng dữ liệu quản trị tạm riêng.

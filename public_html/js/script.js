@@ -738,6 +738,8 @@ function initMusicPlayer() {
 
     if (!audio || !toggleBtn) return;
     audio.crossOrigin = 'anonymous';
+    const titleController = window.MeowMusicTitle?.create(titleEl, { getSize: () => window.MeowLiveContent?.config?.appearance?.musicTitleSize ?? 18 });
+    const setMusicTitle = value => { if (titleController) titleController.set(value); else if (titleEl) titleEl.textContent = titleEl.title = value; };
     const coverController = window.createMusicCoverController?.(document.getElementById('music-cover-image'), { audio });
     const lyricsController = window.createMusicLyricsController?.({ audio, element: document.getElementById('music-lyrics') });
 
@@ -1061,10 +1063,7 @@ function initMusicPlayer() {
         }
         coverController?.setTrack(track.id, track.title);
 
-        if (titleEl) {
-            titleEl.textContent = track.title;
-            titleEl.title = track.title;
-        }
+        setMusicTitle(track.title);
         if (subtitleEl) {
             subtitleEl.textContent = getTrackSubtitle(track, currentTrackIndex);
             subtitleEl.title = track.file;
@@ -1232,7 +1231,7 @@ function initMusicPlayer() {
         if (!playlist.length) {
             audio.removeAttribute('src');
             audio.load();
-            if (titleEl) titleEl.textContent = titleEl.title = entry.name;
+            setMusicTitle(entry.name);
             if (subtitleEl) subtitleEl.textContent = currentLang === 'vi' ? 'Playlist này chưa có bài hát.' : 'This playlist has no tracks yet.';
             coverController?.clearTrack(entry.name);
             lyricsController?.setTrack(null);
@@ -1285,7 +1284,7 @@ function initMusicPlayer() {
             if (index >= 0 && new URL(updated.tracks[index].url, document.baseURI).href === new URL(previousTrack.url, document.baseURI).href) {
                 activePlaylist = updated; playlist = updated.tracks; currentTrackIndex = index; playbackHistory = [];
                 const track = playlist[index];
-                if (titleEl) titleEl.textContent = titleEl.title = track.title;
+                setMusicTitle(track.title);
                 if (previousTrack.lyricsUrl !== track.lyricsUrl) lyricsController?.setTrack(track);
                 coverController?.setTrack(track.id, track.title);
                 renderPlaylistSelectors(); renderTrackList(); restoreTrackSubtitle();

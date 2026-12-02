@@ -1,5 +1,6 @@
 /* Optional inline artwork presentation. The full console and classic view keep their layout. */
 .music-volume-toggle { display: none; }
+.overview-player .music-title { -webkit-line-clamp: 3; }
 .overview-player { isolation: isolate; }
 .artwork-effects-canvas {
     position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px);
@@ -35,7 +36,7 @@ html[data-profile-view="overview"][data-music-layout="album"] .overview-player .
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-player-main { display: contents; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-info { grid-area: info; padding: 0; min-height: 32px; position: relative; z-index: 3; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-progress-block { grid-area: progress; position: relative; z-index: 3; }
-html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-title { font-size: 1.05rem; line-height: 1.4; }
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-title { font-size: 1rem; line-height: 1.6; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-progress-block .music-elastic { height: 24px; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-time-row { font-size: .63rem; line-height: 1.3; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-player-transport { grid-area: transport; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; position: relative; z-index: 3; }
@@ -89,4 +90,14 @@ html[data-profile-view="overview"][data-music-layout="album"] .social-links { wi
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .ctrl-btn { width: 42px; height: 42px; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-volume-toggle { min-height: 42px; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-volume-inline { flex-basis: auto; }
+}
+/* Long titles get a full row on narrow classic/console cards. Keep phrases
+   readable instead of squeezing a three-word phrase beside the cover. */
+@media (max-width: 560px) {
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-player-top { grid-template-columns: 70px minmax(0, 1fr); }
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-player-main { display: contents; }
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-info { grid-column: 1 / -1; grid-row: 1; padding-right: 0; }
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-cover { grid-column: 1; grid-row: 2; }
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-progress-block { grid-column: 2; grid-row: 2; align-self: center; }
+    :is(.music-content.music-player, html[data-music-layout="classic"] .overview-player):has(.music-title[data-title-density="long"]) .music-player-transport { grid-column: 1 / -1; grid-row: 3; }
 }

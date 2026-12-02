@@ -1,4 +1,4 @@
-/* Identity-only vanilla adaptation of React Bits ShinyText by David Haz (2026).
+/* Vanilla adaptation of React Bits ShinyText by David Haz (2026).
  * Source: https://github.com/DavidHDev/react-bits/tree/main/src/content/TextAnimations/ShinyText
  * License: assets/vendor/react-bits/LICENSE.md (MIT + Commons Clause).
  * Preset: #726d6d / #f7f7f7, width 19, softness .8, angle 131,
@@ -7,10 +7,11 @@
 (() => {
     'use strict';
     let dispose;
-    function mount(root) {
+    function mount(root, options = {}) {
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const forced = matchMedia('(forced-colors: active)');
-        const base = [114, 109, 109], shine = [247, 247, 247];
+        const base = options.base || [114, 109, 109], shine = options.shine || [247, 247, 247];
+        const ink = `rgb(${base.join(',')})`;
         const extent = 11.5, entry = 100 + extent, exit = -extent;
         // Match upstream gamma-correct color interpolation and soft band falloff.
         const stops = [];
@@ -27,8 +28,8 @@
         const blocked = () => !alive || !visible || document.hidden || reduced.matches || forced.matches;
         function paint() {
             root.style.setProperty('--identity-shine-position', pos.toFixed(2));
-            root.style.backgroundImage = `linear-gradient(131deg, #726d6d 0%, ${stops.map(stop =>
-                `${stop.color} ${(pos + stop.offset).toFixed(2)}%`).join(', ')}, #726d6d 100%)`;
+            root.style.backgroundImage = `linear-gradient(131deg, ${ink} 0%, ${stops.map(stop =>
+                `${stop.color} ${(pos + stop.offset).toFixed(2)}%`).join(', ')}, ${ink} 100%)`;
         }
         function stop() { cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; previous = 0; }
         function wake() {
@@ -99,6 +100,7 @@
             root.style.removeProperty('--identity-shine-position');
         };
     }
+    (window.MeowTextEffects ||= {}).shine = mount;
     function start() {
         const root = document.querySelector('.shiny-text--identity');
         if (root && !dispose) dispose = mount(root);

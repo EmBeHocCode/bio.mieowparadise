@@ -1,0 +1,7 @@
+@font-face {
+    font-family: 'Tapestry'; src: url('../assets/vendor/tapestry/Tapestry-Regular.ttf') format('truetype');
+    font-weight: 400; font-style: normal; font-display: swap;
+}
+.music-player :is(.music-lyric-current, .music-lyric-context) {
+    font-family: 'Tapestry', var(--font-sans); font-weight: 400; font-synthesis: none;
+}

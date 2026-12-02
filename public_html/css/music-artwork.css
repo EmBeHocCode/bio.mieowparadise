@@ -19,7 +19,8 @@ html[data-profile-view="overview"][data-music-layout="album"] #overview-music-sl
     display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     grid-template-areas: "art info" "art lyrics" "art progress" "art transport";
     grid-template-rows: max-content minmax(156px, 1fr) max-content max-content;
-    gap: 10px 24px; min-height: 326px; position: relative;
+    /* One foreground group keeps every network/background pixel below rails. */
+    gap: 10px 24px; min-height: 326px; position: relative; z-index: 0; isolation: isolate;
 }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-player-top { display: contents; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-cover {

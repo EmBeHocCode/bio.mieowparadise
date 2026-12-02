@@ -1,21 +1,22 @@
 /* Original lightweight shard renderer inspired by the public Shatter Type demo.
- * No React Bits Pro implementation is bundled. Only the display name is affected.
+ * No React Bits Pro implementation is bundled. Shared by display and music names.
  * The DOM text remains selectable/accessible; a temporary canvas paints fragments.
  */
 (() => {
     'use strict';
     let dispose;
-    function mount(root) {
+    function mount(root, options = {}) {
         const canvas = document.createElement('canvas');
         canvas.className = 'identity-shards'; canvas.setAttribute('aria-hidden', 'true');
-        root.append(canvas);
+        if (options.overlay) { canvas.classList.add('music-title-shards'); root.after(canvas); }
+        else root.append(canvas);
         const ctx = canvas.getContext('2d'), atlas = document.createElement('canvas');
         const ink = atlas.getContext('2d', { willReadFrequently: true });
         if (!ctx || !ink) { canvas.remove(); return () => {}; }
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const forced = matchMedia('(forced-colors: active)');
-        const padding = 36, ratio = Math.min(devicePixelRatio || 1, 2);
-        let width = 1, height = 1, font = 22, baseline = 0, shards = [], style;
+        const padding = options.overlay ? 24 : 36, ratio = Math.min(devicePixelRatio || 1, 2);
+        let width = 1, height = 1, font = 22, baseline = 0, shards = [], style, runs = [];
         let raf = 0, timer = 0, alive = true, visible = false, seen = false;
         let hover = false, pointer = null, previous = 0, intro = -1, burst = null;
         let seed = 42;
@@ -36,7 +37,7 @@
                 const gradient = ink.createLinearGradient(width / 2 - dx * length / 2, height / 2 - dy * length / 2,
                     width / 2 + dx * length / 2, height / 2 + dy * length / 2);
                 const position = Number(root.style.getPropertyValue('--identity-shine-position') || 111.5);
-                const colors = ['#726d6d', '#888484', '#afadad', '#d4d3d3', '#ededed', '#f7f7f7'];
+                const colors = options.colors || ['#726d6d', '#888484', '#afadad', '#d4d3d3', '#ededed', '#f7f7f7'];
                 gradient.addColorStop(0, colors[0]);
                 for (let i = 0; i < 12; i++) {
                     const index = i < 6 ? i : 11 - i;
@@ -45,7 +46,7 @@
                 }
                 gradient.addColorStop(1, colors[0]); ink.fillStyle = gradient;
             }
-            ink.fillText(root.firstChild.textContent, 0, baseline);
+            for (const run of runs) ink.fillText(run.text, run.x, run.y);
         }
         function rebuild() {
             stop(); root.classList.remove('is-shattering');
@@ -62,18 +63,27 @@
             }
             // Measure the browser's actual inline baseline rather than guessing
             // from rounded line boxes; switching renderers must not move the word.
-            const marker = document.createElement('span');
-            marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;pointer-events:none';
-            marker.setAttribute('aria-hidden', 'true'); root.append(marker);
-            baseline = marker.offsetTop; marker.remove();
+            const baselineAt = element => {
+                const marker = document.createElement('span');
+                marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline;pointer-events:none';
+                marker.setAttribute('aria-hidden', 'true'); element.append(marker);
+                const value = marker.offsetTop; marker.remove(); return value;
+            };
+            if (options.overlay) {
+                runs = [...root.querySelectorAll('.music-title-phrase')].map(span => ({ text: span.textContent, x: span.offsetLeft, y: baselineAt(span) }));
+            } else {
+                baseline = baselineAt(root);
+                runs = [{ text: root.firstChild.textContent, x: 0, y: baseline }];
+            }
             font = parseFloat(style.fontSize); seed = 42; shards = [];
             canvas.width = Math.ceil((width + padding * 2) * ratio);
             canvas.height = Math.ceil((height + padding * 2) * ratio);
-            canvas.style.cssText = `left:-${padding}px;top:-${padding}px;width:${width + padding * 2}px;height:${height + padding * 2}px`;
+            canvas.style.cssText = `left:${(options.overlay ? root.offsetLeft : 0) - padding}px;top:${(options.overlay ? root.offsetTop : 0) - padding}px;width:${width + padding * 2}px;height:${height + padding * 2}px`;
             atlas.width = Math.ceil(width * ratio); atlas.height = Math.ceil(height * ratio);
             texture(true);
             const pixels = ink.getImageData(0, 0, atlas.width, atlas.height).data;
-            const cols = Math.ceil(width / Math.max(4, font * .18)), rows = Math.ceil(height / Math.max(4, font * .18));
+            const cell = Math.max(4, font * .18, options.maxCells ? Math.sqrt(width * height / options.maxCells) : 0);
+            const cols = Math.ceil(width / cell), rows = Math.ceil(height / cell);
             const points = Array.from({ length: rows + 1 }, (_, y) => Array.from({ length: cols + 1 }, (_, x) => [
                 x * width / cols + (x && x < cols ? (random() - .5) * width / cols * .6 : 0),
                 y * height / rows + (y && y < rows ? (random() - .5) * height / rows * .6 : 0)]));
@@ -115,6 +125,7 @@
         function shatter(x, y) { if (!ready()) return; burst = { x, y, age: 0 }; wake(); }
         function frame(now) {
             raf = 0; if (!ready()) { clear(); return; }
+            if (options.fps && previous && now - previous < 1000 / options.fps - 1) { raf = requestAnimationFrame(frame); return; }
             const dt = previous ? Math.min(.05, (now - previous) / 1000) : 1 / 60; previous = now;
             if (!seen) { seen = true; intro = 0; }
             if (intro >= 0) { intro += dt; if (intro >= 1.6) intro = -1; }
@@ -142,6 +153,7 @@
                     const envelope = burst.age < .3 ? smooth(burst.age / .3) : 1 - smooth((burst.age - .3) / 1.1);
                     amount += strength * envelope; origin = burst;
                 }
+                if (options.overlay) amount *= .45;
                 if (amount > .0001) moving.push({ shard, amount, origin });
             }
             const drawAtlas = () => ctx.drawImage(atlas, 0, 0, width * ratio, height * ratio, 0, 0, width, height);
@@ -188,6 +200,8 @@
         observer.observe(root);
         const resize = new ResizeObserver(rebuild); resize.observe(root);
         document.fonts.ready.then(() => { if (alive) rebuild(); });
+        const fontsChanged = () => { if (alive) rebuild(); };
+        document.fonts.addEventListener('loadingdone', fontsChanged);
         return () => {
             alive = false; stop(); clear(); observer.disconnect(); resize.disconnect(); canvas.remove();
             root.removeEventListener('pointerenter', move); root.removeEventListener('pointermove', move);
@@ -195,8 +209,10 @@
             root.removeEventListener('click', click); root.removeEventListener('keydown', key);
             document.removeEventListener('visibilitychange', sync);
             reduced.removeEventListener('change', sync); forced.removeEventListener('change', sync);
+            document.fonts.removeEventListener('loadingdone', fontsChanged);
         };
     }
+    (window.MeowTextEffects ||= {}).shatter = mount;
     function start() { const root = document.querySelector('.shiny-text--identity'); if (root && !dispose) dispose = mount(root); }
     document.addEventListener('bio:identitybeforechange', () => { dispose?.(); dispose = null; });
     document.addEventListener('bio:identitychange', start);

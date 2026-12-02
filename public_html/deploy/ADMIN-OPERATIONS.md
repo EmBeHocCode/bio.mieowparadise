@@ -50,3 +50,7 @@ Preview source tại `http://127.0.0.1:8787/`, rồi `node deploy/check-admin-in
 Khi tải MP3 từ máy, giữ nguyên Nguồn phát được tạo tự động trên Azure; chỉ sửa Tên hiển thị để đổi tên bài. Nếu đã nhập nhầm nguồn sang đường dẫn assets không tồn tại, bấm Khôi phục nguồn file đã tải trong phần Chỉnh bài & lời rồi Lưu & áp dụng.
 
 Kiểm tra khởi động khi API/CSS phụ chậm hoặc offline: `node deploy/check-player-loading.cjs`. Kiểm tra font thật, xuống dòng và lưu cỡ chữ: `node deploy/check-music-title.cjs`. Cả hai nhận các biến preview/browser ở trên; bài kiểm tra tên dùng dữ liệu quản trị tạm riêng.
+
+Tên bài trên Bio dùng chung dải sáng và hiệu ứng mảnh chữ với tên hồ sơ; quầng sáng theo màu giao diện. Animation chỉ chạy khi trình phát được mở và nằm trong màn hình, tự tắt khi giảm chuyển động. Lyrics dùng Tapestry (đủ dấu tiếng Việt), giữ màu chữ trắng và glow hiện có. Network/background nằm dưới nhóm sóng và ảnh bìa.
+
+`node deploy/check-music-text-effects.cjs` kiểm tra hai font thật, đủ các dòng trên canvas, đổi bài/chế độ, nút đóng, Space, tắt/mở hiệu ứng và thứ tự lớp. Script dùng seed công khai cục bộ, không ghi vào quản trị thật.

@@ -100,6 +100,7 @@
             host.closest('#overview-music').inert = !inline;
             const nextVisible = inline || consoleOpen;
             if (nextVisible !== visible) { visible = nextVisible; onVisible(visible); }
+            document.dispatchEvent(new CustomEvent('bio:musicpresentationchange', { detail: { visible: nextVisible } }));
         }
         const size = new ResizeObserver(() => {
             if (host.clientWidth && Math.abs(host.clientWidth - inlineWidth) > 1) {

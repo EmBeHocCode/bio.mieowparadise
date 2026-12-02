@@ -1,0 +1,56 @@
+/* A single centered slot, shared by the profile and both music layouts. */
+html[data-profile-view="overview"] .sidebar-wrapper.profile-card-deck {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+    place-items: center; gap: 0; width: min(900px, 100%); min-width: 0; perspective: 1200px;
+}
+html[data-profile-view="overview"][data-music-layout="album"] .sidebar-wrapper.profile-card-deck { width: min(760px, 100%); }
+html[data-profile-view="overview"] .profile-card-deck > :is(.profile-card, .overview-player) {
+    grid-area: 1 / 1; align-self: center; justify-self: center; min-width: 0; transform-origin: center; backface-visibility: hidden;
+}
+html[data-profile-view="overview"] .profile-card-deck > .profile-card {
+    max-width: 560px; grid-template-areas: "avatar identity" "focus focus" "nav nav" "social metrics" "actions actions" "switch switch";
+}
+html[data-profile-view="overview"] .card-deck-switching > .profile-card[hidden] { display: grid !important; }
+html[data-profile-view="overview"] .card-deck-switching > .overview-player[hidden] { display: block !important; }
+html[data-profile-view="overview"] .card-deck-switching > :is(.profile-card, .overview-player) { will-change: transform, opacity; pointer-events: none; }
+html[data-profile-view="overview"] .card-deck-switching > :not([hidden]) > .profile-card-grip { pointer-events: auto; }
+.profile-card-grip {
+    position: relative; grid-area: switch; justify-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    width: 112px; min-height: 44px; margin: 0; padding: 8px 12px; border: 0; border-radius: 18px;
+    background: transparent; color: var(--text-muted); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.overview-player > .profile-card-grip { display: flex; margin: 8px auto -8px; }
+.profile-card-grip::before {
+    content: ''; position: absolute; inset: 6px 0; border: 1px solid #ffffff0a; border-radius: inherit;
+    background: linear-gradient(180deg, #ffffff04, #ffffff01); transition: background 150ms, border-color 150ms;
+}
+.profile-card-grip > i { position: relative; font-size: .67rem; color: var(--effect-text-color); }
+.card-grip-line { position: relative; width: 30px; height: 4px; border-radius: 3px; background: #d5d2df85; box-shadow: 0 1px 8px #0004; }
+.card-grip-arrow { position: relative; width: 6px; height: 6px; border: solid currentColor; border-width: 1px 1px 0 0; rotate: -45deg; }
+[data-card-target="profile"] .card-grip-arrow { rotate: 135deg; }
+.profile-card-grip::after {
+    content: attr(data-grip-label); position: absolute; bottom: calc(100% + 3px); left: 50%; translate: -50% 0;
+    width: max-content; max-width: min(240px, 75vw); padding: 6px 9px; border: 1px solid var(--border-dim); border-radius: 8px;
+    background: #101014f5; color: var(--text-main); font: 500 .65rem/1.4 var(--font-sans);
+    opacity: 0; visibility: hidden; pointer-events: none; z-index: 160; transition: opacity 120ms;
+}
+.profile-card-grip:focus-visible { outline: 2px solid var(--effect-text-color); outline-offset: 2px; }
+.profile-card-grip:focus-visible::after { opacity: 1; visibility: visible; }
+.card-deck-dragging .profile-card-grip { cursor: grabbing; }
+.card-deck-switching .profile-card-grip::after { opacity: 0; visibility: hidden; }
+html[data-profile-view="details"] .profile-card-grip { display: none; }
+/* The old collapse action duplicated the new card switch. */
+html[data-profile-view="overview"] .profile-focus-music { display: none !important; }
+@media (hover: hover) and (pointer: fine) {
+    .profile-card-grip:hover::before { border-color: var(--effect-border-color); background: var(--accent-soft-08); }
+    .profile-card-grip:hover::after { opacity: 1; visibility: visible; }
+}
+@media (max-width: 480px) {
+    html[data-profile-view="overview"] .profile-card-deck > .profile-card {
+        grid-template-areas: "avatar identity" "focus focus" "nav nav" "social social" "metrics metrics" "actions actions" "switch switch";
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .profile-card-grip::before, .profile-card-grip::after { transition: none; }
+}

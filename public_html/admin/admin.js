@@ -363,6 +363,50 @@
             node('p', { class: 'helper-note' }, 'Chọn đúng bố cục và màn hình để số dòng khớp Bio. Lưu & áp dụng không ngắt nhạc.')
         ]);
     }
+    function musicLyricPanel() {
+        const a = state.config.appearance; a.musicLyricSize ??= 18;
+        const frame = node('iframe', { class: 'lyric-preview-frame', src: '/title-preview.html?section=lyrics', title: 'Xem trước cỡ chữ lyrics giống Bio', scrolling: 'no', width: 1440, height: 1100 });
+        const crop = node('div', { class: 'title-preview-crop' }, frame);
+        const preview = node('div', { class: 'lyric-preview-shell', 'aria-label': 'Xem trước lyrics' }, crop);
+        const caption = node('p', { class: 'helper-note', 'aria-live': 'polite' }, 'Đang dựng lyrics…');
+        const layout = node('select', { 'aria-label': 'Bố cục xem trước lyrics' }, [['album','Artwork'],['classic','Compact'],['console','Console']].map(([value,label])=>node('option',{value},label)));
+        const viewport = node('select', { 'aria-label': 'Màn hình xem trước lyrics' }, [['auto','Theo cửa sổ hiện tại'],[1440,'Máy tính · 1440 px'],[390,'Điện thoại · 390 px'],[320,'Điện thoại nhỏ · 320 px']].map(([value,label])=>node('option',{value},label)));
+        let alive = true, metrics = null;
+        const fit = () => {
+            if (!metrics || !preview.clientWidth) return;
+            const scale = Math.min(1, Math.max(1, preview.clientWidth - 24) / metrics.width);
+            crop.style.width = `${metrics.width * scale}px`; crop.style.height = `${metrics.height * scale}px`;
+            frame.style.transform = `matrix(${scale},0,0,${scale},${-metrics.x*scale},${-metrics.y*scale})`;
+            caption.textContent = `Dòng đang hát: ${metrics.fontSize.toFixed(0)} px${scale < .99 ? ' · Đã thu phóng khung xem trước' : ''}`;
+        };
+        const receive = event => {
+            if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+            if (event.data?.type === 'bio:title-preview-error') { caption.textContent='Chưa tải được xem trước. Tải lại bảng để thử lại.'; return; }
+            if (event.data?.type !== 'bio:lyric-preview-metrics' || !['x','y','width','height','fontSize'].every(key=>Number.isFinite(event.data[key])) || event.data.width<=0) return;
+            metrics=event.data; fit();
+        };
+        const renderPreview = () => {
+            frame.width = viewport.value==='auto' ? Math.max(280,window.innerWidth) : Number(viewport.value);
+            const api=frame.contentWindow?.MeowTitlePreview;
+            if(api)void api.set({title:'Lệ Lưu Ly',size:a.musicTitleSize,lyricSize:a.musicLyricSize,mode:layout.value}).catch(()=>{});
+        };
+        frame.addEventListener('load',()=>{const api=frame.contentWindow?.MeowTitlePreview;if(api)void api.ready.then(()=>{if(alive)renderPreview();}).catch(()=>{});});
+        window.addEventListener('message',receive);window.addEventListener('resize',renderPreview);
+        const resize=new ResizeObserver(fit);resize.observe(preview);
+        previewDisposers.push(()=>{alive=false;resize.disconnect();window.removeEventListener('message',receive);window.removeEventListener('resize',renderPreview);});
+        const output=node('output',{},`${a.musicLyricSize}px`);
+        const range=node('input',{type:'range',min:12,max:32,step:1,value:a.musicLyricSize,'aria-label':'Cỡ chữ lyrics'});
+        const number=node('input',{type:'number',min:12,max:32,step:1,value:a.musicLyricSize,'aria-label':'Nhập cỡ chữ lyrics',inputmode:'numeric'});
+        const setSize=value=>{const size=Math.max(12,Math.min(32,Math.round(Number(value)||18)));a.musicLyricSize=size;range.value=number.value=size;output.textContent=`${size}px`;renderPreview();setDirty();};
+        range.addEventListener('input',()=>setSize(range.value));
+        number.addEventListener('input',()=>{if(number.validity.valid&&number.value)setSize(number.value);});number.addEventListener('change',()=>setSize(number.value));
+        layout.addEventListener('change',renderPreview);viewport.addEventListener('change',renderPreview);
+        return panel('Lời bài hát / Lyrics','Font Tapestry. Cỡ chữ áp dụng cho dòng đang hát; hai dòng trước/sau nhỏ hơn theo tỷ lệ.',[
+            node('label',{},['Cỡ chữ lyrics (12–32 px)',node('div',{class:'title-size-controls'},[range,number,output])]),
+            node('div',{class:'form-grid'},[node('label',{},['Bố cục',layout]),node('label',{},['Màn hình',viewport])]),preview,caption,
+            node('p',{class:'helper-note'},'Bấm Lưu & áp dụng để cập nhật ngay trên Bio. Giữ chữ trắng và quầng sáng theo màu giao diện.')
+        ]);
+    }
     function appearancePage() {
         const a = state.config.appearance;
         const controls = [
@@ -382,7 +426,7 @@
         clearInterval(editorTimer); $('#editor-audio')?.pause(); lyricsRequest++;
         $('#page-title').textContent = titles[state.tab];
         document.querySelectorAll('[data-tab]').forEach(button => { const active = button.dataset.tab === state.tab; button.classList.toggle('active', active); if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); });
-        const views = { overview, music: musicPage, content: contentPage, projects: projectPage, appearance: () => [musicTitlePanel(), ...appearancePage()] };
+        const views = { overview, music: musicPage, content: contentPage, projects: projectPage, appearance: () => [musicTitlePanel(), musicLyricPanel(), ...appearancePage()] };
         $('#page-content').replaceChildren(...views[state.tab]()); updateSaveState();
     }
     async function save() {

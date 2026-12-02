@@ -80,8 +80,10 @@
             if (focus && volumeCompact) (volumeOpen ? volumeInput : volumeButton)?.focus({ preventScroll: true });
         }
         function sync() {
-            const inline = document.documentElement.dataset.profileView === 'overview' &&
-                document.documentElement.dataset.overviewMusic !== 'hidden' && !consoleOpen;
+            // Keep the one player in the deck while Profile is frontmost, so a
+            // drag can reveal it without recreating media or moving live nodes.
+            const inline = document.documentElement.dataset.profileView === 'overview' && !consoleOpen;
+            const inlineVisible = inline && (document.documentElement.dataset.overviewMusic !== 'hidden' || document.documentElement.dataset.cardPreview === 'music');
             const destination = inline ? host : panel;
             if (!inline && nodes[0]?.parentNode === host && host.offsetHeight) host.style.minHeight = `${host.offsetHeight}px`;
             for (const node of nodes) if (node.parentNode !== destination) {
@@ -90,15 +92,15 @@
             if (inline) host.style.minHeight = '';
             const spectrum = nodes.find(node => node.id === 'music-visualizer');
             const layout = inline && document.documentElement.dataset.musicLayout === 'album' ? 'split' : 'bars';
-            artworkVisible = layout === 'split'; syncBackground();
+            artworkVisible = inlineVisible && layout === 'split'; syncBackground();
             volumeCompact = layout === 'split';
             setVolumeOpen(false); volumeLabel();
             if (spectrum && spectrum.dataset.layout !== layout) {
                 spectrum.dataset.layout = layout;
                 spectrum.dispatchEvent(new Event('bio:musiclayoutchange'));
             }
-            host.closest('#overview-music').inert = !inline;
-            const nextVisible = inline || consoleOpen;
+            host.closest('#overview-music').inert = !inlineVisible || host.closest('#overview-music').hidden;
+            const nextVisible = inlineVisible || consoleOpen;
             if (nextVisible !== visible) { visible = nextVisible; onVisible(visible); }
             document.dispatchEvent(new CustomEvent('bio:musicpresentationchange', { detail: { visible: nextVisible } }));
         }
@@ -122,6 +124,7 @@
         window.addEventListener('pagehide', () => effects?.setRunning(false), { signal: events.signal });
         window.addEventListener('pageshow', syncBackground, { signal: events.signal });
         document.addEventListener('bio:profileviewchange', sync, { signal: events.signal });
+        document.addEventListener('bio:cardpreviewchange', sync, { signal: events.signal });
         volumeButton?.addEventListener('click', () => setVolumeOpen(!volumeOpen, true), { signal: events.signal });
         volumeInput?.addEventListener('input', volumeLabel, { signal: events.signal });
         document.addEventListener('bio:languagechange', volumeLabel, { signal: events.signal });

@@ -56,6 +56,20 @@ test('song title size is backward compatible, validated, published and persisted
     const source = await f.request('/title-preview-source.txt'); assert.match(source.headers.get('content-type'), /text\/plain/);
 });
 
+test('lyric font size defaults for legacy data, validates, publishes and persists', async t => {
+    const legacy = structuredClone(seed.config); delete legacy.appearance.musicLyricSize;
+    assert.equal(validateConfig(legacy).appearance.musicLyricSize, 18);
+    for (const value of [11, 33, '24', NaN]) {
+        const config = structuredClone(seed.config); config.appearance.musicLyricSize = value;
+        assert.throws(() => validateConfig(config), /musicLyricSize/);
+    }
+    const f = await fixture(t); await f.login();
+    const before = await f.snapshot(); before.config.appearance.musicLyricSize = 24;
+    assert.equal((await f.request('/api/admin/config', 'PUT', { config: before.config }, { 'If-Match': before.revision })).status, 200);
+    assert.equal((await (await f.request('/api/public/site')).json()).config.appearance.musicLyricSize, 24);
+    assert.equal((await new ContentStore(f.directory).init()).state.config.appearance.musicLyricSize, 24);
+});
+
 test('admin is closed before login; setup requires localhost and passwords are hashed', async t => {
     const f = await fixture(t);
     assert.equal((await f.request('/api/admin/bootstrap')).status, 401);

@@ -120,6 +120,8 @@
             try { localStorage.setItem('bio_owner_intro_disabled', a.introEnabled ? '0' : '1'); } catch { /* Cache is optional. */ }
             document.getElementById('global-letter-glitch')?.style.setProperty('opacity', String(a.backgroundOpacity));
             document.getElementById('section-particles')?.style.setProperty('opacity', String(a.particlesOpacity));
+            const lyricSize = Math.max(12, Math.min(32, Number(a.musicLyricSize) || 18));
+            document.documentElement.style.setProperty('--music-lyric-size', `${lyricSize}px`);
             signal('bio:appearancechange', a);
         });
     }

@@ -1,5 +1,19 @@
 # Hồ sơ giữa trang và chế độ chi tiết
 
+## Chuyển thẻ dọc
+
+Tổng quan chỉ hiện một thẻ ở giữa: Profile mặc định, hoặc Now Playing. Nút Hiện/Ẩn nhạc và Hiện hồ sơ cùng dùng cơ chế chuyển thẻ; hồ sơ không xếp phía trên nhạc. Chế độ chi tiết vẫn có sidebar và các section như trước.
+
+Núm dưới mỗi thẻ là nút thật, có nhãn VI/EN: kéo lên từ Profile để xem nhạc, kéo xuống từ Now Playing để về hồ sơ. Thẻ cũ thu nhẹ và rời theo chiều kéo, thẻ mới tiến vào cùng tâm. Kéo chưa đủ rồi thả, pointercancel hoặc Escape đưa về thẻ cũ; chạm/bấm, Enter/Space và phím mũi tên cũng đổi được. Chỉ núm dùng pointer capture và `touch-action:none`, không chặn cuộn trang hay thao tác tua/volume ngoài núm. Resize, tab ẩn và pagehide hủy thao tác đang dở. Reduced motion bỏ xoay/trượt, vẫn giữ chức năng đổi thẻ.
+
+`js/profile-card-deck.js` quản lý các animation có giới hạn thời gian và RAF chỉ khi kéo. Không clone card, audio, canvas hay tạo analyser. `js/profile-music-stage.js` giữ node player trong slot của thẻ khi hồ sơ đang hiện; chỉ bật phần hiển thị khi mở nhạc hoặc preview kéo. Khi chuyển card, nguồn phát/currentTime/bộ bìa và lựa chọn Compact/Artwork được giữ nguyên. FX vẫn dừng khi nhạc bị ẩn, tab ẩn hoặc ngoài viewport.
+
+`css/profile-card-deck.css` chồng hai thẻ trong một ô grid; thẻ ẩn không nhận focus/click. Chiều cao ô theo thẻ đang hiện và nội suy trong lúc chuyển; không scale chiều rộng/chiều cao độc lập gây méo nội dung. Kích thước profile tối đa 560px, Artwork 760px, Compact 900px. Admin preview dùng cùng CSS và markup nên vùng tên bài vẫn khớp Bio.
+
+Kiểm tra: `node deploy/check-profile-card-deck.cjs` (chuột/chạm, kéo hụt/Escape, keyboard, reduced motion, bốn viewport, hai dạng nhạc, mở chi tiết và liên tục audio). Sau khi đổi CSS/markup/stage, chạy thêm `check-title-preview.cjs` và cập nhật các tài nguyên preview trên Azure.
+
+Các mục dưới đây mô tả các thành phần và bố cục cũ; hành vi một thẻ/chuyển thẻ ở trên thay cho việc xếp profile và nhạc theo chiều dọc.
+
 Mỗi lần mở/tải lại trang đều mặc định hồ sơ gần vuông ở giữa màn hình và ẩn bảng nhạc. Nút Hiện nhạc mở lại bảng nhạc và bố cục ngang. Trạng thái được đặt trước paint; HTML cũng ẩn sẵn bảng nhạc để không lóe giao diện cũ. Link tới `#about`, `#skills` hoặc section hợp lệ giữ mục tiêu; khi bấm Xem chi tiết, trang mở nội dung và chuyển tới mục đó.
 
 ## Hai cách xem

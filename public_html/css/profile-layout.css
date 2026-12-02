@@ -200,42 +200,42 @@ html[data-profile-view] .nav-menu .nav-link:focus-visible::after { visibility: v
 :is(.profile-music-toggle, .profile-music-toggle-style) i { color: var(--effect-text-color); font-size: .7rem; }
 
 /* A balanced, nearly square overview when the music presentation is tucked away. */
-html[data-profile-view="overview"][data-overview-music="hidden"] .sidebar-wrapper { width: min(560px, 100%); }
-html[data-profile-view="overview"][data-overview-music="hidden"] .profile-card {
+html[data-profile-view="overview"] .sidebar-wrapper { width: min(560px, 100%); }
+html[data-profile-view="overview"] .profile-card {
     grid-template-columns: 152px minmax(0, 1fr);
     grid-template-areas: "avatar identity" "focus focus" "nav nav" "social metrics" "actions actions";
     min-height: 560px; padding: 22px; gap: 12px;
 }
-html[data-profile-view="overview"][data-overview-music="hidden"] .avatar-container { grid-area: avatar; justify-self: center; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .profile-identity { grid-area: identity; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .name { font-size: 1.25rem; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .bio { font-size: .76rem; line-height: 1.6; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .discord-widget {
+html[data-profile-view="overview"] .avatar-container { grid-area: avatar; justify-self: center; }
+html[data-profile-view="overview"] .profile-identity { grid-area: identity; }
+html[data-profile-view="overview"] .name { font-size: 1.25rem; }
+html[data-profile-view="overview"] .bio { font-size: .76rem; line-height: 1.6; }
+html[data-profile-view="overview"] .discord-widget {
     grid-area: focus; flex-direction: row; align-items: center; gap: 12px; padding: 11px 12px; align-self: center;
 }
-html[data-profile-view="overview"][data-overview-music="hidden"] .focus-status-bubble { margin: 0; flex: 0 0 auto; max-width: 128px; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .focus-card-main { flex: 1; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .discord-avatar-container,
-html[data-profile-view="overview"][data-overview-music="hidden"] .focus-message { display: none; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .nav-menu { grid-area: nav; padding-top: 10px; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .social-links { grid-area: social; width: max-content; flex-wrap: nowrap; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .bottom-metrics { grid-area: metrics; justify-self: end; width: max-content; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions { grid-area: actions; display: flex; gap: 10px; width: 100%; }
-html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions > button { flex: 1; min-width: 0; min-height: 40px; }
+html[data-profile-view="overview"] .focus-status-bubble { margin: 0; flex: 0 0 auto; max-width: 128px; }
+html[data-profile-view="overview"] .focus-card-main { flex: 1; }
+html[data-profile-view="overview"] .discord-avatar-container,
+html[data-profile-view="overview"] .focus-message { display: none; }
+html[data-profile-view="overview"] .nav-menu { grid-area: nav; padding-top: 10px; }
+html[data-profile-view="overview"] .social-links { grid-area: social; width: max-content; flex-wrap: nowrap; }
+html[data-profile-view="overview"] .bottom-metrics { grid-area: metrics; justify-self: end; width: max-content; }
+html[data-profile-view="overview"] .profile-actions { grid-area: actions; display: flex; gap: 10px; width: 100%; }
+html[data-profile-view="overview"] .profile-actions > button { flex: 1; min-width: 0; min-height: 40px; }
 
 @media (max-width: 600px) {
-    html[data-profile-view="overview"][data-overview-music="hidden"] .profile-card {
+    html[data-profile-view="overview"] .profile-card {
         grid-template-columns: 106px minmax(0, 1fr); min-height: 0; padding: 18px;
     }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .avatar-container { --avatar-stage-size: 102px; width: 106px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .name { font-size: 1.12rem; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .role { font-size: .53rem; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .bio {
+    html[data-profile-view="overview"] .avatar-container { --avatar-stage-size: 102px; width: 106px; }
+    html[data-profile-view="overview"] .name { font-size: 1.12rem; }
+    html[data-profile-view="overview"] .role { font-size: .53rem; }
+    html[data-profile-view="overview"] .bio {
         font-size: .72rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
     }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .social-links { gap: 4px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .social-btn { width: 21px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .view-badge { font-size: .57rem; padding: 5px 6px; }
+    html[data-profile-view="overview"] .social-links { gap: 4px; }
+    html[data-profile-view="overview"] .social-btn { width: 21px; }
+    html[data-profile-view="overview"] .view-badge { font-size: .57rem; padding: 5px 6px; }
 }
 @media (max-width: 480px) {
     .overview-music-actions { gap: 6px; }
@@ -243,21 +243,21 @@ html[data-profile-view="overview"][data-overview-music="hidden"] .profile-action
     .overview-music-actions .profile-restore span { display: none; }
     .overview-music-actions .overview-music-live { display: none; }
     .overview-music-actions > button { padding-inline: 7px; gap: 5px; font-size: .63rem; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .profile-card {
+    html[data-profile-view="overview"] .profile-card {
         grid-template-columns: 86px minmax(0, 1fr); padding: 16px; gap: 12px 10px;
         grid-template-areas: "avatar identity" "focus focus" "nav nav" "social social" "metrics metrics" "actions actions";
     }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .avatar-container { --avatar-stage-size: 82px; width: 86px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .status-badge { font-size: .52rem; padding: 4px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .name { font-size: 1.04rem; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .social-links,
-    html[data-profile-view="overview"][data-overview-music="hidden"] .bottom-metrics { justify-self: center; justify-content: center; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .discord-widget { padding: 9px; gap: 8px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .focus-status-bubble { max-width: 110px; padding: 5px 7px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .nav-menu { gap: 4px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .nav-menu .nav-link { flex-basis: 38px; width: 38px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions { gap: 8px; }
-    html[data-profile-view="overview"][data-overview-music="hidden"] .profile-actions > button { padding-inline: 8px; font-size: .7rem; }
+    html[data-profile-view="overview"] .avatar-container { --avatar-stage-size: 82px; width: 86px; }
+    html[data-profile-view="overview"] .status-badge { font-size: .52rem; padding: 4px; }
+    html[data-profile-view="overview"] .name { font-size: 1.04rem; }
+    html[data-profile-view="overview"] .social-links,
+    html[data-profile-view="overview"] .bottom-metrics { justify-self: center; justify-content: center; }
+    html[data-profile-view="overview"] .discord-widget { padding: 9px; gap: 8px; }
+    html[data-profile-view="overview"] .focus-status-bubble { max-width: 110px; padding: 5px 7px; }
+    html[data-profile-view="overview"] .nav-menu { gap: 4px; }
+    html[data-profile-view="overview"] .nav-menu .nav-link { flex-basis: 38px; width: 38px; }
+    html[data-profile-view="overview"] .profile-actions { gap: 8px; }
+    html[data-profile-view="overview"] .profile-actions > button { padding-inline: 8px; font-size: .7rem; }
 }
 
 /* Utility actions use icons; names appear on hover and keyboard focus. */

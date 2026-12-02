@@ -9,14 +9,14 @@
     root.dataset.overviewProfile = 'shown';
     const events = new AbortController(), reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const animations = new Set();
-    let profile, main, revision = 0;
+    let profile, main, deck, revision = 0;
     const on = (target, name, fn, options = {}) => target.addEventListener(name, fn, { ...options, signal: events.signal });
     const animate = (node, frames, options) => {
         const animation = node.animate(frames, options); animations.add(animation);
         animation.finished.catch(() => {}).finally(() => { animations.delete(animation); animation.cancel(); });
         return animation;
     };
-    const cancel = () => { animations.forEach(a => a.cancel()); animations.clear(); root.classList.remove('profile-layout-moving'); };
+    const cancel = () => { deck?.cancel(); animations.forEach(a => a.cancel()); animations.clear(); root.classList.remove('profile-layout-moving'); };
     function labels() {
         document.getElementById('overview-music')?.setAttribute('aria-label', root.lang.startsWith('en') ? 'Compact music player' : 'Trình phát nhạc gọn');
         document.querySelectorAll('.nav-menu .nav-link').forEach(link => {
@@ -27,6 +27,11 @@
         });
         document.querySelectorAll('.profile-view-toggle').forEach(button => button.setAttribute('aria-expanded', String(detailed)));
         const english = root.lang.startsWith('en');
+        document.querySelectorAll('.profile-card-grip').forEach(grip => {
+            const toMusic = grip.dataset.cardTarget === 'music';
+            const label = english ? (toMusic ? 'Drag up or click for Now Playing' : 'Drag down or click for Profile') : (toMusic ? 'Kéo lên hoặc bấm để xem nhạc' : 'Kéo xuống hoặc bấm để xem hồ sơ');
+            grip.setAttribute('aria-label', label); grip.dataset.gripLabel = label;
+        });
         const focusMusic = document.querySelector('.profile-focus-music');
         if (focusMusic) {
             const label = english ? 'Collapse profile, focus on music' : 'Thu gọn hồ sơ, chỉ xem nhạc';
@@ -72,10 +77,10 @@
         root.dataset.overviewMusic = musicHidden ? 'hidden' : 'shown';
         root.dataset.musicLayout = musicLayout;
         root.dataset.overviewProfile = profileCollapsed ? 'hidden' : 'shown';
-        if (profile) { profile.hidden = !detailed && profileCollapsed; profile.inert = profile.hidden; }
+        if (profile) { profile.hidden = !detailed && profileCollapsed; profile.inert = profile.hidden; profile.setAttribute('aria-hidden', String(profile.hidden)); }
         if (main) { main.hidden = !detailed; main.inert = !detailed; }
         const player = document.getElementById('overview-music');
-        if (player) { player.hidden = detailed || musicHidden; player.inert = detailed || musicHidden; }
+        if (player) { player.hidden = detailed || musicHidden; player.inert = detailed || musicHidden; player.setAttribute('aria-hidden', String(player.hidden)); }
         const restore = document.querySelector('.profile-actions .profile-music-toggle');
         if (restore) restore.hidden = detailed || !musicHidden;
         const focusMusic = document.querySelector('.profile-focus-music');
@@ -83,6 +88,7 @@
         const restoreProfile = document.querySelector('.profile-restore');
         if (restoreProfile) restoreProfile.hidden = detailed || !profileCollapsed;
         labels();
+        deck?.sync();
     }
     async function changeLayout(update, { target = null, motion = true, focus = null } = {}) {
         if (!profile || !main) return;
@@ -91,6 +97,7 @@
         const oldPlayer = player && !player.hidden ? player.getBoundingClientRect() : null;
         const before = `${detailed}/${musicHidden}/${musicLayout}/${profileCollapsed}`;
         cancel(); update();
+        profileCollapsed = !detailed && !musicHidden;
         const changed = before !== `${detailed}/${musicHidden}/${musicLayout}/${profileCollapsed}`;
         if (changed) window.scrollTo({ top: 0, behavior: 'instant' });
         reflect(); profile.classList.add('in-view');
@@ -129,28 +136,29 @@
             section?.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
         }
     }
-    const setDetails = (value, options) => changeLayout(() => { detailed = value; if (value) profileCollapsed = false; }, options);
-    const setMusicHidden = (value, options) => changeLayout(() => {
-        if (!value && musicHidden) musicLayout = 'album';
-        musicHidden = value;
-        if (value) profileCollapsed = false;
-    }, options);
-    const setProfileCollapsed = (value, options) => changeLayout(() => {
-        if (value && musicHidden) musicLayout = 'album';
-        profileCollapsed = value;
-        if (value) musicHidden = false;
-    }, options);
+    const setDetails = (value, options) => changeLayout(() => { detailed = value; }, options);
+    const setMusicHidden = (value, options) => !detailed && deck ? deck.show(value ? 'profile' : 'music', options) : changeLayout(() => { musicHidden = value; }, options);
+    const setProfileCollapsed = (value, options) => setMusicHidden(!value, options);
     const setMusicLayout = (value, options) => changeLayout(() => { musicLayout = value === 'album' ? 'album' : 'classic'; }, options);
     window.MeowProfileLayout = { setDetails, setMusicHidden, setMusicLayout, setProfileCollapsed, get detailed() { return detailed; }, get musicHidden() { return musicHidden; }, get musicLayout() { return musicLayout; }, get profileCollapsed() { return profileCollapsed; } };
     on(document, 'DOMContentLoaded', () => {
         profile = document.querySelector('.profile-card'); main = document.getElementById('profile-details');
         reflect(); profile?.classList.add('in-view');
+        deck = window.createProfileCardDeck?.({
+            host: profile?.closest('.profile-card-deck'), profile, player: document.getElementById('overview-music'),
+            getActive: () => musicHidden ? 'profile' : 'music', enabled: () => !detailed,
+            commit(card) {
+                musicHidden = card === 'profile'; profileCollapsed = !musicHidden;
+                reflect();
+                document.dispatchEvent(new CustomEvent('bio:profileviewchange', { detail: { detailed, musicHidden, musicLayout, profileCollapsed } }));
+            }
+        });
         on(document, 'click', event => {
             const profileToggle = event.target.closest('.profile-focus-music, .profile-restore');
             if (profileToggle && !detailed) {
                 event.preventDefault();
                 const collapse = profileToggle.classList.contains('profile-focus-music');
-                void setProfileCollapsed(collapse, { focus: collapse ? '.profile-restore' : '.profile-focus-music' });
+                void setProfileCollapsed(collapse, { focus: collapse ? '#overview-music > .profile-card-grip' : '#profile-summary > .profile-card-grip' });
                 return;
             }
             if (event.target.closest('.profile-music-layout-toggle') && !detailed) {

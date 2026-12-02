@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="bio-content-api" content="https://bio-admin.mieowparadise.io.vn">
     <script src="./js/owner-image-boot.js?v=2-deferred-defaults"></script>
-    <script src="./js/profile-layout.js?v=7-artwork-default"></script>
+    <script src="./js/profile-card-deck.js?v=1-vertical-card-switch"></script>
+    <script src="./js/profile-layout.js?v=8-single-card-deck"></script>
     <script src="./js/page-arrival.js?v=2-nonblocking"></script>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -47,10 +48,11 @@
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
     <link rel="stylesheet" href="./css/page-arrival.css?v=4-brief-arrival">
-    <link rel="stylesheet" href="./css/profile-layout.css?v=5-icon-actions">
-    <link rel="stylesheet" href="./css/music-artwork.css?v=13-fx-under-spectrum">
+    <link rel="stylesheet" href="./css/profile-layout.css?v=6-square-profile-card">
+    <link rel="stylesheet" href="./css/music-artwork.css?v=14-single-card-profile">
+    <link rel="stylesheet" href="./css/profile-card-deck.css?v=1-vertical-card-switch">
     <link rel="stylesheet" href="./css/music-title-effects.css?v=2-stable-renderer">
-    <link rel="stylesheet" href="./css/music-lyric-type.css?v=2-compact-readable">
+    <link rel="stylesheet" href="./css/music-lyric-type.css?v=3-owner-font-size">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
     <link rel="stylesheet" href="./css/owner-images.css?v=2-no-image-flash">
 </head>
@@ -174,7 +176,7 @@
         </button>
 
         <!-- Left Sidebar: Fixed Profile Panel -->
-        <aside class="sidebar-wrapper">
+        <aside class="sidebar-wrapper profile-card-deck">
             <div id="profile-summary" class="profile-card glass-card fade-up" data-particles-card="profile">
                 <div class="avatar-container">
                     <div class="avatar-glow"></div>
@@ -280,6 +282,7 @@
                         <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </button>
                 </div>
+                <button class="profile-card-grip" data-card-target="music" type="button" aria-controls="overview-music" aria-label="Kéo lên hoặc bấm để xem nhạc" data-grip-label="Kéo lên hoặc bấm để xem nhạc"><i class="fas fa-headphones" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
             </div>
             <section class="overview-player music-player glass-card" id="overview-music" data-particles-card="overview-music" aria-label="Trình phát nhạc gọn" hidden>
                 <div class="overview-music-heading">
@@ -292,6 +295,7 @@
                     </div>
                 </div>
                 <div id="overview-music-slot"></div>
+                <button class="profile-card-grip" data-card-target="profile" type="button" aria-controls="profile-summary" aria-label="Kéo xuống hoặc bấm để xem hồ sơ" data-grip-label="Kéo xuống hoặc bấm để xem hồ sơ"><i class="fas fa-user" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
             </section>
         </aside>
 
@@ -952,7 +956,7 @@
     <script src="./js/identity.js?v=2-live-identity"></script>
     <script src="./js/content-fields.js?v=1"></script>
     <script src="./js/music-title.js?v=2-short-single-line"></script>
-    <script src="./js/live-content.js?v=4-cached-nonblocking"></script>
+    <script src="./js/live-content.js?v=5-owner-lyric-size"></script>
     <script src="./js/music-elastic.js?v=1"></script>
     <script src="./js/music-covers.js?v=6-atomic-decoded-covers"></script>
     <script src="./js/music-lyrics.js?v=cms-1"></script>
@@ -962,7 +966,7 @@
     <script src="./js/music-visualizer.js?v=8-independent-fx-motion"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
     <script src="./js/artwork-effects.js?v=4-spread-textures"></script>
-    <script src="./js/profile-music-stage.js?v=13-title-layout-events"></script>
+    <script src="./js/profile-music-stage.js?v=14-card-deck-preview"></script>
     <script src="./js/script.js?v=6-live-playhead-clock"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>

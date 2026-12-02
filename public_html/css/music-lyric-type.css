@@ -6,16 +6,17 @@
     font-family: 'Tapestry', var(--font-sans); font-weight: 400; font-synthesis: none;
 }
 .music-player .music-lyrics { width: 100%; max-width: 480px; align-self: center; justify-self: center; box-sizing: border-box; }
-.music-player .music-lyric-current:not(.is-instrumental) { font-size: 1.1rem; line-height: 1.6; }
-.music-player .music-lyric-context { font-size: .8rem; }
+.music-player .music-lyric-current:not(.is-instrumental) { font-size: var(--music-lyric-size, 1.1rem); line-height: 1.6; }
+.music-player .music-lyric-context { font-size: max(10px, calc(var(--music-lyric-size, 17.3px) * .74)); }
+.music-player .music-lyrics-window { grid-template-rows: minmax(calc(var(--music-lyric-size, 18px) * 1.15), auto) minmax(48px, auto) minmax(calc(var(--music-lyric-size, 18px) * 1.15), auto); }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyrics {
     width: 92%; max-width: 280px; min-height: 0; align-self: center; padding: 8px 0;
 }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyrics-body { min-height: 0; flex: none; padding-block: 4px; }
-html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyrics-window { grid-template-rows: 20px minmax(48px, auto) 20px; row-gap: 4px; }
-html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyric-current:not(.is-instrumental) { font-size: 1.07rem; line-height: 1.6; }
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyrics-window { grid-template-rows: minmax(calc(var(--music-lyric-size, 18px) * 1.15), auto) minmax(48px, auto) minmax(calc(var(--music-lyric-size, 18px) * 1.15), auto); row-gap: 4px; }
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyric-current:not(.is-instrumental) { font-size: var(--music-lyric-size, 1.07rem); line-height: 1.6; }
 @media (max-width: 560px) {
     .music-player .music-lyrics { max-width: 92%; }
-    .music-player .music-lyric-current:not(.is-instrumental) { font-size: 1.02rem; }
-    .music-player .music-lyric-context { font-size: .76rem; }
+    .music-player .music-lyric-current:not(.is-instrumental) { font-size: var(--music-lyric-size, 1.02rem); }
+    .music-player .music-lyric-context { font-size: max(10px, calc(var(--music-lyric-size, 16.43px) * .74)); }
 }

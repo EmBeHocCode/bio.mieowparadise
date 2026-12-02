@@ -30,6 +30,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await page.evaluate(() => { const a = document.querySelector('audio'); a.pause(); a.currentTime = 23.45; });
         const initial = await page.locator('audio').evaluate(a => ({ src: a.src, time: a.currentTime }));
         await page.locator('.profile-actions .profile-music-toggle').click({ force: true });
+        await page.waitForFunction(() => document.documentElement.dataset.overviewMusic === 'shown' && !document.documentElement.classList.contains('profile-layout-moving'));
         await page.evaluate(() => document.fonts.load('18px "Bungee Shade"'));
         await page.waitForFunction(() => document.fonts.check('18px "Bungee Shade"'));
         await owner.goto(api, { waitUntil: 'domcontentloaded' });

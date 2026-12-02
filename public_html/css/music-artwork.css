@@ -67,13 +67,6 @@ html[data-profile-view="overview"][data-music-layout="album"] .overview-player .
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyrics-window { grid-template-rows: 20px minmax(72px, auto) 20px; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-lyric-current { font-size: .95rem; line-height: 1.55; -webkit-line-clamp: 3; }
 html[data-profile-view="overview"][data-music-layout="album"] .social-links { width: max-content; flex-wrap: nowrap; }
-@media (min-width: 901px) {
-    html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .profile-card { grid-template-columns: 118px minmax(0, 1fr) 180px; padding: 22px; gap: 16px 18px; }
-    html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .avatar-container { --avatar-stage-size: 108px; width: 118px; }
-    html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .name { font-size: 1.25rem; }
-    html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .bottom-metrics { justify-content: center; }
-    html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .discord-widget { padding: 12px 9px; }
-}
 @media (prefers-reduced-motion: reduce) {
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-volume-inline { transition: none; transform: none; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player :is(.music-cover, .music-visualizer) { scale: none; }

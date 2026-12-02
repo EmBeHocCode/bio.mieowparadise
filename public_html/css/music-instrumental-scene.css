@@ -1,0 +1,21 @@
+/* Keep the card's footprint still while the original artwork group moves. */
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player #overview-music-slot > :is(.music-cover,.music-visualizer,.artwork-cover-halo),
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player #overview-music-slot .music-cover {
+    translate: var(--scene-x, 0px) var(--scene-y, 0px); transform: scale(var(--scene-zoom, 1)); transform-origin: center;
+}
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player :is(.music-info,.music-lyrics,.music-progress-block,.music-player-transport,.overview-music-heading) {
+    opacity: clamp(0, calc(1 - var(--scene-progress, 0) * 4), 1);
+    translate: 0 calc(var(--scene-progress, 0) * 12px);
+}
+.instrumental-scene-moving #overview-music-slot :is(.music-cover,.music-visualizer,.artwork-cover-halo) { will-change: transform; }
+.instrumental-focus-glow {
+    position: absolute; inset: 1px; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: -1;
+    opacity: calc(var(--scene-progress, 0) * .7);
+    background: radial-gradient(ellipse at center, color-mix(in srgb,var(--effect-accent-color) 16%,transparent), transparent 68%);
+}
+.instrumental-focus-glow::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: min(80%, 420px); aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%,-50%) scale(calc(.72 + var(--scene-progress,0) * .35));
+    background: radial-gradient(circle, transparent 58%, color-mix(in srgb,var(--effect-accent-color) 10%,transparent) 62%, transparent 69%);
+}
+@media (prefers-reduced-motion: reduce) { .instrumental-focus-glow::after { display: none; } }

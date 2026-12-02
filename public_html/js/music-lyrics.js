@@ -29,7 +29,23 @@
         }
         return merged;
     }
-    window.MeowLrc = Object.freeze({ parse: parseLrc });
+    function isInstrumental(text) {
+        const marker = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[♪♫\[\]().]/g, '').trim().toLowerCase();
+        return /^(?:instrumental|nhac dao|dao nhac|music break|interlude)$/.test(marker);
+    }
+    function phaseAt(lines, time, duration = Infinity) {
+        const unknown = { kind: 'unknown', index: -1, start: 0, end: 0 };
+        if (!Array.isArray(lines) || !lines.some(line => line.text && !isInstrumental(line.text)) || !Number.isFinite(time) || time < 0 || Number.isFinite(duration) && duration > 0 && time >= duration) return unknown;
+        let low = 0, high = lines.length;
+        while (low < high) { const middle = (low + high) >> 1; if (lines[middle].start <= time) low = middle + 1; else high = middle; }
+        const index = low - 1;
+        // Before an unmarked first cue is unknown, not proof of an instrumental.
+        if (index < 0) return unknown;
+        const cue = lines[index];
+        return { kind: !cue.text || isInstrumental(cue.text) ? 'instrumental' : 'vocal', index, start: cue.start,
+            end: lines[index + 1]?.start ?? (Number.isFinite(duration) && duration > 0 ? duration : Infinity) };
+    }
+    window.MeowLrc = Object.freeze({ parse: parseLrc, phaseAt, isInstrumental });
     const copy = {
         vi: {
             idle: 'Chọn một bài hát để xem lời.', loading: 'Đang tải lời bài hát…',
@@ -62,9 +78,17 @@
         let track = null, lines = [], state = 'idle';
         let open = false, disposed = false, version = 0, pending = null;
         let renderedCue = null, outgoing = null;
+        let phase = { kind: 'unknown', index: -1, start: 0, end: 0 }, phaseKey = '';
         const animations = new Set();
         const text = () => copy[document.documentElement.lang.startsWith('en') ? 'en' : 'vi'];
         const stop = () => { pending?.abort(); pending = null; };
+        function publishPhase(next, reset = false) {
+            const key = `${next.kind}/${next.start}/${next.end}/${reset}`;
+            phase = next; element.dataset.lyricPhase = next.kind;
+            if (key === phaseKey) return;
+            phaseKey = key;
+            element.dispatchEvent(new CustomEvent('bio:lyricphasechange', { bubbles: true, detail: { ...next, reset } }));
+        }
 
         function stopTransitions() {
             animations.forEach(animation => {
@@ -112,16 +136,12 @@
         }
 
         function sync() {
-            if (!open || !lines.length) return;
+            if (!open || state !== 'ready' || !lines.length) { publishPhase({ kind: 'unknown', index: -1, start: 0, end: 0 }); return; }
             const time = audio.currentTime || 0;
-            let low = 0, high = lines.length;
-            while (low < high) {
-                const middle = (low + high) >> 1;
-                if (lines[middle].start <= time) low = middle + 1;
-                else high = middle;
-            }
-            const index = low - 1;
-            const active = index >= 0 && Boolean(lines[index].text) && !audio.ended &&
+            const nextPhase = phaseAt(lines, time, audio.duration);
+            publishPhase(audio.ended ? { kind: 'unknown', index: -1, start: 0, end: 0 } : nextPhase);
+            const index = nextPhase.index;
+            const active = nextPhase.kind === 'vocal' && !audio.ended &&
                 (!Number.isFinite(audio.duration) || time < audio.duration);
             const cue = `${index}:${active}:${text().instrumental}`;
             const changed = cue !== renderedCue;
@@ -182,11 +202,14 @@
         }
 
         const controller = {
+            get phase() { return phase; },
+            updateTime: sync,
             setTrack(value) {
                 stop();
                 stopTransitions(); renderedCue = null;
                 version++;
                 lines = [];
+                publishPhase({ kind: 'unknown', index: -1, start: 0, end: 0 }, true);
                 track = null;
                 try {
                     if (value?.lyricsUrl) {
@@ -211,7 +234,7 @@
             },
             setOpen(value) {
                 open = value;
-                if (!open) { stop(); stopTransitions(); }
+                if (!open) { stop(); stopTransitions(); publishPhase({ kind: 'unknown', index: -1, start: 0, end: 0 }, true); }
                 else { render(); if (track && state !== 'ready') refresh(); }
             },
             dispose() {

@@ -7,7 +7,7 @@
         const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
         const ctx = gl ? null : canvas.getContext('2d');
         if (!gl && !ctx) { canvas.remove(); return null; }
-        let disposed = false, running = false, lost = false, raf = 0, last = 0, width = 1, height = 1;
+        let disposed = false, running = false, lost = false, raf = 0, last = 0, width = 1, height = 1, tracking = false;
         let program, buffer, textures = [], uniforms = {}, ready = false;
         let rect = [0, 0, 1, 1], tint = [1, 1, 1], timers = [];
         const names = ['bg-fx-lite', 'nebula-fx-lite', 'network-fx-lite'];
@@ -93,7 +93,8 @@
             // Background decoration stays at CSS resolution; spectrum keeps its own DPR.
             if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
             const c = canvas.getBoundingClientRect(), a = halo.getBoundingClientRect();
-            const size = parseFloat(host.style.getPropertyValue('--artwork-network-size')) || 300;
+            const zoom = a.width / Math.max(1, halo.offsetWidth) / (c.width / Math.max(1, canvas.clientWidth));
+            const size = (parseFloat(host.style.getPropertyValue('--artwork-network-size')) || 300) * zoom;
             if (c.width && c.height) rect = [((a.x + a.width/2 - c.x)/c.width), ((a.y + a.height/2 - c.y)/c.height), size/width, size/height];
             if (gl) gl.viewport(0,0,width,height);
         }
@@ -125,6 +126,7 @@
                 }
             }
             if (last && now-last < interval-1) { raf=requestAnimationFrame(frame); return; } last=now;
+            if (tracking) resize();
             const beat = Math.max(1, parseFloat(host.style.getPropertyValue('--artwork-beat-scale')) || 1);
             if (gl) {
                 gl.useProgram(program);
@@ -160,7 +162,7 @@
             catch { setRunning(false);canvas.hidden=true;canvas.dataset.state='unavailable'; }
         },{signal:events.signal});
         updateTint();resize();
-        return { setVisible(value) { canvas.hidden=!value; }, setRunning, resize,
+        return { setVisible(value) { canvas.hidden=!value; }, setRunning, resize, setTracking(value) { tracking=value; resize(); },
             dispose() { setRunning(false);disposed=true;events.abort();size.disconnect();theme.disconnect();videos.forEach(v=>{v.removeAttribute('src');v.load();v.remove();});if(gl){textures.forEach(t=>gl.deleteTexture(t));gl.deleteBuffer(buffer);gl.deleteProgram(program);}canvas.remove(); }
         };
     };

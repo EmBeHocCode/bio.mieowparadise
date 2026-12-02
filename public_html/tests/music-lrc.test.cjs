@@ -18,3 +18,13 @@ assert.deepEqual(parse('[00:03]Một\n[00:03]Hai\n[00:03]Hai\n[00:03]\n[00:04]')
 assert.deepEqual(parse('[ar:Artist]\nplain words\n[00:99]invalid\n[00:01.9999]invalid'), []);
 assert.deepEqual(parse('[offset:500]\n[00:00.20]Beginning'), [{start:0,text:'Beginning'}]);
 console.log('6 LRC parser checks passed');
+const phase = (source, time, duration = 40) => JSON.parse(JSON.stringify(context.window.MeowLrc.phaseAt(parse(source), time, duration)));
+assert.equal(phase('[00:10]Vocal', 3).kind, 'unknown', 'An unmarked intro is not proof of an instrumental');
+assert.equal(phase('[00:00]\n[00:12]Vocal', 2).kind, 'instrumental');
+assert.equal(phase('[00:00]Vocal\n[00:08]\n[00:25]Next', 12).end, 25);
+assert.equal(phase('[00:00]Vocal\n[00:08]♪ Nhạc dạo\n[00:25]Next', 12).kind, 'instrumental');
+assert.equal(phase('[00:00]Vocal\n[00:08](Instrumental)\n[00:25]Next', 25).kind, 'vocal');
+assert.equal(phase('[00:00]Vocal\n[00:08]', 40).kind, 'unknown');
+assert.equal(phase('[00:00]♪ Nhạc dạo', 2).kind, 'unknown', 'An all-placeholder file must not hide the player');
+assert.equal(phase('[00:00]Vocal\n[00:08]', 12).end, 40);
+console.log('8 instrumental phase checks passed');

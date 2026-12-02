@@ -14,6 +14,7 @@
         let consoleOpen = false, visible = null, inlineWidth = 0;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         let effects = null, halo = null, artworkVisible = false, artworkInView = true;
+        let instrumentalScene = null;
         let effectsTimer = 0, effectsIdle = 0, disposed = false;
         const cover = panel.querySelector('.music-cover');
         const audio = document.getElementById('bg-music');
@@ -102,6 +103,7 @@
             host.closest('#overview-music').inert = !inlineVisible || host.closest('#overview-music').hidden;
             const nextVisible = inlineVisible || consoleOpen;
             if (nextVisible !== visible) { visible = nextVisible; onVisible(visible); }
+            instrumentalScene?.setEnabled(artworkVisible && artworkInView);
             document.dispatchEvent(new CustomEvent('bio:musicpresentationchange', { detail: { visible: nextVisible } }));
         }
         const size = new ResizeObserver(() => {
@@ -113,7 +115,7 @@
         size.observe(host);
         if (cover) size.observe(cover);
         const backgroundView = new IntersectionObserver(entries => {
-            artworkInView = entries.some(entry => entry.isIntersecting); syncBackground();
+            artworkInView = entries.some(entry => entry.isIntersecting); syncBackground(); instrumentalScene?.setEnabled(artworkVisible && artworkInView);
         });
         backgroundView.observe(host.closest('#overview-music'));
         document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
@@ -141,9 +143,12 @@
         }), { signal: events.signal });
         window.addEventListener('pageshow', sync, { signal: events.signal });
         sync();
+        instrumentalScene = window.createInstrumentalScene?.({ audio, host, card: host.closest('#overview-music'), cover,
+            getHalo: () => halo, getEffects: () => effects });
+        instrumentalScene?.setEnabled(artworkVisible && artworkInView);
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { disposed = true; cancelEffectsStart(); events.abort(); size.disconnect(); backgroundView.disconnect(); effects?.dispose();halo?.remove(); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { disposed = true; instrumentalScene?.dispose(); cancelEffectsStart(); events.abort(); size.disconnect(); backgroundView.disconnect(); effects?.dispose();halo?.remove(); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

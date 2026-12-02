@@ -1034,7 +1034,7 @@ function initMusicPlayer() {
         clockFrame = 0;
         if (!clockCanRun()) return;
         // Read the media playhead, never estimate time from an animation timer.
-        if (!clockPrevious || now - clockPrevious >= 1000 / 30 - 1) { clockPrevious = now; syncProgress(); }
+        if (!clockPrevious || now - clockPrevious >= 1000 / 30 - 1) { clockPrevious = now; syncProgress(); lyricsController?.updateTime(); }
         clockFrame = requestAnimationFrame(tickClock);
     };
     updateClock = () => {

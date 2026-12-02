@@ -12,21 +12,19 @@
 .overview-artwork-nebula {
     position: absolute; inset: 1px; border-radius: inherit; overflow: hidden; z-index: -4;
     pointer-events: none; mix-blend-mode: screen;
-    opacity: calc(.14 + var(--artwork-fx-energy, 0) * .16);
+    opacity: .2;
     -webkit-mask-image: linear-gradient(90deg, #000, #0008);
     mask-image: linear-gradient(90deg, #000, #0008);
 }
 .overview-artwork-nebula video { width: 100%; height: 100%; object-fit: cover; scale: var(--artwork-beat-scale, 1); }
 .artwork-cover-halo {
-    grid-area: art; align-self: stretch; position: relative; min-width: 0; min-height: 0;
+    grid-area: art; align-self: stretch; position: relative; min-width: 0; min-height: var(--artwork-art-height, 380px);
     overflow: hidden; z-index: 0; pointer-events: none; mix-blend-mode: screen;
-    opacity: calc(.55 + var(--artwork-fx-energy, 0) * .45);
-    -webkit-mask-image: radial-gradient(ellipse at center, #000 38%, #000a 66%, transparent 83%);
-    mask-image: radial-gradient(ellipse at center, #000 38%, #000a 66%, transparent 83%);
+    opacity: .72;
 }
 .artwork-cover-halo video {
     position: absolute; top: 50%; left: 50%;
-    width: calc(var(--artwork-cover-size, 250px) * 2.15); max-width: none; height: auto; aspect-ratio: 1;
+    width: var(--artwork-network-size, 350px); max-width: none; height: auto; aspect-ratio: 1;
     transform: translate(-50%, -50%) scale(var(--artwork-beat-scale, 1));
     filter: url(#music-artwork-tint) brightness(1.7);
 }
@@ -34,13 +32,14 @@
     position: absolute; left: 1px; right: 1px; bottom: 1px; height: 90px;
     z-index: -2; pointer-events: none; overflow: hidden;
     border-radius: 0 0 17px 17px; mix-blend-mode: screen;
-    opacity: calc(.14 + var(--artwork-fx-energy, 0) * .13);
-    -webkit-mask-image: linear-gradient(transparent, #0004 30%, #000c 80%, #000);
-    mask-image: linear-gradient(transparent, #0004 30%, #000c 80%, #000);
+    opacity: .66;
+    -webkit-mask-image: linear-gradient(transparent, #0009 22%, #000e 55%, #000 80%);
+    mask-image: linear-gradient(transparent, #0009 22%, #000e 55%, #000 80%);
 }
 .overview-artwork-water video {
     position: absolute; left: -40%; bottom: -12%; width: 180%; height: 235%; object-fit: fill;
     transform: perspective(420px) rotateX(56deg); transform-origin: 50% 100%;
+    filter: url(#music-water-tint);
 }
 html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .sidebar-wrapper { width: min(760px, 100%); }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player { padding: 18px 22px; }
@@ -71,6 +70,8 @@ html[data-profile-view="overview"][data-music-layout="album"] .overview-player .
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-player-transport { grid-area: transport; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 6px; position: relative; z-index: 3; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-controls { justify-content: flex-start; gap: 8px; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .ctrl-btn { width: 36px; height: 36px; }
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-controls .ctrl-btn { background-color: #080808a6; }
+html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-time-row span { background: #08080870; border-radius: 4px; padding: 1px 3px; }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-volume-toggle {
     display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0;
     min-height: 36px; padding: 6px 9px; border: 1px solid var(--effect-soft-line);
@@ -108,7 +109,7 @@ html[data-profile-view="overview"][data-music-layout="album"] .social-links { wi
     .overview-artwork-water { height: 70px; }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player { padding: 14px 16px; }
     html[data-profile-view="overview"][data-music-layout="album"] #overview-music-slot {
-        grid-template-columns: minmax(0, 1fr); grid-template-rows: 220px auto minmax(156px, auto) auto auto;
+        grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--artwork-art-height, 300px), auto) auto minmax(156px, auto) auto auto;
         grid-template-areas: "art" "info" "lyrics" "progress" "transport"; gap: 12px; min-height: 0;
     }
     html[data-profile-view="overview"][data-music-layout="album"] .overview-player .music-cover { width: calc(100% - 108px); max-width: 188px; }

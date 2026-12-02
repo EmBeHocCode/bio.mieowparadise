@@ -25,14 +25,23 @@
             video.src = new URL(`./assets/musiceffect/${name}.mp4`, document.baseURI).href;
             return video;
         }
-        function addLayer(name, className, parent) {
+        function addLayer(name, className, parent, tint = true) {
             const surface = document.createElement('div'); surface.className = className;
             surface.setAttribute('aria-hidden', 'true');
-            const video = videoFor(name, 'artwork-reactive-video');
+            const video = videoFor(name, tint ? 'artwork-reactive-video' : 'artwork-water-video');
             surface.append(video); parent.prepend(surface); mediaLayers.push({ surface, video });
         }
         function fitHalo() {
-            if (cover?.clientWidth) host.style.setProperty('--artwork-cover-size', `${cover.clientWidth}px`);
+            if (!cover?.clientWidth) return;
+            const coverSize = cover.clientWidth;
+            const area = host.querySelector('.artwork-cover-halo');
+            const maxScale = 1 + Math.max(0, window.MeowLiveContent?.config?.appearance?.coverPulsePercent ?? 5) / 100;
+            const room = ((area?.clientWidth || host.clientWidth) - 24) / maxScale;
+            const size = Math.max(coverSize, Math.min(coverSize * 1.45, room));
+            host.style.setProperty('--artwork-cover-size', `${coverSize}px`);
+            host.style.setProperty('--artwork-network-size', `${size}px`);
+            // Reserve space for the ENTIRE animation at the cover's maximum beat scale.
+            host.style.setProperty('--artwork-art-height', `${Math.ceil(size * maxScale + 24)}px`);
         }
         function syncBackground() {
             if (artworkVisible && !artworkBackground) {
@@ -42,7 +51,7 @@
                 mediaLayers.push({ surface: artworkBackground, video: artworkBackground });
                 addLayer('nebula-fx', 'overview-artwork-nebula', card);
                 addLayer('network-fx', 'artwork-cover-halo', host);
-                addLayer('water-surface', 'overview-artwork-water', card);
+                addLayer('water-surface-natural', 'overview-artwork-water', card, false);
                 fitHalo();
             }
             for (const { surface, video } of mediaLayers) {
@@ -50,6 +59,7 @@
                 if (artworkVisible && artworkInView && !document.hidden && !reduced.matches) void video.play().catch(() => {});
                 else video.pause();
             }
+            if (artworkVisible) fitHalo();
         }
         function volumeLabel() {
             if (!volumeButton || !volumeInput) return;
@@ -104,6 +114,7 @@
         });
         backgroundView.observe(host.closest('#overview-music'));
         document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
+        document.addEventListener('bio:contentchange', fitHalo, { signal: events.signal });
         reduced.addEventListener('change', syncBackground, { signal: events.signal });
         window.addEventListener('pagehide', () => mediaLayers.forEach(({ video }) => video.pause()), { signal: events.signal });
         window.addEventListener('pageshow', syncBackground, { signal: events.signal });
@@ -126,7 +137,7 @@
         sync();
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); mediaLayers.forEach(({ surface, video }) => { video.pause(); surface.remove(); }); host.style.removeProperty('--artwork-cover-size'); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); mediaLayers.forEach(({ surface, video }) => { video.pause(); surface.remove(); }); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

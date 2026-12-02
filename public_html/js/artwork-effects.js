@@ -19,7 +19,8 @@
             source.searchParams.set('v', '2-clear'); video.src = source.href;
             return video;
         });
-        const uploaded = [-1, -1, -1], fadeStart = [-1, -1, -1];
+        const uploaded = [-1, -1, -1], fadeStart = [-1, -1, -1], uploadAt = [-Infinity, -Infinity, -Infinity];
+        let uploadCursor = 0;
         const layerFade = (index, now) => {
             if (fadeStart[index] < 0) fadeStart[index] = now;
             const t = Math.max(0, Math.min(1, (now - fadeStart[index]) / 750));
@@ -74,7 +75,8 @@
                 gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
                 gl.uniform1i(gl.getUniformLocation(program, ['bg','neb','net'][index]), index); return texture;
             });
-            uploaded.fill(-1);
+            uploaded.fill(-1); uploadAt.fill(-Infinity); uploadCursor = 0;
+            fadeStart.fill(-1); ready = false; canvas.classList.remove('is-ready');
         }
         if (gl) { try { setupGL(); } catch { canvas.remove(); videos.forEach(v => { v.removeAttribute('src'); v.load(); }); return null; } }
         else canvas.style.mixBlendMode = 'screen';
@@ -109,19 +111,24 @@
         }
         function frame(now) {
             raf = 0; if (!running || disposed || lost) return;
-            const interval = 1000 / (compact.matches ? 16 : 20);
+            const interval = 1000 / (gl ? compact.matches ? 16 : 20 : 12);
+            if (gl) {
+                // Upload one fresh video frame per browser paint, instead of
+                // blocking the audio/UI with three uploads in the same paint.
+                for (let offset = 0; offset < videos.length; offset++) {
+                    const index = (uploadCursor + offset) % videos.length, video = videos[index];
+                    if (video.readyState < 2 || uploaded[index] === video.currentTime || now - uploadAt[index] < interval - 1) continue;
+                    gl.activeTexture(gl.TEXTURE0 + index); gl.bindTexture(gl.TEXTURE_2D, textures[index]);
+                    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); uploaded[index] = video.currentTime; uploadAt[index] = now; } catch { /* Keep the last valid texture. */ }
+                    uploadCursor = (index + 1) % videos.length;
+                    break;
+                }
+            }
             if (last && now-last < interval-1) { raf=requestAnimationFrame(frame); return; } last=now;
             const beat = Math.max(1, parseFloat(host.style.getPropertyValue('--artwork-beat-scale')) || 1);
             if (gl) {
                 gl.useProgram(program);
-                const loaded = videos.map((video,index) => {
-                    if (video.readyState < 2) return 0;
-                    if (uploaded[index] !== video.currentTime) {
-                        gl.activeTexture(gl.TEXTURE0+index);gl.bindTexture(gl.TEXTURE_2D,textures[index]);
-                        try { gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);uploaded[index]=video.currentTime; } catch { return 0; }
-                    }
-                    return layerFade(index, now);
-                });
+                const loaded = videos.map((_, index) => uploaded[index] < 0 ? 0 : layerFade(index, now));
                 gl.uniform2f(uniforms.view,width,height);
                 gl.uniform2f(uniforms.bgSize,videos[0].videoWidth||640,videos[0].videoHeight||360);
                 gl.uniform2f(uniforms.nebSize,videos[1].videoWidth||400,videos[1].videoHeight||400);

@@ -11,6 +11,14 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await page.setContent(`<base href="${preview}"><style>body{background:#101010;margin:0}#card{position:relative;width:700px;height:450px;isolation:isolate}#host{position:relative;width:390px;height:450px;--artwork-network-size:360px}#halo{width:390px;height:450px}.artwork-effects-canvas{position:absolute;inset:1px;z-index:-1}</style><div id="card"><div id="host"><div id="halo"></div></div></div>`);
         await page.evaluate(() => {
             window.fxVideos = []; window.fxFades = []; window.fxPixelResult = null; window.fxCapture = false; window.fxOnly = -1;
+            window.fxUploads = []; let paintId = 0;
+            const raf = window.requestAnimationFrame;
+            window.requestAnimationFrame = callback => raf.call(window, now => { paintId++; callback(now); });
+            const upload = WebGLRenderingContext.prototype.texImage2D;
+            WebGLRenderingContext.prototype.texImage2D = function (...args) {
+                if (args.at(-1) instanceof HTMLVideoElement) fxUploads.push(paintId);
+                return upload.apply(this, args);
+            };
             const play = HTMLMediaElement.prototype.play;
             HTMLMediaElement.prototype.play = function (...args) { if (this instanceof HTMLVideoElement && !fxVideos.includes(this)) fxVideos.push(this); return play.apply(this, args); };
             const names = new WeakMap(), get = WebGLRenderingContext.prototype.getUniformLocation, uniform = WebGLRenderingContext.prototype.uniform3fv, draw = WebGLRenderingContext.prototype.drawArrays;
@@ -38,6 +46,11 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await page.addScriptTag({ content: await fs.readFile(path.join(root, 'js/artwork-effects.js'), 'utf8') });
         assert.ok(await page.evaluate(() => { window.effects = createArtworkEffects({ card: document.getElementById('card'), host: document.getElementById('host'), halo: document.getElementById('halo') }); effects.setVisible(true); effects.setRunning(true); return !!document.querySelector('canvas').getContext('webgl'); }));
         await page.waitForFunction(() => fxVideos.length === 3 && fxFades.some(f => f.values.every(v => v === 1)));
+        const maxUploadsPerPaint = await page.evaluate(() => {
+            const counts = new Map(); fxUploads.forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+            return Math.max(0, ...counts.values());
+        });
+        assert.equal(maxUploadsPerPaint, 1, 'Decorative video uploads must not bunch into one browser paint');
         const fades = await page.evaluate(() => [0,1,2].map(index => {
             const frames = fxFades.filter(f => f.values[index] > 0 && f.values[index] < 1), full = fxFades.find(f => f.values[index] === 1);
             return { steps: new Set(frames.map(f => f.values[index])).size, duration: full.time - frames[0].time, monotonic: frames.every((f, i) => !i || f.values[index] >= frames[i-1].values[index]) };
@@ -66,6 +79,6 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         assert.ok(await page.evaluate(count => fxFades.slice(count, count+3).every(f => f.values.every(v => v < .15)), count));
         await page.evaluate(() => effects.dispose());
         assert.equal(await page.locator('.artwork-effects-canvas').count(), 0);
-        console.log(JSON.stringify({ passed: true, fades, colors, pauseAndResume: true, transparentBackground: true }));
+        console.log(JSON.stringify({ passed: true, maxUploadsPerPaint, fades, colors, pauseAndResume: true, transparentBackground: true }));
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

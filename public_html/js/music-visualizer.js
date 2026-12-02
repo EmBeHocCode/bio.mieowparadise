@@ -36,7 +36,9 @@
             paint.fillStyle = color; paint.strokeStyle = color; paint.shadowColor = color;
             for (const bar of bars) {
                 const glow = window.MeowLiveContent?.config?.appearance?.musicGlow ?? 1;
-                paint.globalAlpha = Math.min(1, bar.glow * glow); paint.shadowBlur = ((splitMode ? 16 : 7) + pulse * 8) * glow;
+                const limitGlow = bar.limitGlow || 0;
+                paint.globalAlpha = Math.min(1, (bar.glow + limitGlow * pulse * .12) * glow);
+                paint.shadowBlur = ((splitMode ? 16 + limitGlow * 12 : 7) + pulse * 8) * glow;
                 paint.fillRect(bar.x, bar.y, bar.w, bar.h);
             }
             paint.shadowBlur = 0; paint.lineWidth = 1.2;
@@ -95,6 +97,10 @@
         function drawSplit() {
             const art = artBounds;
             if (!art) return;
+            // Both the bars and their bloom stay behind the rounded cover.
+            paint.save(); paint.beginPath(); paint.rect(0, 0, width, height);
+            paint.roundRect(art.x, art.y, art.width, art.height, art.radius);
+            paint.clip('evenodd');
             const count = levels.length;
             const barCount = Math.max(12, Math.min(24, Math.floor(art.height / 12.4)));
             const barStep = art.height / barCount, barHeight = Math.min(10.5, barStep * .85);
@@ -108,24 +114,25 @@
                     const level = levels[index] * (1 - f) + levels[Math.min(count - 1, index + 1)] * f;
                     const flex = tipFlex[index] * (1 - f) + tipFlex[Math.min(count - 1, index + 1)] * f;
                     if (level < .008 && railPresence < .001) continue;
-                    const distance = Math.min((row + .5) * barStep, art.height - (row + .5) * barStep);
-                    const t = Math.min(1, distance / (radius + barHeight)), fade = t * t * (3 - 2 * t);
-                    const corner = Math.max(0, radius - distance);
-                    const inset = radius - Math.sqrt(Math.max(0, radius * radius - corner * corner));
-                    const rail = side ? art.x + art.width - inset - .5 : art.x + inset + .5;
+                    const rail = side ? art.x + art.width : art.x;
+                    // Long roots meet underneath the artwork, so no inner end-cap
+                    // or vertical root outline can show along its rounded edge.
+                    const root = art.x + art.width / 2;
                     const room = Math.max(0, (side ? width - rail : rail) - barHeight - 7);
                     const base = Math.min(14, room * .35) * railPresence;
                     const crest = Math.min(1, (Math.max(0, level - .1) / .86) ** 1.6 * 1.15);
+                    const pressure = Math.max(0, (crest - .78) / .22);
+                    const limitGlow = pressure * pressure * (3 - 2 * pressure);
                     const length = base + (room - base) * crest;
                     // Stretch only the hollow tip, at most 18% (~1.9 CSS px).
                     // The single expanded footprint also keeps every halo outside the hole.
                     const cap = length >= barHeight ? barHeight * (1 + flex * .18) : 0;
                     const extendedLength = length + (cap ? cap - barHeight : 0);
                     const end = rail + direction * extendedLength;
-                    const alpha = fade * Math.min(1, railPresence + level);
-                    bars.push({x: side ? rail : end, y: art.y + (row + .5) * barStep - barHeight / 2,
-                        w: Math.max(.6, extendedLength), h: barHeight, cap, level, alpha, direction,
-                        gap: barStep - barHeight, glow: fade * Math.min(.98, .42 * railPresence + level * .45 + pulse * .15)});
+                    const alpha = Math.min(1, railPresence + level);
+                    bars.push({x: side ? root : end, y: art.y + (row + .5) * barStep - barHeight / 2,
+                        w: Math.abs(end - root), h: barHeight, cap, level, alpha, direction, limitGlow,
+                        gap: barStep - barHeight, glow: Math.min(.98, .42 * railPresence + level * .45 + pulse * .15)});
                 }
             }
             drawOutsideGlow(bars);
@@ -142,6 +149,32 @@
                 }
             }
             paint.globalAlpha = 1; paint.shadowBlur = 0;
+            // A continuous shade hides the end rows AND their halo together.
+            // Remove only spectrum pixels: no black paint in the hollow tips,
+            // and the separate cover image can never be darkened by this veil.
+            const shadeDepth = Math.min(art.height * .22, Math.max(radius * 1.8, barStep * 2.7));
+            paint.globalCompositeOperation = 'destination-out';
+            for (const [edge, direction] of [[art.y, 1], [art.y + art.height, -1]]) {
+                const shade = paint.createLinearGradient(0, edge, 0, edge + direction * shadeDepth);
+                shade.addColorStop(0, '#000'); shade.addColorStop(.3, 'rgba(0,0,0,.94)');
+                shade.addColorStop(.7, 'rgba(0,0,0,.3)'); shade.addColorStop(1, '#0000');
+                paint.fillStyle = shade;
+                const start = direction > 0 ? 0 : edge - shadeDepth;
+                const end = direction > 0 ? edge + shadeDepth : height;
+                paint.fillRect(0, start, width, end - start);
+            }
+            // Bloom and tapered tips dissolve before the canvas boundary instead
+            // of being chopped into a visible vertical line at a strong peak.
+            const edgeSoftness = Math.min(26, Math.max(1, Math.min(art.x, width - art.x - art.width) * .4));
+            for (const [edge, direction] of [[0, 1], [width, -1]]) {
+                const shade = paint.createLinearGradient(edge, 0, edge + direction * edgeSoftness, 0);
+                shade.addColorStop(0, '#000'); shade.addColorStop(.08, '#000');
+                shade.addColorStop(.4, 'rgba(0,0,0,.7)'); shade.addColorStop(.75, 'rgba(0,0,0,.12)');
+                shade.addColorStop(1, '#0000');
+                paint.fillStyle = shade;
+                paint.fillRect(direction > 0 ? 0 : width - edgeSoftness, 0, edgeSoftness, height);
+            }
+            paint.restore();
         }
 
         // Cover and rails share a center and scale, driven by the same real beat.

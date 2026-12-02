@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="bio-content-api" content="https://bio-admin.mieowparadise.io.vn">
     <script src="./js/owner-image-boot.js?v=2-deferred-defaults"></script>
-    <script src="./js/profile-card-deck.js?v=1-vertical-card-switch"></script>
-    <script src="./js/profile-layout.js?v=8-single-card-deck"></script>
+    <script src="./js/profile-card-deck.js?v=2-drag-only"></script>
+    <script src="./js/profile-layout.js?v=9-drag-hints"></script>
     <script src="./js/page-arrival.js?v=2-nonblocking"></script>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="./css/page-arrival.css?v=4-brief-arrival">
     <link rel="stylesheet" href="./css/profile-layout.css?v=6-square-profile-card">
     <link rel="stylesheet" href="./css/music-artwork.css?v=14-single-card-profile">
-    <link rel="stylesheet" href="./css/profile-card-deck.css?v=1-vertical-card-switch">
+    <link rel="stylesheet" href="./css/profile-card-deck.css?v=2-small-unframed-grip">
     <link rel="stylesheet" href="./css/music-title-effects.css?v=2-stable-renderer">
     <link rel="stylesheet" href="./css/music-lyric-type.css?v=3-owner-font-size">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
@@ -282,7 +282,7 @@
                         <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </button>
                 </div>
-                <button class="profile-card-grip" data-card-target="music" type="button" aria-controls="overview-music" aria-label="Kéo lên hoặc bấm để xem nhạc" data-grip-label="Kéo lên hoặc bấm để xem nhạc"><i class="fas fa-headphones" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
+                <button class="profile-card-grip" data-card-target="music" type="button" aria-controls="overview-music" aria-label="Giữ và kéo lên để xem nhạc" data-grip-label="Giữ và kéo lên để xem nhạc"><i class="fas fa-headphones" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
             </div>
             <section class="overview-player music-player glass-card" id="overview-music" data-particles-card="overview-music" aria-label="Trình phát nhạc gọn" hidden>
                 <div class="overview-music-heading">
@@ -295,7 +295,7 @@
                     </div>
                 </div>
                 <div id="overview-music-slot"></div>
-                <button class="profile-card-grip" data-card-target="profile" type="button" aria-controls="profile-summary" aria-label="Kéo xuống hoặc bấm để xem hồ sơ" data-grip-label="Kéo xuống hoặc bấm để xem hồ sơ"><i class="fas fa-user" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
+                <button class="profile-card-grip" data-card-target="profile" type="button" aria-controls="profile-summary" aria-label="Giữ và kéo xuống để xem hồ sơ" data-grip-label="Giữ và kéo xuống để xem hồ sơ"><i class="fas fa-user" aria-hidden="true"></i><span class="card-grip-line" aria-hidden="true"></span><span class="card-grip-arrow" aria-hidden="true"></span></button>
             </section>
         </aside>
 

@@ -34,19 +34,23 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
    await page.mouse.up();return live;
   };
   await settled('profile');await check('profile');
+  await page.locator('#profile-summary > .profile-card-grip').click();await settled('profile');await check('profile');
   for(const width of [1440,768,390,320]){
    await page.setViewportSize({width,height:width<500?844:1000});
    for(const mode of ['album','classic']){
     await page.evaluate(mode=>MeowProfileLayout.setMusicLayout(mode,{motion:false}),mode);
     await page.locator('.profile-actions .profile-music-toggle').click();await settled('music');
     const music=await check('music');
+    await page.locator('#overview-music > .profile-card-grip').click();await settled('music');await check('music');
+    const handle=await page.locator('#overview-music > .profile-card-grip').evaluate(el=>({width:el.offsetWidth,outline:getComputedStyle(el).outlineStyle,border:getComputedStyle(el).borderWidth,before:getComputedStyle(el,'::before').content,label:el.getAttribute('aria-label')}));
+    assert.ok(handle.width<=80&&handle.outline==='none'&&handle.border==='0px'&&handle.before==='none'&&!/click|bấm/.test(handle.label),JSON.stringify(handle));
     const partial=await drag('music',12);await settled('music');await check('music');
     assert.ok(partial.cards.some(c=>c.opacity>0&&c.opacity<1));
     await drag('music',100);await settled('profile');await check('profile');
     await drag('profile',-100);await settled('music');await check('music');
     assert.equal(await page.evaluate(()=>MeowProfileLayout.musicLayout),mode);
     await drag('music',80,{cancel:true});await settled('music');await check('music');
-    await page.locator('#overview-music > .profile-card-grip').focus();await page.keyboard.press('Enter');await settled('profile');await check('profile');
+    await page.locator('#overview-music > .profile-card-grip').focus();await page.keyboard.press('ArrowDown');await settled('profile');await check('profile');
     samples.push({width,mode,musicHeight:music.height});
    }
   }
@@ -57,8 +61,9 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
   for(let i=1;i<=8;i++)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*13}]});
   assert.equal(await page.evaluate(()=>scrollY),scroll);
   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await settled('music');await check('music');
-  // Reduced motion still accepts both click and drag, without card animation.
-  await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#overview-music > .profile-card-grip').click();await settled('profile');
+  // Reduced motion keeps drag/keyboard controls, and still ignores a plain click.
+  await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#overview-music > .profile-card-grip').click();await settled('music');
+  await page.keyboard.press('ArrowDown');await settled('profile');
   await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');await settled('music');await check('music');
   // Details remains the original sidebar and returns to the selected music card.
   await page.evaluate(()=>MeowProfileLayout.setDetails(true,{motion:false}));
@@ -74,6 +79,6 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
   assert.ok(await page.locator('audio').evaluate((a,t)=>!a.paused&&a.currentTime>t,playing));
   await page.locator('audio').evaluate(a=>a.pause());
   if(process.env.BIO_QA_OUTPUT){await fs.mkdir(process.env.BIO_QA_OUTPUT,{recursive:true});await page.screenshot({path:path.join(process.env.BIO_QA_OUTPUT,'music-card-mobile.png'),fullPage:true});await page.evaluate(()=>MeowProfileLayout.setMusicHidden(true));await page.screenshot({path:path.join(process.env.BIO_QA_OUTPUT,'profile-card-mobile.png'),fullPage:true});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:path.join(process.env.BIO_QA_OUTPUT,'profile-card-desktop.png'),fullPage:true});await page.evaluate(()=>MeowProfileLayout.setMusicHidden(false));await page.screenshot({path:path.join(process.env.BIO_QA_OUTPUT,'music-card-desktop.png'),fullPage:true});}
-  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,samples,touch:true,canceledDrag:true,keyboard:true,reducedMotion:true,details:true,mediaPreserved:true,playingContinuously:true,errors}));
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,samples,dragOnly:true,clickIgnored:true,compactGripWithoutRing:true,touch:true,canceledDrag:true,keyboard:true,reducedMotion:true,details:true,mediaPreserved:true,playingContinuously:true,errors}));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

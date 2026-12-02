@@ -5,7 +5,7 @@
         const root = document.documentElement, cards = { profile, music: player };
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const events = new AbortController();
-        let session = null, gesture = null, frame = 0, suppressClickUntil = 0;
+        let session = null, gesture = null, frame = 0;
         const on = (node, type, fn, options = {}) => node.addEventListener(type, fn, { ...options, signal: events.signal });
         const preview = () => document.dispatchEvent(new Event('bio:cardpreviewchange'));
         const settled = () => document.dispatchEvent(new Event('bio:profileviewsettled'));
@@ -48,7 +48,6 @@
         function cancel() {
             if (gesture) {
                 const previous = gesture; gesture = null;
-                suppressClickUntil = performance.now() + 400;
                 if (previous.grip.hasPointerCapture(previous.id)) previous.grip.releasePointerCapture(previous.id);
             }
             if (!session) { sync(); return; }
@@ -111,7 +110,6 @@
         on(host, 'pointerdown', event => {
             const grip = event.target.closest('.profile-card-grip');
             if (!grip || !enabled() || session || !event.isPrimary || event.button !== 0) return;
-            suppressClickUntil = 0; // A new press is deliberate, not the drag's synthetic click.
             event.preventDefault(); grip.focus({ preventScroll: true });
             gesture = { grip, id: event.pointerId, start: event.clientY, last: event.clientY, lastTime: event.timeStamp, velocity: 0, distance: 0, dragged: false, target: gripTarget(grip) };
             grip.setPointerCapture(event.pointerId);
@@ -139,7 +137,7 @@
             gesture = null;
             if (drag.grip.hasPointerCapture(drag.id)) drag.grip.releasePointerCapture(drag.id);
             if (!drag.dragged) return;
-            event.preventDefault(); suppressClickUntil = performance.now() + 500;
+            event.preventDefault();
             const threshold = Math.max(44, Math.min(80, (session?.fromHeight || 300) * .14));
             const flick = event.timeStamp - drag.lastTime < 100 && drag.distance >= 18 && drag.velocity > .55;
             void finish(!canceled && (drag.distance >= threshold || flick));
@@ -151,15 +149,14 @@
             const grip = event.target.closest('.profile-card-grip');
             if (!grip) return;
             event.preventDefault();
-            if (event.detail > 0 && performance.now() < suppressClickUntil) return;
-            void show(gripTarget(grip));
+            // A tap/click, including the synthetic click after a drag, never switches cards.
         });
         on(host, 'keydown', event => {
             if (!event.target.closest('.profile-card-grip')) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 if (session) {
-                    const previous = gesture; gesture = null; suppressClickUntil = performance.now() + 500;
+                    const previous = gesture; gesture = null;
                     if (previous?.grip.hasPointerCapture(previous.id)) previous.grip.releasePointerCapture(previous.id);
                     void finish(false);
                 }

@@ -29,7 +29,7 @@
         const english = root.lang.startsWith('en');
         document.querySelectorAll('.profile-card-grip').forEach(grip => {
             const toMusic = grip.dataset.cardTarget === 'music';
-            const label = english ? (toMusic ? 'Drag up or click for Now Playing' : 'Drag down or click for Profile') : (toMusic ? 'Kéo lên hoặc bấm để xem nhạc' : 'Kéo xuống hoặc bấm để xem hồ sơ');
+            const label = english ? (toMusic ? 'Hold and drag up for Now Playing' : 'Hold and drag down for Profile') : (toMusic ? 'Giữ và kéo lên để xem nhạc' : 'Giữ và kéo xuống để xem hồ sơ');
             grip.setAttribute('aria-label', label); grip.dataset.gripLabel = label;
         });
         const focusMusic = document.querySelector('.profile-focus-music');

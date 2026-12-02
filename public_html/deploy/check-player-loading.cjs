@@ -38,7 +38,7 @@ config.profile.frame = '';
             assert.ok(boot.ms < 2000, `${mode}: page waited for optional network: ${boot.ms}ms`);
             assert.equal(boot.cached, mode !== 'fresh');
             assert.equal(boot.loads, 1, 'play() must not reload a pending media source');
-            await page.locator('.profile-actions .profile-music-toggle').click({ force: true });
+            await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');
             assert.ok(await page.locator('#overview-music').isVisible());
             assert.equal(await page.locator('.artwork-effects-canvas').count(), 0, 'FX must wait until the form paints');
             await page.waitForFunction(() => document.querySelector('audio').readyState >= 2);

@@ -17,7 +17,7 @@ const seconds = value => { const m = value.match(/^(\d+):(\d{2})\.(\d{2})$/); as
         await page.route('**/*.ttf', route => route.fulfill({ contentType:'font/ttf', path:path.join(root, new URL(route.request().url()).pathname) }));
         await page.route('**/*.lrc*', route => route.fulfill({contentType:'text/plain; charset=utf-8',body:'[00:00.00] Lời mở đầu.\n[00:30.00] Những tháng năm bên nhau, người vẫn là điều đẹp nhất.\n[01:30.00] Hãy để trái tim mình được nghỉ ngơi.'}));
         await page.goto(preview, {waitUntil:'domcontentloaded'});
-        await page.locator('.profile-actions .profile-music-toggle').click({force:true});
+        await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');
         await page.waitForFunction(() => document.documentElement.dataset.overviewMusic === 'shown' && !document.documentElement.classList.contains('profile-layout-moving'));
         await page.evaluate(() => Promise.all([MeowLiveContent.ready,document.fonts.load('18px "Bungee Shade"'),document.fonts.load('16px Tapestry')]));
         await page.waitForFunction(() => document.querySelector('audio').readyState>=2 && document.getElementById('music-title').classList.contains('has-shard-renderer'));

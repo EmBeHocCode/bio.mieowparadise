@@ -23,7 +23,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         await page.waitForFunction(() => document.querySelector('audio').readyState >= 2);
         await page.evaluate(() => { const a = document.querySelector('audio'); a.pause(); a.currentTime = 61.25; });
         const before = await page.locator('audio').evaluate(a => ({ src: a.src, time: a.currentTime }));
-        await page.locator('.profile-actions .profile-music-toggle').click({ force: true });
+        await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');
         await page.waitForFunction(() => document.documentElement.dataset.overviewMusic === 'shown' && !document.documentElement.classList.contains('profile-layout-moving'));
         await page.evaluate(() => Promise.all([document.fonts.load('18px "Bungee Shade"'), document.fonts.load('16px Tapestry')]));
         for (const [title, size] of [['Lệ Lưu Ly', 18], ['Anh Chỉ Là Người Thay Thế - HuyPT Remix - MeowDev', 32]]) {

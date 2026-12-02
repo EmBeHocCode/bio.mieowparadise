@@ -2,7 +2,7 @@
 
 ## Chuyển thẻ dọc
 
-Tổng quan chỉ hiện một thẻ ở giữa: Profile mặc định, hoặc Now Playing. Nút Hiện/Ẩn nhạc và Hiện hồ sơ cùng dùng cơ chế chuyển thẻ; hồ sơ không xếp phía trên nhạc. Chế độ chi tiết vẫn có sidebar và các section như trước.
+Tổng quan chỉ hiện một thẻ ở giữa: Profile mặc định, hoặc Now Playing. Ba nút Hiện nhạc, Ẩn nhạc và Hiện hồ sơ đã bỏ khỏi giao diện; dùng núm kéo để chuyển thẻ. Nút đổi Compact/Artwork vẫn giữ; hồ sơ không xếp phía trên nhạc. Chế độ chi tiết vẫn có sidebar và các section như trước.
 
 Núm dưới mỗi thẻ là nút thật, có nhãn VI/EN: kéo lên từ Profile để xem nhạc, kéo xuống từ Now Playing để về hồ sơ. Thẻ cũ thu nhẹ và rời theo chiều kéo, thẻ mới tiến vào cùng tâm. Kéo chưa đủ rồi thả, pointercancel hoặc Escape đưa về thẻ cũ; bấm/chạm đơn không đổi thẻ. Bàn phím dùng phím mũi tên lên/xuống. Núm chỉ hiện thanh nhỏ và mũi tên, không có khung bao hoặc vòng focus lớn; focus bàn phím làm sáng thanh nhỏ. Chỉ núm dùng pointer capture và `touch-action:none`, không chặn cuộn trang hay thao tác tua/volume ngoài núm. Resize, tab ẩn và pagehide hủy thao tác đang dở. Reduced motion bỏ xoay/trượt, vẫn giữ chức năng đổi thẻ.
 

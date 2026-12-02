@@ -34,12 +34,14 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
    await page.mouse.up();return live;
   };
   await settled('profile');await check('profile');
+  assert.equal(await page.locator('.profile-music-toggle, .profile-restore').count(),0,'The three redundant card toggle buttons must be removed');
+  assert.equal(await page.locator('.profile-music-layout-toggle').count(),1,'Keep Compact/Artwork switching');
   await page.locator('#profile-summary > .profile-card-grip').click();await settled('profile');await check('profile');
   for(const width of [1440,768,390,320]){
    await page.setViewportSize({width,height:width<500?844:1000});
    for(const mode of ['album','classic']){
     await page.evaluate(mode=>MeowProfileLayout.setMusicLayout(mode,{motion:false}),mode);
-    await page.locator('.profile-actions .profile-music-toggle').click();await settled('music');
+    await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');await settled('music');
     const music=await check('music');
     await page.locator('#overview-music > .profile-card-grip').click();await settled('music');await check('music');
     const handle=await page.locator('#overview-music > .profile-card-grip').evaluate(el=>({width:el.offsetWidth,outline:getComputedStyle(el).outlineStyle,border:getComputedStyle(el).borderWidth,before:getComputedStyle(el,'::before').content,label:el.getAttribute('aria-label')}));

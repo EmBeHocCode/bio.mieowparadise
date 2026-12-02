@@ -36,7 +36,13 @@
                     float b=light(texture2D(bg,cover(uv,bgSize)))*.32*(1.-.47*uv.x)*loaded.x;
                     float n=light(texture2D(neb,cover((uv-.5)/beat+.5,nebSize)))*.20*(1.-.47*uv.x)*loaded.y;
                     vec2 q=(uv-netRect.xy)/netRect.zw;float h=0.;
-                    if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.)h=min(1.,light(texture2D(net,q))*1.7)*.72*loaded.z;
+                    // Crop empty source margins so the network extends past
+                    // the cover. Black source pixels contribute zero alpha.
+                    if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.){
+                        vec2 nq=(q-.5)*.55+.5;
+                        float edge=smoothstep(0.,.1,min(min(q.x,q.y),min(1.-q.x,1.-q.y)));
+                        h=min(1.,light(texture2D(net,nq))*1.7)*.82*edge*loaded.z;
+                    }
                     float alpha=1.-(1.-b)*(1.-n)*(1.-h);
                     gl_FragColor=vec4(tint,alpha);
                 }`);
@@ -79,7 +85,7 @@
             videos.forEach((video,index) => {
                 if (video.readyState < 2) return;
                 ctx.globalAlpha = [.26,.16,.72][index];
-                if (index === 2) { const w=rect[2]*width*beat,h=rect[3]*height*beat; ctx.drawImage(video,rect[0]*width-w/2,rect[1]*height-h/2,w,h); }
+                if (index === 2) { const w=rect[2]*width*beat,h=rect[3]*height*beat; ctx.drawImage(video,video.videoWidth*.225,video.videoHeight*.225,video.videoWidth*.55,video.videoHeight*.55,rect[0]*width-w/2,rect[1]*height-h/2,w,h); }
                 else { const ratio=Math.max(width/video.videoWidth,height/video.videoHeight)*(index===1?beat:1),w=video.videoWidth*ratio,h=video.videoHeight*ratio;ctx.drawImage(video,(width-w)/2,(height-h)/2,w,h); }
             });
             ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${tint.map(v=>Math.round(v*255)).join(',')})`; ctx.fillRect(0,0,width,height);

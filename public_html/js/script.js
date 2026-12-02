@@ -1115,7 +1115,7 @@ function initMusicPlayer() {
         if (!playlist.length || currentTrackIndex < 0) return;
         let version = mediaVersion;
         try {
-            if (!audio.currentSrc && currentTrackIndex >= 0) {
+            if (!audio.getAttribute('src') && currentTrackIndex >= 0) {
                 loadTrack(currentTrackIndex, false, true);
                 version = mediaVersion;
             }
@@ -1822,8 +1822,8 @@ document.addEventListener('DOMContentLoaded', () => {
         connectLanyard();
     }
     initViewCounter();
-    if (window.MeowLiveContent) window.MeowLiveContent.ready.finally(initMusicPlayer);
-    else initMusicPlayer();
+    // Controls and the bundled/cached playlist must not wait for the CMS network.
+    initMusicPlayer();
     initFocusBubble();
 
     // Toggle Status Bubble by clicking Avatar

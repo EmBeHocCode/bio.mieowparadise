@@ -75,16 +75,29 @@
             if (desiredSource === source) return;
             desiredSource = source;
             const token = ++generation;
-            const swap = () => {
+            const swap = (decodedImage = null) => {
                 if (disposed || token !== generation || !current) return;
                 finishTransition();
                 if (displayedCover && !reduced?.matches && !document.hidden && !pageAway && image.complete && image.naturalWidth && image.cloneNode && image.animate) {
-                    const node = image.cloneNode(false);
+                    const node = decodedImage ? image : image.cloneNode(false);
                     node.removeAttribute('id'); node.alt = ''; node.setAttribute('aria-hidden', 'true');
                     node.classList.add('music-cover-outgoing');
                     outgoing = { node, cover: displayedCover }; frame.appendChild(node);
                 }
-                displayedCover = cover; image.src = source; fitCover();
+                if (decodedImage) {
+                    const previous = image;
+                    previous.removeEventListener('load', fitCover);
+                    previous.removeEventListener('error', onError);
+                    image = decodedImage;
+                    image.classList.remove('music-cover-outgoing');
+                    image.removeAttribute('aria-hidden');
+                    image.alt = `Ảnh bìa: ${current.title}`;
+                    image.addEventListener('load', fitCover);
+                    image.addEventListener('error', onError);
+                    if (outgoing?.node === previous) frame.appendChild(image);
+                    else previous.replaceWith(image);
+                } else image.src = source;
+                displayedCover = cover; fitCover();
                 if (!outgoing) return;
                 const options = { duration: TRANSITION_MS, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
                 // Keep each image's crop anchored while blending different aspect ratios.
@@ -95,7 +108,18 @@
                 Promise.all(animations.map(a => a.finished.catch(() => {}))).then(() => { if (outgoing === transition) finishTransition(); });
             };
             if (!window.Image || source === placeholder) swap();
-            else void preload(source).then(ok => { if (!ok) rejectSource(source); else swap(); });
+            else void preload(source).then(async ok => {
+                if (!ok) { rejectSource(source); return; }
+                if (disposed || token !== generation || !current) return;
+                // Decode the incoming DOM node while detached. The old pixels
+                // never share the incoming crop, including during slow loads.
+                let next = null;
+                if (image.cloneNode && image.decode) {
+                    next = image.cloneNode(false); next.src = source;
+                    try { await next.decode(); } catch { rejectSource(source); return; }
+                }
+                swap(next);
+            });
         }
         const fitObserver = frame && window.ResizeObserver ? new ResizeObserver(fitCover) : null;
         fitObserver?.observe(frame);
@@ -138,6 +162,8 @@
 
         function paint(time = audio?.currentTime || 0) {
             if (!current || disposed) return;
+            // Audio gets the first network/decoder budget, ahead of two photos.
+            if (audio && typeof audio.readyState === 'number' && audio.readyState < 2 && !audio.error) return;
             const pair = pick(current.id);
             const slot = Math.floor(Math.max(0, time) / SWAP_SECONDS) % (pair.length || 1);
             show(pair[slot]);
@@ -247,6 +273,8 @@
         const onPageShow = event => { pageAway = false; if (event.persisted) refresh(true); paint(); };
         image.addEventListener('error', onError);
         audio?.addEventListener('timeupdate', onTime);
+        audio?.addEventListener('loadeddata', onTime);
+        audio?.addEventListener('error', onTime);
         audio?.addEventListener('seeked', onTime);
         audio?.addEventListener('emptied', onTime);
         reduced?.addEventListener('change', finishTransition);
@@ -278,6 +306,8 @@
                 window.removeEventListener('resize', fitCover);
                 image.removeEventListener('error', onError);
                 audio?.removeEventListener('timeupdate', onTime);
+                audio?.removeEventListener('loadeddata', onTime);
+                audio?.removeEventListener('error', onTime);
                 audio?.removeEventListener('seeked', onTime);
                 audio?.removeEventListener('emptied', onTime);
                 reduced?.removeEventListener('change', finishTransition);

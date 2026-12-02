@@ -5,12 +5,12 @@ html.page-arriving .sidebar-wrapper { transform: none; filter: none; }
 html.page-arriving .profile-card { transform: none; opacity: 1; transition: none; }
 html.page-arriving .profile-card > * { filter: blur(var(--arrival-blur)); opacity: .6; }
 html.page-arriving.page-arrival-running .profile-card > * {
-    animation: arrival-profile 700ms cubic-bezier(.22, 1, .36, 1) 240ms both;
+    animation: arrival-profile 440ms cubic-bezier(.22, 1, .36, 1) 60ms both;
 }
-html.page-arriving.page-arrival-running .profile-card > :is(.avatar-container, .profile-identity, .name, .profile-real-name) { animation-delay: 140ms; }
+html.page-arriving.page-arrival-running .profile-card > :is(.avatar-container, .profile-identity, .name, .profile-real-name) { animation-delay: 0ms; }
 html.page-arriving .arrival-reveal { opacity: .45; filter: blur(3px); transform: translateY(8px); transition: none; }
 html.page-arriving.page-arrival-running .arrival-reveal {
-    animation: arrival-card 650ms cubic-bezier(.22, 1, .36, 1) var(--arrival-delay, 760ms) both;
+    animation: arrival-card 420ms cubic-bezier(.22, 1, .36, 1) var(--arrival-delay, 40ms) both;
 }
 .page-arrival-mist { display: none; }
 html.page-arriving .page-arrival-mist {
@@ -22,9 +22,9 @@ html.page-arriving .page-arrival-mist {
         linear-gradient(120deg, #08080870, #10101040 55%, #08080860);
     transition: none;
 }
-html.page-arriving.page-arrival-running .page-arrival-mist { animation: arrival-scene 1750ms linear both; }
+html.page-arriving.page-arrival-running .page-arrival-mist { animation: arrival-scene 600ms linear both; }
 html.page-arriving :is(.bg-fx, .section-particles-layer) { opacity: 0; transition: none; }
-html.page-arriving.page-arrival-backgrounds :is(.bg-fx, .section-particles-layer) { animation: arrival-background 550ms ease-out both; }
+html.page-arriving.page-arrival-backgrounds :is(.bg-fx, .section-particles-layer) { animation: arrival-background 380ms ease-out both; }
 @keyframes arrival-scene {
     0%, 12% { opacity: .88; transform: scale(1); }
     23% { opacity: .64; transform: translateY(calc(-1 * var(--arrival-nudge))) scale(1.012); }

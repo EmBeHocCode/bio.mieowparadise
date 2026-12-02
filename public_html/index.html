@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="bio-content-api" content="https://bio-admin.mieowparadise.io.vn">
-    <script src="./js/owner-image-boot.js?v=1"></script>
+    <script src="./js/owner-image-boot.js?v=2-deferred-defaults"></script>
     <script src="./js/profile-layout.js?v=7-artwork-default"></script>
-    <script src="./js/page-arrival.js?v=cms-1"></script>
+    <script src="./js/page-arrival.js?v=2-nonblocking"></script>
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Meow Bebyboi | E-Commerce Student & AI-Assisted Builder</title>
@@ -34,12 +34,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preload" href="./assets/girl-ai.png" as="image" type="image/png" fetchpriority="high">
-    <link rel="preload" href="./assets/frame/a176.png" as="image" type="image/png" fetchpriority="low">
+    <link rel="preconnect" href="https://bio-admin.mieowparadise.io.vn" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="./css/style.css?v=avatar-frame-ratio-2">
     <link rel="stylesheet" href="./css/typography.css?v=3-shatter-identity">
     <link rel="stylesheet" href="./css/music-player.css?v=5-cover-decoration">
@@ -47,7 +46,7 @@
     <link rel="stylesheet" href="./css/dock.css?v=2-responsive-hover">
     <link rel="stylesheet" href="./css/music-motion.css?v=3-strong-floating-controller">
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
-    <link rel="stylesheet" href="./css/page-arrival.css?v=3-profile-identity">
+    <link rel="stylesheet" href="./css/page-arrival.css?v=4-brief-arrival">
     <link rel="stylesheet" href="./css/profile-layout.css?v=5-icon-actions">
     <link rel="stylesheet" href="./css/music-artwork.css?v=11-lightweight-compositor">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
@@ -180,12 +179,11 @@
                     <!-- Using existing avatar from assets -->
                     <div class="avatar-media">
                         <picture>
-                            <source srcset="./assets/girl-ai.png" type="image/png">
-                            <img src="./assets/tichtuyetavt.png" alt="Meow Bebyboi Avatar" class="avatar" width="80"
+                            <img data-owner-default-src="./assets/girl-ai.png" alt="Meow Bebyboi Avatar" class="avatar" width="80"
                                 height="80" decoding="async" fetchpriority="high"
                                 onerror="this.src='https://github.com/EmBeHocCode.png'">
                         </picture>
-                        <img class="avatar-frame" src="./assets/frame/a176.png" alt="" aria-hidden="true"
+                        <img class="avatar-frame" data-owner-default-src="./assets/frame/a176.png" alt="" aria-hidden="true"
                             width="144" height="144" decoding="async" fetchpriority="low">
                     </div>
                     <div class="status-badge" data-vi="<span class='status-dot'></span> &#272;ang h&#7885;c &amp; build"
@@ -211,7 +209,7 @@
                     <div id="focus-status-bubble" class="discord-status-bubble focus-status-bubble show"></div>
                     <div class="focus-card-main">
                         <div class="discord-avatar-container">
-                            <img src="./assets/avatar.gif" class="discord-avatar" alt="Meow Bebyboi focus avatar" width="54"
+                            <img data-owner-default-src="./assets/avatar.gif" class="discord-avatar" alt="Meow Bebyboi focus avatar" width="54"
                                 height="54" decoding="async" onerror="this.src='https://github.com/EmBeHocCode.png'">
                             <div class="discord-status-dot online"></div>
                         </div>
@@ -830,7 +828,7 @@
         <div class="music-player-top">
             <div class="music-cover" id="music-cover">
                 <!-- Images are discovered automatically from assets/cover-png/. -->
-                <img id="music-cover-image" src="./assets/cover-png/avt1.png" alt="Ảnh bìa bài hát" width="512" height="512">
+                <img id="music-cover-image" src="./assets/music/cover-placeholder.svg" alt="Ảnh bìa bài hát" width="512" height="512" decoding="async">
                 <span class="music-cover-decoration" aria-hidden="true"></span>
             </div>
             <div class="music-player-main">
@@ -951,18 +949,18 @@
     <script src="./js/image-framing.js?v=1"></script>
     <script src="./js/identity.js?v=2-live-identity"></script>
     <script src="./js/content-fields.js?v=1"></script>
-    <script src="./js/live-content.js?v=3-pan-and-image-boot"></script>
+    <script src="./js/live-content.js?v=4-cached-nonblocking"></script>
     <script src="./js/music-elastic.js?v=1"></script>
-    <script src="./js/music-covers.js?v=5-stable-decoded-crossfade"></script>
+    <script src="./js/music-covers.js?v=6-atomic-decoded-covers"></script>
     <script src="./js/music-lyrics.js?v=cms-1"></script>
     <script src="./js/music-library.js?v=2-vietnamese-titles"></script>
     <script src="./js/music-analysis.js?v=2-panel-independent"></script>
     <script src="./js/music-spectrum-field.js?v=5-direct-audio-groups"></script>
     <script src="./js/music-visualizer.js?v=8-independent-fx-motion"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
-    <script src="./js/artwork-effects.js?v=1-single-compositor"></script>
-    <script src="./js/profile-music-stage.js?v=10-single-fx-layer"></script>
-    <script src="./js/script.js?v=2-cover-pair-audio"></script>
+    <script src="./js/artwork-effects.js?v=2-transparent-network"></script>
+    <script src="./js/profile-music-stage.js?v=11-deferred-fx"></script>
+    <script src="./js/script.js?v=4-immediate-player"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>
     <script src="./js/music-select.js?v=1-themed-playlists"></script>

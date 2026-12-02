@@ -33,6 +33,9 @@
     function complete() {
         if (completed || completing) return;
         completing = true;
+        document.querySelectorAll('img[data-owner-default-src]').forEach(img => {
+            if (!img.hidden && !img.getAttribute('src')) img.src = img.dataset.ownerDefaultSrc;
+        });
         const images = [...document.querySelectorAll('img.avatar, img.avatar-frame, .discord-avatar')].filter(img => !img.hidden);
         images.forEach(img => {
             if (img.complete && img.naturalWidth > 0) return;
@@ -50,6 +53,6 @@
         complete,
         remember(profile) { try { cached = snapshot(profile); localStorage.setItem(key, JSON.stringify(cached)); } catch { /* Storage is optional. */ } }
     };
-    document.addEventListener('DOMContentLoaded', () => { applyCached(); if (!window.MeowLiveContent) complete(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { applyCached(); if (cached || !window.MeowLiveContent) complete(); }, { once: true });
     window.addEventListener('pagehide', reveal, { once: true });
 })();

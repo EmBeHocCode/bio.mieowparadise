@@ -5,6 +5,7 @@
     let base;
     try { base = new URL(endpoint); if (!['https:', 'http:'].includes(base.protocol)) return; } catch { return; }
     let config = null, version = '', pending = null, events = null, disposed = false;
+    const cacheKey = `bio_public_site_v1:${base.origin}`;
     const fingerprints = new Map();
     const imageWatchers = new Map();
     function watchProfileImage(image, frame, key) {
@@ -173,7 +174,10 @@
                 const response = await fetch(new URL('/api/public/site', base), { cache: 'no-store', signal: abort.signal, credentials: 'omit' });
                 if (!response.ok) throw new Error('CMS unavailable');
                 const data = await response.json();
-                if (!disposed && (String(data.version) !== version || !config)) { apply(data.config); version = String(data.version); }
+                if (!disposed && (String(data.version) !== version || !config)) {
+                    apply(data.config); version = String(data.version);
+                    try { localStorage.setItem(cacheKey, JSON.stringify(data)); } catch { /* Storage is optional. */ }
+                }
             } catch { /* Keep bundled content or the last valid version. */ }
             finally { clearTimeout(timeout); pending = null; }
         })();
@@ -190,5 +194,13 @@
     window.addEventListener('pagehide', () => { disposed = true; disconnect(); imageWatchers.forEach(w => w.dispose()); imageWatchers.clear(); });
     window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; fingerprints.delete('profile'); if (config) applyIdentity(); refresh(); connect(); } });
     // Defers application until the existing script initializers are installed.
-    api.ready = new Promise(resolve => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', resolve, { once: true }) : resolve()).then(refresh).then(() => { window.MeowOwnerImages?.complete(); connect(); });
+    api.ready = new Promise(resolve => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', resolve, { once: true }) : resolve()).then(() => {
+        // Use the last published public configuration immediately. Refresh still
+        // runs on every visit; it preserves the active song when unchanged.
+        try {
+            const saved = JSON.parse(localStorage.getItem(cacheKey));
+            if (saved?.config) { apply(saved.config); version = String(saved.version); window.MeowOwnerImages?.complete(); }
+        } catch { /* A missing/invalid cache falls back to bundled content. */ }
+        return refresh();
+    }).then(() => { window.MeowOwnerImages?.complete(); connect(); });
 })();

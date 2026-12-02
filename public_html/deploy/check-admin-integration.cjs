@@ -133,7 +133,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
             requestAnimationFrame(sample);
         });
         await flash.goto(preview, { waitUntil: 'domcontentloaded' });
-        assert.equal(await flash.locator('img.avatar').evaluate(img => getComputedStyle(img).visibility), 'hidden');
+        assert.equal(await flash.locator('img.avatar').getAttribute('src'), uploaded.media.url, 'Cached owner artwork is usable before the API responds');
         await flash.waitForFunction(() => window.MeowLiveContent?.config && !document.documentElement.classList.contains('owner-images-pending'));
         await flash.waitForTimeout(80);
         const painted = await flash.evaluate(() => { window.sampleAvatar = false; return window.avatarFrames.filter(frame => frame.visible); });
@@ -142,7 +142,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         assert.ok((await flash.evaluate(() => localStorage.getItem('bio_owner_images_v1'))).includes(uploaded.media.id));
         await flash.reload({ waitUntil: 'domcontentloaded' });
         assert.equal(await flash.locator('img.avatar').getAttribute('src'), uploaded.media.url, 'Returning visitors preload their owner image from cache');
-        assert.equal(await flash.locator('img.avatar').evaluate(img => getComputedStyle(img).visibility), 'hidden');
+        assert.equal(await flash.locator('img.avatar').getAttribute('src'), uploaded.media.url, 'Cached owner artwork is usable before the API responds');
         await flash.waitForFunction(() => !document.documentElement.classList.contains('owner-images-pending'));
         for (const width of [1440, 900, 780, 390, 320]) {
             await page.setViewportSize({ width, height: 1000 });
@@ -167,7 +167,14 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         });
         await fallback.goto(preview, { waitUntil: 'domcontentloaded' });
         await fallback.waitForFunction(() => document.querySelector('#bg-music').getAttribute('src'), { timeout: 12000 });
-        assert.equal(await fallback.locator('.name').textContent(), 'Meow Bebyboi');
+        assert.equal(await fallback.locator('.name').textContent(), 'Meow Live Test', 'Offline visits keep the last published owner data');
+        const freshContext = await browser.newContext();
+        const freshFallback = await freshContext.newPage();
+        await freshFallback.route(preview, async route => { const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()).replace('https://bio-admin.mieowparadise.io.vn', api) }); });
+        await freshFallback.goto(preview, { waitUntil: 'domcontentloaded' });
+        await freshFallback.waitForFunction(() => document.querySelector('#bg-music').getAttribute('src'));
+        assert.equal(await freshFallback.locator('.name').textContent(), 'Meow Bebyboi', 'A first offline visit still has bundled content');
+        await freshContext.close();
         console.log(JSON.stringify({ passed: true, liveContent: true, noHtmlInjection: true, metadata: true, audioTimePreserved: true, lyricsLive: true, coverUpload: true, coverScale: true, dragPan: true, touchPan: true, noDefaultAvatarFlash: true, backgroundsToggle: true, mobile: [1440, 900, 780, 390, 320], offlineFallback: true, errors }));
     } finally {
         await browser.close(); app.server.closeAllConnections();

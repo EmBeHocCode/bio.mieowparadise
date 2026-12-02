@@ -30,7 +30,7 @@ async function create(fetcher, options = {}) {
     const requests = [];
     const window = { addEventListener() {}, removeEventListener() {}, ...options.window };
     const image = Object.assign(new EventTarget(), { src: coverFolder + 'avt1.png', alt: '', ...options.image });
-    const audio = Object.assign(new EventTarget(), { currentTime: 0, paused: false });
+    const audio = Object.assign(new EventTarget(), { currentTime: 0, paused: false }, options.audio);
     const document = Object.assign(new EventTarget(), { baseURI: base });
     vm.runInNewContext(readFileSync(new URL('../js/image-framing.js', import.meta.url), 'utf8'), { window });
     vm.runInNewContext(source, {
@@ -42,6 +42,23 @@ async function create(fetcher, options = {}) {
     const seek = seconds => { audio.currentTime = seconds; audio.dispatchEvent(new Event('timeupdate')); };
     return { image, controller, requests, window, document, audio, seek };
 }
+
+test('pending audio starts before cover downloads; only the current song paints when audio becomes ready', async () => {
+    const probes = [];
+    class Probe { constructor() { probes.push(this); } decode() { return Promise.resolve(); } }
+    const fixture = await create(() => response(['a','b','c','d'].map(file => ({ file: file + '.png' }))), {
+        window: { Image: Probe }, audio: { readyState: 0 }
+    });
+    fixture.controller.setTrack('one', 'One');
+    fixture.controller.setTrack('two', 'Two');
+    assert.equal(probes.length, 0, 'Decorative images must not compete with initial audio');
+    fixture.audio.readyState = 2;
+    fixture.audio.dispatchEvent(new Event('loadeddata'));
+    assert.equal(probes.length, 2);
+    await probes[0].onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(fixture.image.alt, 'Ảnh bìa: Two');
+    fixture.controller.dispose();
+});
 
 test('static cover catalog works under a GitHub project subpath without PHP', async () => {
     const { image, controller, requests } = await create(() => response([{ file: 'cover a.png', version: 'hash1' }]));

@@ -1,4 +1,4 @@
-/* Prepare the first viewport, then reveal without moving fixed ancestors. */
+/* Brief, nonblocking entrance without moving fixed ancestors. */
 (() => {
     const root = document.documentElement;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -8,7 +8,7 @@
         sessionStorage.removeItem('bio_skip_arrival_once');
     } catch { /* The entrance is optional. */ }
     if (skip || reduced.matches || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
-    const events = new AbortController(), layers = [], targets = [], timers = new Set();
+    const events = new AbortController(), targets = [], timers = new Set();
     let finished = false, revealing = false;
     const on = (node, name, fn, options = {}) => node.addEventListener(name, fn, { ...options, signal: events.signal });
     const later = (fn, ms) => {
@@ -17,7 +17,7 @@
     };
     root.classList.add('page-arriving');
     root.dataset.arrivalPhase = 'waiting';
-    window.MeowArrival = { registerLayer(container, start) { layers.push({ container, start }); } };
+    window.MeowArrival = { registerLayer() { /* Renderers wake independently at bio:arrivalend. */ } };
     on(document, 'bio:appearancechange', event => { if (!event.detail.introEnabled) finish('owner-setting'); });
     function finish(reason = 'complete') {
         if (finished) return;
@@ -37,23 +37,10 @@
         later(() => {
             root.classList.add('page-arrival-backgrounds');
             document.dispatchEvent(new Event('bio:arrivalbackgrounds'));
-        }, 1050);
-        later(() => finish(), 2050);
+        }, 180);
+        later(() => finish(), 650);
     }
-    const bounded = (work, ms) => new Promise(resolve => {
-        const timer = later(resolve, ms);
-        Promise.resolve(work).catch(() => {}).finally(() => { clearTimeout(timer); timers.delete(timer); resolve(); });
-    });
-    function readyLayer({ container, start }) {
-        return new Promise(resolve => {
-            const observer = new MutationObserver(check), timer = setTimeout(done, 1400);
-            function done() { clearTimeout(timer); observer.disconnect(); resolve(); }
-            function check() { if (container.dataset.arrivalReady === 'true' || container.dataset.renderer === 'unavailable') done(); }
-            observer.observe(container, { attributes: true, attributeFilter: ['data-arrival-ready', 'data-renderer'] });
-            try { start(); check(); } catch { done(); }
-        });
-    }
-    on(document, 'DOMContentLoaded', async () => {
+    on(document, 'DOMContentLoaded', () => {
         if (finished) return;
         root.dataset.arrivalPhase = 'preparing';
         document.querySelector('.profile-card')?.classList.add('in-view');
@@ -62,19 +49,10 @@
             return rect.top < innerHeight + 50 && rect.bottom > 0 && !el.parentElement.closest('.glass-card');
         }).forEach((el, index) => {
             el.classList.add('in-view', 'arrival-reveal');
-            el.style.setProperty('--arrival-delay', `${760 + Math.min(index, 5) * 75}ms`); targets.push(el);
+            el.style.setProperty('--arrival-delay', `${40 + Math.min(index, 5) * 25}ms`); targets.push(el);
         });
-        const assets = bounded(Promise.allSettled([
-            ...[...document.querySelectorAll('.avatar, .avatar-frame')].map(img => img.decode?.()),
-            document.fonts?.load('600 16px Inter'), document.fonts?.load('500 14px "JetBrains Mono"')
-        ]), 2400);
-        const preparationLimit = later(reveal, 3000);
-        for (const layer of layers) {
-            if (finished || revealing) break;
-            await readyLayer(layer);
-        }
-        await assets;
-        clearTimeout(preparationLimit); timers.delete(preparationLimit);
+        // No font, image or GPU preparation blocks the first usable viewport.
+        // Decorative renderers already start from bio:arrivalend on their own.
         requestAnimationFrame(() => { if (!finished) requestAnimationFrame(reveal); });
     }, { once: true });
     on(document, 'animationend', event => {
@@ -85,5 +63,5 @@
     on(document, 'keydown', () => finish('interaction'), { capture: true });
     on(reduced, 'change', () => finish('reduced-motion'));
     on(window, 'pagehide', () => finish('pagehide'));
-    later(() => finish('timeout'), 6500);
+    later(() => finish('timeout'), 1800);
 })();

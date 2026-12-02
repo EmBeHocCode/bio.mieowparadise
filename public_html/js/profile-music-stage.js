@@ -14,30 +14,52 @@
         let consoleOpen = false, visible = null, inlineWidth = 0;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         let effects = null, halo = null, artworkVisible = false, artworkInView = true;
+        let effectsTimer = 0, effectsIdle = 0, disposed = false;
         const cover = panel.querySelector('.music-cover');
+        const audio = document.getElementById('bg-music');
         function fitHalo() {
             if (!cover?.clientWidth) return;
             const coverSize = cover.clientWidth;
-            const area = host.querySelector('.artwork-cover-halo');
             const maxScale = 1 + Math.max(0, window.MeowLiveContent?.config?.appearance?.coverPulsePercent ?? 5) / 100;
-            const room = ((area?.clientWidth || host.clientWidth) - 24) / maxScale;
-            const size = Math.max(coverSize, Math.min(coverSize * 1.45, room));
+            // Extend beyond the cover even in a narrow art column. Transparent
+            // network edges can overlap the spectrum without covering it.
+            const size = coverSize * 1.65;
             host.style.setProperty('--artwork-cover-size', `${coverSize}px`);
             host.style.setProperty('--artwork-network-size', `${size}px`);
             // Reserve space for the ENTIRE animation at the cover's maximum beat scale.
             host.style.setProperty('--artwork-art-height', `${Math.ceil(size * maxScale + 24)}px`);
             effects?.resize();
         }
+        function canRunEffects() { return artworkVisible && artworkInView && !document.hidden && !reduced.matches && !disposed && (!audio || audio.readyState >= 2 || !!audio.error); }
+        function cancelEffectsStart() {
+            clearTimeout(effectsTimer); effectsTimer = 0;
+            if (effectsIdle) window.cancelIdleCallback?.(effectsIdle);
+            effectsIdle = 0;
+        }
         function syncBackground() {
             if (artworkVisible && !halo) {
                 halo = document.createElement('div');halo.className='artwork-cover-halo';halo.setAttribute('aria-hidden','true');host.prepend(halo);
                 fitHalo();
-                effects = window.createArtworkEffects?.({ card:host.closest('#overview-music'),host,halo });
             }
             if (halo) halo.hidden=!artworkVisible;
             effects?.setVisible(artworkVisible);
-            effects?.setRunning(artworkVisible && artworkInView && !document.hidden && !reduced.matches);
+            effects?.setRunning(canRunEffects());
             if (artworkVisible) fitHalo();
+            if (!canRunEffects()) cancelEffectsStart();
+            else if (!effects && !effectsTimer && !effectsIdle) {
+                // Paint the controls and finish opening before compiling GL.
+                effectsTimer = setTimeout(() => {
+                    effectsTimer = 0;
+                    const start = () => {
+                        effectsIdle = 0;
+                        if (!canRunEffects()) return;
+                        effects = window.createArtworkEffects?.({ card:host.closest('#overview-music'),host,halo });
+                        effects?.setVisible(true); effects?.setRunning(true);
+                    };
+                    if (window.requestIdleCallback) effectsIdle = window.requestIdleCallback(start, { timeout: 800 });
+                    else start();
+                }, 600);
+            }
         }
         function volumeLabel() {
             if (!volumeButton || !volumeInput) return;
@@ -92,6 +114,8 @@
         });
         backgroundView.observe(host.closest('#overview-music'));
         document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
+        audio?.addEventListener('loadeddata', syncBackground, { signal: events.signal });
+        audio?.addEventListener('error', syncBackground, { signal: events.signal });
         document.addEventListener('bio:contentchange', fitHalo, { signal: events.signal });
         reduced.addEventListener('change', syncBackground, { signal: events.signal });
         window.addEventListener('pagehide', () => effects?.setRunning(false), { signal: events.signal });
@@ -115,7 +139,7 @@
         sync();
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); effects?.dispose();halo?.remove(); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { disposed = true; cancelEffectsStart(); events.abort(); size.disconnect(); backgroundView.disconnect(); effects?.dispose();halo?.remove(); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

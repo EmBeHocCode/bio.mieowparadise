@@ -32,3 +32,7 @@
 .title-size-controls output{font-variant-numeric:tabular-nums;font-size:.8rem}
 .music-title-preview{font-family:'Bungee Shade',sans-serif;font-weight:400;line-height:1.6;letter-spacing:.015em;text-wrap:balance;overflow-wrap:normal;word-break:normal;hyphens:none;max-width:360px;min-height:100px;padding:18px;border:1px solid var(--line);border-radius:12px;background:#0c0c0e;color:#fafafa}
 .music-title-phrase{display:inline-block;max-width:100%;white-space:nowrap;vertical-align:top;overflow:hidden;text-overflow:ellipsis}
+.title-preview-shell{width:100%;min-height:70px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0c0c0e;overflow:hidden}
+.title-preview-crop{position:relative;overflow:hidden;margin-inline:auto;max-width:100%}
+.title-preview-frame{position:absolute;left:0;top:0;max-width:none;border:0;transform-origin:0 0;pointer-events:none}
+.title-preview-caption{font-variant-numeric:tabular-nums}

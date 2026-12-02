@@ -437,10 +437,13 @@ body > :not(#bio-load-intro):not(.bg-fx):not(.section-particles-layer) {
     transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), filter 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+body { -webkit-user-select: none; user-select: none; }
+
 input,
 textarea,
 select,
-[contenteditable="true"] {
+[contenteditable]:not([contenteditable="false"]),
+[contenteditable]:not([contenteditable="false"]) * {
     -webkit-user-select: text;
     user-select: text;
 }

@@ -28,8 +28,9 @@
         const blocked = () => !alive || !visible || document.hidden || reduced.matches || forced.matches;
         function paint() {
             root.style.setProperty('--identity-shine-position', pos.toFixed(2));
-            root.style.backgroundImage = `linear-gradient(131deg, ${ink} 0%, ${stops.map(stop =>
+            if (!options.externalRenderer) root.style.backgroundImage = `linear-gradient(131deg, ${ink} 0%, ${stops.map(stop =>
                 `${stop.color} ${(pos + stop.offset).toFixed(2)}%`).join(', ')}, ${ink} 100%)`;
+            options.onPaint?.();
         }
         function stop() { cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; previous = 0; }
         function wake() {

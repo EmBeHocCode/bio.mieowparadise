@@ -11,7 +11,7 @@
         background-image: linear-gradient(#f7f7fb, #f7f7fb); background-size: 100% 100%; background-repeat: no-repeat;
         -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .music-title-effects.is-shattering { background-image: none !important; text-shadow: none; }
+    .music-title-effects:is(.is-shattering, .has-shard-renderer) { background-image: none !important; text-shadow: none; }
 }
 .music-title-shards { z-index: 1; max-width: none; max-height: none; filter: drop-shadow(0 0 3px var(--effect-glow-color)); }
 @media (prefers-reduced-motion: reduce) {

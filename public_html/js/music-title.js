@@ -59,7 +59,9 @@
         function set(value) {
             text = String(value || '').trim().replace(/\s+/gu, ' ');
             element.title = text; element.setAttribute('aria-label', text);
-            phrases = groupWords(text).map(phrase => { const span = document.createElement('span'); span.className = 'music-title-phrase'; span.textContent = phrase; return span; });
+            // A short name is one phrase: fit its entire width before wrapping.
+            const groups = [...text].length <= 18 && text ? [text] : groupWords(text);
+            phrases = groups.map(phrase => { const span = document.createElement('span'); span.className = 'music-title-phrase'; span.textContent = phrase; return span; });
             element.replaceChildren(...phrases.flatMap((span, index) => index ? [document.createTextNode(' '), span] : [span]));
             cache = ''; update();
         }

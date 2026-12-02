@@ -306,29 +306,61 @@
     }
     function musicTitlePanel() {
         const a = state.config.appearance; a.musicTitleSize ??= 18;
-        const preview = node('div', { class: 'music-title-preview', 'aria-label': 'Xem trước tên bài hát' }, 'Giới hạn của nỗi đau');
-        const controller = window.MeowMusicTitle.create(preview, { getSize: () => a.musicTitleSize });
-        previewDisposers.push(() => controller.dispose());
+        const frame = node('iframe', { class: 'title-preview-frame', src: '/title-preview.html', title: 'Xem trước tên bài giống Bio', scrolling: 'no', width: 1440, height: 1000 });
+        const crop = node('div', { class: 'title-preview-crop' }, frame);
+        const preview = node('div', { class: 'title-preview-shell', 'aria-label': 'Xem trước tên bài hát' }, crop);
+        const caption = node('p', { class: 'helper-note title-preview-caption', 'aria-live': 'polite' }, 'Đang dựng bố cục Bio…');
+        const layout = node('select', { 'aria-label': 'Bố cục xem trước tên bài' }, [['album','Artwork'],['classic','Compact'],['console','Console']].map(([value,label]) => node('option',{value},label)));
+        const viewport = node('select', { 'aria-label': 'Màn hình xem trước tên bài' }, [['auto','Theo cửa sổ hiện tại'],[1440,'Máy tính · 1440 px'],[390,'Điện thoại · 390 px'],[320,'Điện thoại nhỏ · 320 px']].map(([value,label]) => node('option',{value},label)));
+        let alive = true, metrics = null;
+        const fit = () => {
+            if (!metrics || !preview.clientWidth) return;
+            const available = Math.max(1, preview.clientWidth - 24), scale = Math.min(1, available / metrics.width);
+            crop.style.width = `${metrics.width * scale}px`; crop.style.height = `${metrics.height * scale}px`;
+            frame.style.transform = `matrix(${scale},0,0,${scale},${-metrics.x*scale},${-metrics.y*scale})`;
+            caption.textContent = `${metrics.rows} dòng · Cỡ hiển thị ${metrics.fontSize.toFixed(1)} px${scale < .99 ? ' · Đã thu phóng khung xem trước' : ''}`;
+        };
+        const receive = event => {
+            if (event.origin !== location.origin || event.source !== frame.contentWindow) return;
+            if (event.data?.type === 'bio:title-preview-error') { caption.textContent = 'Chưa tải được xem trước. Tải lại bảng để thử lại.'; return; }
+            if (event.data?.type !== 'bio:title-preview-metrics' || !['x','y','width','height','fontSize','rows'].every(key => Number.isFinite(event.data[key])) || event.data.width <= 0) return;
+            metrics = event.data; fit();
+        };
+        const renderPreview = () => {
+            frame.width = viewport.value === 'auto' ? Math.max(280, window.innerWidth) : Number(viewport.value);
+            const api = frame.contentWindow?.MeowTitlePreview;
+            if (api) void api.set({title: sample.value,size:a.musicTitleSize,mode:layout.value}).catch(()=>{});
+        };
+        frame.addEventListener('load', () => { const api=frame.contentWindow?.MeowTitlePreview; if(api)void api.ready.then(()=>{if(alive)renderPreview();}).catch(()=>{}); });
+        window.addEventListener('message',receive);
+        window.addEventListener('resize',renderPreview);
+        const resize = new ResizeObserver(fit); resize.observe(preview);
+        previewDisposers.push(() => { alive=false;resize.disconnect();window.removeEventListener('message',receive);window.removeEventListener('resize',renderPreview); });
         const output = node('output', {}, `${a.musicTitleSize}px`);
         const range = node('input', { type: 'range', min: 12, max: 32, step: 1, value: a.musicTitleSize, 'aria-label': 'Cỡ chữ gốc tên bài hát' });
         const number = node('input', { type: 'number', min: 12, max: 32, step: 1, value: a.musicTitleSize, 'aria-label': 'Nhập cỡ chữ tên bài hát', inputmode: 'numeric' });
         const setSize = value => {
             const size = Math.max(12, Math.min(32, Math.round(Number(value) || 18)));
             a.musicTitleSize = size; range.value = number.value = size; output.textContent = `${size}px`;
-            controller.update(); setDirty();
+            renderPreview(); setDirty();
         };
         range.addEventListener('input', () => setSize(range.value));
         number.addEventListener('input', () => { if (number.validity.valid && number.value) setSize(number.value); });
         number.addEventListener('change', () => setSize(number.value));
-        const sample = node('select', { 'aria-label': 'Mẫu tên bài hát' }, [
+        const examples = [
             ['Lệ Lưu Ly', 'Tên ngắn — Lệ Lưu Ly'], ['Giới hạn của nỗi đau', 'Tên vừa — Giới hạn của nỗi đau'],
             ['Anh Chỉ Là Người Thay Thế - HuyPT Remix - MeowDev', 'Tên dài — Anh Chỉ Là Người Thay Thế (Remix)']
-        ].map(([value, label]) => node('option', { value }, label)));
-        sample.value = 'Giới hạn của nỗi đau'; sample.addEventListener('change', () => controller.set(sample.value));
+        ];
+        const unique = new Set(examples.map(([value])=>value));
+        state.config.music.playlists.forEach(p=>p.tracks.forEach(t=>{if(t.title&&!unique.has(t.title)){unique.add(t.title);examples.push([t.title,`Bài đã có — ${t.title}`]);}}));
+        const sample = node('select', { 'aria-label': 'Mẫu tên bài hát' }, examples.map(([value,label])=>node('option',{value},label)));
+        sample.value = 'Giới hạn của nỗi đau'; sample.addEventListener('change',renderPreview);
+        layout.addEventListener('change',renderPreview); viewport.addEventListener('change',renderPreview);
         return panel('Tên bài hát', 'Font Bungee Shade. Chỉnh cỡ chữ gốc; tên ngắn được nhấn lớn hơn, tên dài tự thu vừa khung. Xuống dòng theo cụm, không tách lẻ một từ.', [
             node('label', {}, ['Cỡ chữ gốc (12–32 px)', node('div', { class: 'title-size-controls' }, [range, number, output])]),
-            node('label', {}, ['Mẫu xem trước', sample]), preview,
-            node('p', { class: 'helper-note' }, 'Bấm Lưu & áp dụng để đổi trên Bio mà không ngắt nhạc.')
+            node('label', {}, ['Bài hát xem trước', sample]),
+            node('div',{class:'form-grid'},[node('label',{},['Bố cục',layout]),node('label',{},['Màn hình',viewport])]), preview, caption,
+            node('p', { class: 'helper-note' }, 'Chọn đúng bố cục và màn hình để số dòng khớp Bio. Lưu & áp dụng không ngắt nhạc.')
         ]);
     }
     function appearancePage() {

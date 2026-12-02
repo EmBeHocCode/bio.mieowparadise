@@ -11,6 +11,7 @@ body.music-is-open { overflow: hidden; }
 }
 .music-backdrop.active { opacity: 1; pointer-events: auto; }
 .music-content.music-player {
+    grid-template-columns: minmax(0, 1fr);
     z-index: 1009;
     width: min(640px, calc(100vw - 2rem));
     max-height: calc(100dvh - 8rem);

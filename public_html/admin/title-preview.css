@@ -1,0 +1,6 @@
+/* Real Bio geometry is rendered at a virtual viewport, then cropped by admin. */
+body { background: #0c0c0e; }
+*, *::before, *::after { animation: none !important; transition: none !important; }
+.music-cover-decoration { display: none; }
+body .music-content.music-player.active { transform: translate(-50%, 0) !important; translate: none !important; }
+.music-title { color: #f7f7fb; }

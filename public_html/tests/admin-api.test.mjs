@@ -49,6 +49,11 @@ test('song title size is backward compatible, validated, published and persisted
     const font = await f.request('/music-title-font.ttf'); assert.equal(font.status, 200); assert.equal(font.headers.get('content-type'), 'font/ttf');
     assert.ok((await font.arrayBuffer()).byteLength > 10000);
     assert.equal((await f.request('/music-title.js')).status, 200);
+    const preview = await f.request('/title-preview.html');
+    assert.equal(preview.status, 200); assert.match(preview.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+    assert.match((await f.request('/')).headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    for (const route of ['/title-preview.js','/title-preview.css','/css/music-artwork.css','/profile-music-stage.js']) assert.equal((await f.request(route)).status, 200);
+    const source = await f.request('/title-preview-source.txt'); assert.match(source.headers.get('content-type'), /text\/plain/);
 });
 
 test('admin is closed before login; setup requires localhost and passwords are hashed', async t => {

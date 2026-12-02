@@ -761,6 +761,8 @@ function initMusicPlayer() {
     let hasBoundAutoplayUnlock = false;
     let isMutedAutoplay = false;
     let mediaVersion = 0;
+    let clockFrame = 0, clockPrevious = 0, clockPresented = false, clockPageAway = false;
+    let updateClock = () => {};
 
     const humanizeTrackTitle = (filename) => {
         let decoded = filename;
@@ -836,7 +838,7 @@ function initMusicPlayer() {
         audio, panel, canvas: document.getElementById('music-visualizer'), analysis: musicAnalysis
     });
     const musicStage = window.createProfileMusicStage?.({
-        panel, onVisible: visible => { lyricsController?.setOpen(visible); visualizerController?.setOpen(visible); }
+        panel, onVisible: visible => { clockPresented = visible; updateClock(); lyricsController?.setOpen(visible); visualizerController?.setOpen(visible); }
     });
 
     const showAutoplayPrompt = (textKey = 'start') => {
@@ -1036,15 +1038,34 @@ function initMusicPlayer() {
     };
 
     const syncProgress = () => {
-        if (!progressSlider || isSeeking) return;
-        const duration = audio.duration || 0;
-        const current = audio.currentTime || 0;
+        if (!progressSlider) return;
+        const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : 0;
+        const durationText = formatTime(duration);
+        if (durationEl && durationEl.textContent !== durationText) durationEl.textContent = durationText;
+        if (isSeeking) return;
+        const current = Number.isFinite(audio.currentTime) ? Math.max(0, audio.currentTime) : 0;
         progressSlider.value = duration ? (current / duration) * 100 : 0;
         progressSlider.dispatchEvent(new Event('elastic:sync'));
         progressSlider.setAttribute('aria-valuetext', `${formatTime(current)} / ${formatTime(duration)}`);
-        if (currentTimeEl) currentTimeEl.textContent = formatTime(current);
-        if (durationEl) durationEl.textContent = formatTime(duration);
+        const currentText = formatTime(current);
+        if (currentTimeEl && currentTimeEl.textContent !== currentText) currentTimeEl.textContent = currentText;
     };
+    const clockCanRun = () => clockPresented && !clockPageAway && !document.hidden && !audio.paused && !audio.ended;
+    const tickClock = now => {
+        clockFrame = 0;
+        if (!clockCanRun()) return;
+        // Read the media playhead, never estimate time from an animation timer.
+        if (!clockPrevious || now - clockPrevious >= 1000 / 30 - 1) { clockPrevious = now; syncProgress(); }
+        clockFrame = requestAnimationFrame(tickClock);
+    };
+    updateClock = () => {
+        cancelAnimationFrame(clockFrame); clockFrame = 0; clockPrevious = 0;
+        syncProgress();
+        if (clockCanRun()) clockFrame = requestAnimationFrame(tickClock);
+    };
+    document.addEventListener('visibilitychange', updateClock);
+    window.addEventListener('pagehide', () => { clockPageAway = true; updateClock(); });
+    window.addEventListener('pageshow', () => { clockPageAway = false; updateClock(); });
 
     const loadTrack = (index, autoPlay = false, shouldLoadMedia = true) => {
         if (!playlist.length) return;
@@ -1324,7 +1345,7 @@ function initMusicPlayer() {
         musicStage?.setConsoleOpen(open);
         panel.classList.toggle('active', open);
         panel.inert = !open;
-        if (!musicStage) { lyricsController?.setOpen(open); visualizerController?.setOpen(open); }
+        if (!musicStage) { clockPresented = open; updateClock(); lyricsController?.setOpen(open); visualizerController?.setOpen(open); }
         backdrop?.classList.toggle('active', open);
         document.body.classList.toggle('music-is-open', open);
         if (wasOpen !== open) {
@@ -1428,17 +1449,25 @@ function initMusicPlayer() {
         isSeeking = false;
         syncProgress();
     });
+    progressSlider?.addEventListener('blur', () => { isSeeking = false; syncProgress(); });
 
     audio.addEventListener('timeupdate', syncProgress);
     audio.addEventListener('seeked', syncProgress);
     audio.addEventListener('loadedmetadata', syncProgress);
+    audio.addEventListener('durationchange', syncProgress);
+    audio.addEventListener('seeking', syncProgress);
+    audio.addEventListener('loadeddata', updateClock);
+    audio.addEventListener('ended', updateClock);
+    audio.addEventListener('emptied', () => { isSeeking = false; updateClock(); });
     audio.addEventListener('play', () => {
         isPlaying = !audio.paused;
         updatePlayState();
+        updateClock();
     });
     audio.addEventListener('pause', () => {
         isPlaying = !audio.paused;
         updatePlayState();
+        updateClock();
     });
     audio.addEventListener('ended', () => {
         if (!playlist.length) return;

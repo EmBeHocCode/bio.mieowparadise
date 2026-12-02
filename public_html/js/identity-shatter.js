@@ -19,6 +19,7 @@
         let width = 1, height = 1, font = 22, baseline = 0, shards = [], style, runs = [];
         let raf = 0, timer = 0, alive = true, visible = false, seen = false;
         let hover = false, pointer = null, previous = 0, intro = -1, burst = null;
+        let layoutKey = '', dirty = true, wasActive = false;
         let seed = 42;
         const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
         const disabled = () => reduced.matches || forced.matches;
@@ -49,15 +50,20 @@
             for (const run of runs) ink.fillText(run.text, run.x, run.y);
         }
         function rebuild() {
-            stop(); root.classList.remove('is-shattering');
             style = getComputedStyle(root);
+            const key = [style.width, style.height, style.font, style.fontFamily, style.fontSize, style.fontWeight,
+                style.letterSpacing, style.textAlign, root.textContent, root.offsetLeft, root.offsetTop,
+                document.fonts.check(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`)].join('|');
+            if (options.persistent && key === layoutKey) return;
+            layoutKey = key;
+            stop(); root.classList.remove('is-shattering'); dirty = true;
             // Canvas coordinates must stay in local CSS pixels during profile FLIP.
             // A viewport rect includes its parent's animated scale and corrupts the atlas.
             width = parseFloat(style.width) || root.offsetWidth;
             height = parseFloat(style.height) || root.offsetHeight;
             // The entire profile can be collapsed while music occupies the center.
             if (!width || !height) {
-                canvas.width = canvas.height = 1; shards = [];
+                canvas.width = canvas.height = 1; shards = []; root.classList.remove('has-shard-renderer');
                 hover = false; pointer = null; intro = -1; burst = null;
                 return;
             }
@@ -76,8 +82,9 @@
                 runs = [{ text: root.firstChild.textContent, x: 0, y: baseline }];
             }
             font = parseFloat(style.fontSize); seed = 42; shards = [];
-            canvas.width = Math.ceil((width + padding * 2) * ratio);
-            canvas.height = Math.ceil((height + padding * 2) * ratio);
+            const nextWidth = Math.ceil((width + padding * 2) * ratio), nextHeight = Math.ceil((height + padding * 2) * ratio);
+            if (canvas.width !== nextWidth) canvas.width = nextWidth;
+            if (canvas.height !== nextHeight) canvas.height = nextHeight;
             canvas.style.cssText = `left:${(options.overlay ? root.offsetLeft : 0) - padding}px;top:${(options.overlay ? root.offsetTop : 0) - padding}px;width:${width + padding * 2}px;height:${height + padding * 2}px`;
             atlas.width = Math.ceil(width * ratio); atlas.height = Math.ceil(height * ratio);
             texture(true);
@@ -105,17 +112,26 @@
                 if (random() > .5) { add([a, b, d]); add([a, d, c]); }
                 else { add([a, b, c]); add([b, d, c]); }
             }
-            intro = -1; burst = null; wake();
+            intro = -1; burst = null;
+            if (options.persistent) paintStatic();
+            wake();
+        }
+        function drawAtlas() { ctx.drawImage(atlas, 0, 0, width * ratio, height * ratio, 0, 0, width, height); }
+        function paintStatic() {
+            texture(); dirty = false; wasActive = false;
+            ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.setTransform(ratio, 0, 0, ratio, padding * ratio, padding * ratio); drawAtlas();
+            root.classList.add('has-shard-renderer'); root.classList.remove('is-shattering');
         }
         function clear() {
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            root.classList.remove('is-shattering');
+            root.classList.remove('is-shattering', 'has-shard-renderer');
         }
         function stop() { cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; previous = 0; }
-        function wake() { if (ready() && !raf) { clearTimeout(timer); timer = 0; raf = requestAnimationFrame(frame); } }
+        function wake(keepTimer = false) { if (ready() && !raf) { if (!keepTimer) { clearTimeout(timer); timer = 0; } raf = requestAnimationFrame(frame); } }
         function autoplay() {
-            if (!ready() || hover) return;
+            if (!ready() || hover || timer) return;
             timer = window.setTimeout(() => {
                 timer = 0; if (!ready() || hover) return;
                 const shard = shards[Math.floor(random() * shards.length)];
@@ -138,8 +154,15 @@
                 shard.crack += (target - shard.crack) * recovery;
                 if (shard.crack > .002) active = true;
             }
-            if (!active) { clear(); previous = 0; autoplay(); return; }
-            texture(); root.classList.add('is-shattering');
+            if (!active) {
+                if (options.persistent) { if (dirty || wasActive) paintStatic(); }
+                else clear();
+                previous = 0; autoplay(); return;
+            }
+            if (!options.persistent || dirty) { texture(); dirty = false; }
+            wasActive = true;
+            if (options.persistent) root.classList.add('has-shard-renderer');
+            root.classList.add('is-shattering');
             ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.setTransform(ratio, 0, 0, ratio, padding * ratio, padding * ratio);
             const moving = [];
@@ -156,7 +179,6 @@
                 if (options.overlay) amount *= .45;
                 if (amount > .0001) moving.push({ shard, amount, origin });
             }
-            const drawAtlas = () => ctx.drawImage(atlas, 0, 0, width * ratio, height * ratio, 0, 0, width, height);
             // Keep the rest of the word as one crisp image. Only local fragments
             // need clipping/transforms, avoiding hundreds of redundant draws.
             drawAtlas();
@@ -190,7 +212,12 @@
             shatter(p.x, p.y);
         }
         function key(event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); shatter(width / 2, height / 2); } }
-        function sync() { stop(); clear(); hover = false; pointer = null; wake(); }
+        function sync() {
+            stop(); hover = false; pointer = null;
+            if (options.persistent && ready() && runs.length) paintStatic();
+            else clear();
+            wake();
+        }
         root.addEventListener('pointerenter', move); root.addEventListener('pointermove', move);
         root.addEventListener('pointerleave', leave); root.addEventListener('pointercancel', leave);
         root.addEventListener('click', click); root.addEventListener('keydown', key);
@@ -200,9 +227,13 @@
         observer.observe(root);
         const resize = new ResizeObserver(rebuild); resize.observe(root);
         document.fonts.ready.then(() => { if (alive) rebuild(); });
-        const fontsChanged = () => { if (alive) rebuild(); };
+        const fontsChanged = event => {
+            if (!alive) return;
+            if (options.overlay && event.fontfaces?.length && !event.fontfaces.some(face => style?.fontFamily.includes(face.family.replace(/["']/g, '')))) return;
+            rebuild();
+        };
         document.fonts.addEventListener('loadingdone', fontsChanged);
-        return () => {
+        const dispose = () => {
             alive = false; stop(); clear(); observer.disconnect(); resize.disconnect(); canvas.remove();
             root.removeEventListener('pointerenter', move); root.removeEventListener('pointermove', move);
             root.removeEventListener('pointerleave', leave); root.removeEventListener('pointercancel', leave);
@@ -211,6 +242,9 @@
             reduced.removeEventListener('change', sync); forced.removeEventListener('change', sync);
             document.fonts.removeEventListener('loadingdone', fontsChanged);
         };
+        dispose.rebuild = rebuild;
+        dispose.invalidate = () => { dirty = true; wake(true); };
+        return dispose;
     }
     (window.MeowTextEffects ||= {}).shatter = mount;
     function start() { const root = document.querySelector('.shiny-text--identity'); if (root && !dispose) dispose = mount(root); }

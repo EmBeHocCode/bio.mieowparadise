@@ -5,24 +5,27 @@
         const root = document.getElementById('music-title'), factory = window.MeowTextEffects;
         if (!root || !factory?.shine || !factory?.shatter) return null;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)'), forced = matchMedia('(forced-colors: active)');
-        let visible = false, pending = 0, effects = [], alive = true;
+        let visible = false, pending = 0, effects = [], alive = true, renderer = null, textValue = root.textContent;
         let presented = !!root.closest('#music-content.active') || !!root.closest('#overview-music:not([hidden])');
         root.classList.add('music-title-effects');
-        function clear() { cancelAnimationFrame(pending); pending = 0; effects.splice(0).forEach(stop => stop()); }
+        function clear() { cancelAnimationFrame(pending); pending = 0; effects.splice(0).forEach(stop => stop()); renderer = null; }
         function sync() {
-            clear();
-            if (!alive || !visible || !presented || document.hidden || reduced.matches || forced.matches) return;
+            if (!alive || !visible || !presented || document.hidden || reduced.matches || forced.matches) { clear(); return; }
+            if (effects.length) { renderer?.rebuild?.(); return; }
+            if (pending) return;
             pending = requestAnimationFrame(() => {
                 pending = 0;
                 if (!alive || !root.clientWidth || !root.querySelector('.music-title-phrase')) return;
-                effects.push(factory.shine(root, { base: [224, 222, 228], shine: [255, 255, 255] }));
-                effects.push(factory.shatter(root, { overlay: true, maxCells: 180, fps: 30,
-                    colors: ['#e0dee4', '#e6e4e9', '#eceaef', '#f2f0f5', '#f9f8fb', '#ffffff'] }));
+                renderer = factory.shatter(root, { overlay: true, persistent: true, maxCells: 140,
+                    colors: ['#e0dee4', '#e6e4e9', '#eceaef', '#f2f0f5', '#f9f8fb', '#ffffff'] });
+                effects.push(factory.shine(root, { base: [224, 222, 228], shine: [255, 255, 255],
+                    externalRenderer: !!renderer.invalidate, onPaint: renderer.invalidate }));
+                effects.push(renderer);
             });
         }
         // Only direct phrase replacement means a new title. The shard renderer's
         // baseline probes live inside phrases and never retrigger this observer.
-        const text = new MutationObserver(sync); text.observe(root, { childList: true });
+        const text = new MutationObserver(() => { const next = root.textContent; if (next !== textValue) { textValue = next; clear(); } sync(); }); text.observe(root, { childList: true });
         const view = new IntersectionObserver(entries => { visible = entries.some(entry => entry.isIntersecting); sync(); }); view.observe(root);
         const presentation = event => { presented = !!event.detail?.visible; sync(); };
         document.addEventListener('visibilitychange', sync);

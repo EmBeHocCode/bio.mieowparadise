@@ -56,6 +56,21 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
             return { steps: new Set(frames.map(f => f.values[index])).size, duration: full.time - frames[0].time, monotonic: frames.every((f, i) => !i || f.values[index] >= frames[i-1].values[index]) };
         }));
         fades.forEach(f => { assert.ok(f.steps >= 6 && f.duration >= 600 && f.monotonic, JSON.stringify(f)); });
+        // Detached video can report frozen playback statistics even while its
+        // media clock advances. Texture uploads must keep following the clock.
+        const uploadsBefore = await page.evaluate(() => { fxVideos.forEach(video => Object.defineProperty(video, 'getVideoPlaybackQuality', { configurable: true, value: () => ({ totalVideoFrames: 7, droppedVideoFrames: 0 }) })); return fxUploads.length; });
+        await page.waitForTimeout(1100);
+        assert.ok(await page.evaluate(n => fxUploads.length > n + 9, uploadsBefore), 'Frozen stats must not freeze the FX texture');
+        await page.evaluate(() => {
+            const video = fxVideos[0], time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+            window.fxLoopRepaired = false;
+            Object.defineProperty(video, 'currentTime', { configurable: true,
+                get() { return fxLoopRepaired ? time.get.call(video) : video.duration; },
+                set(value) { if (value === 0) fxLoopRepaired = true; time.set.call(video, value); }
+            });
+        });
+        await page.waitForFunction(() => fxLoopRepaired, null, { timeout: 2000 });
+        await page.evaluate(() => { delete fxVideos[0].currentTime; });
         await page.evaluate(() => fxVideos.forEach(v => v.pause()));
         const colors = [];
         for (const color of ['#ffffff', '#8b155b', '#b00000', '#63126a']) {
@@ -79,6 +94,6 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         assert.ok(await page.evaluate(count => fxFades.slice(count, count+3).every(f => f.values.every(v => v < .15)), count));
         await page.evaluate(() => effects.dispose());
         assert.equal(await page.locator('.artwork-effects-canvas').count(), 0);
-        console.log(JSON.stringify({ passed: true, maxUploadsPerPaint, fades, colors, pauseAndResume: true, transparentBackground: true }));
+        console.log(JSON.stringify({ passed: true, maxUploadsPerPaint, fades, colors, frozenStatsSafe: true, endStallRepaired: true, pauseAndResume: true, transparentBackground: true }));
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

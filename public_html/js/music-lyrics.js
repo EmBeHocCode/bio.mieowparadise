@@ -121,7 +121,7 @@
 
         function put(node, value, animate = false, force = false) {
             if (node.textContent === value && !force) return;
-            const motion = animate && !reduced.matches && open && !document.hidden;
+            const motion = animate && !reduced.matches && !window.MeowMotionProfile?.lite && open && !document.hidden;
             if (motion && node === current && node.textContent && value) {
                 const ghost = node.cloneNode(true);
                 ghost.removeAttribute('data-lyric-line');

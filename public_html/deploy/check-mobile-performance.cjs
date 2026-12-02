@@ -14,7 +14,8 @@ const root = path.resolve(__dirname, '..');
     const engine = process.env.BIO_ENGINE === 'webkit' ? webkit : chromium;
     const browser = await engine.launch({ headless: true, ...(engine === chromium ? { ...(process.env.BIO_BROWSER ? { executablePath: process.env.BIO_BROWSER } : {}), args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] } : {}) });
     try {
-        const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+        const full = process.env.BIO_FULL_FX === '1';
+        const page = await browser.newPage({ viewport: { width: full ? 1440 : 390, height: 1000 }, deviceScaleFactor: full ? 2 : 3, isMobile: !full, hasTouch: !full });
         const errors = [], requests = [];
         page.on('pageerror', e => errors.push(e.message));
         page.on('request', r => requests.push(r.url()));
@@ -23,7 +24,7 @@ const root = path.resolve(__dirname, '..');
         await page.route('**/api/public/visits', r => r.fulfill({ json: { count: 1 } }));
         await page.route('**/lyrics/mobile-performance.lrc', r => r.fulfill({ contentType: 'text/plain; charset=utf-8', body: '[00:00.00]Lời kiểm tra giữ tên bài và điều khiển hiển thị.\n' }));
         await page.addInitScript(() => {
-            window.__videos = []; window.__glyphDraws = 0; window.__fxDraws = 0;
+            window.__videos = []; window.__glyphDraws = 0; window.__fxDraws = 0; window.__codeDraws = 0;
             const make = document.createElement.bind(document);
             document.createElement = (name, ...args) => { const el = make(name, ...args); if (name === 'video') __videos.push(el); return el; };
             const attempts = new WeakSet(), play = HTMLMediaElement.prototype.play;
@@ -35,6 +36,8 @@ const root = path.resolve(__dirname, '..');
             CanvasRenderingContext2D.prototype.fillText = function (...args) { __glyphDraws++; return fill.apply(this, args); };
             const draw = WebGLRenderingContext.prototype.drawArrays;
             WebGLRenderingContext.prototype.drawArrays = function (...args) { if (this.canvas.classList.contains('artwork-effects-canvas')) __fxDraws++; return draw.apply(this, args); };
+            const code = WebGL2RenderingContext.prototype.drawArrays;
+            WebGL2RenderingContext.prototype.drawArrays = function (...args) { if (this.canvas.classList.contains('letter-glitch-canvas')) __codeDraws++; return code.apply(this, args); };
         });
         if (process.env.BIO_TRACE_RESIZE) await page.addInitScript(() => {
             window.__resizeCalls = []; window.__resizeLoops = [];
@@ -57,6 +60,44 @@ const root = path.resolve(__dirname, '..');
         await page.locator('audio').evaluate(a => { a.pause(); a.currentTime = 60; });
         await page.waitForFunction(() => !document.querySelector('audio').seeking);
         await page.evaluate(() => MeowProfileLayout.setMusicHidden(false, { motion: false }));
+        if (!full) {
+            await page.waitForFunction(() => document.querySelector('.artwork-effects-still'));
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => MeowMotionProfile.lite), true);
+            assert.equal(await page.locator('.artwork-effects-canvas,.identity-shards,.music-title-shards').count(), 0);
+            assert.equal(await page.locator('#section-particles').getAttribute('data-renderer'), 'disabled-mobile');
+            assert.equal(await page.locator('#global-letter-glitch').getAttribute('data-motion'), 'static');
+            const before = await page.evaluate(() => ({ glyphs: __glyphDraws, code: __codeDraws }));
+            await page.locator('audio').evaluate(a => { a.pause(); a.muted = false; a.volume = 1; });
+            await page.locator('#music-play-pause').click();
+            const audioAnalysisSupported = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
+            if (audioAnalysisSupported) await page.waitForFunction(() => document.getElementById('music-visualizer').dataset.state === 'playing');
+            await page.waitForTimeout(1000);
+            assert.deepEqual(await page.evaluate(() => ({ glyphs: __glyphDraws, code: __codeDraws })), before, 'No decorative text or code animation while music plays');
+            assert.equal(await page.evaluate(() => __videos.length), 0, 'Mobile never creates FX video decoders');
+            for (const width of [320, 390, 768]) {
+                await page.setViewportSize({ width, height: 1000 }); await page.waitForTimeout(150);
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+                assert.equal(await page.locator('.music-info').evaluate(el => getComputedStyle(el).opacity), '1');
+            }
+            const color = await page.locator('.artwork-effects-still').evaluate(el => getComputedStyle(el).backgroundColor);
+            await page.evaluate(() => applyAccentTheme('#15d9c5'));
+            assert.notEqual(await page.locator('.artwork-effects-still').evaluate(el => getComputedStyle(el).backgroundColor), color, 'Static FX still follows the selected color');
+            await page.evaluate(() => MeowProfileLayout.setMusicHidden(true, { motion: false }));
+            await page.evaluate(() => MeowProfileLayout.setMusicHidden(false, { motion: false }));
+            assert.equal(await page.locator('.artwork-effects-still').count(), 1);
+            assert.ok(!requests.some(url => /musiceffect\/.*\.(?:mp4|gif)(?:\?|$)/.test(url)), 'Mobile requests no animated FX media');
+            assert.equal(await page.locator('audio').count(), 1);
+            assert.deepEqual(errors, []);
+            if (process.env.BIO_QA_OUTPUT) {
+                await fs.mkdir(process.env.BIO_QA_OUTPUT, { recursive: true });
+                await page.setViewportSize({ width: 390, height: 1000 }); await page.waitForTimeout(150);
+                await page.locator('#overview-music').screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'mobile-lite-music.png') });
+            }
+            console.log(JSON.stringify({ passed: true, engine: engine.name(), profile: 'lite', audioAnalysisSupported, zeroFxVideos: true, staticCode: true, noShatterCanvases: true, spectrumRetained: audioAnalysisSupported, colorAndReopen: true, responsive: true, errors }));
+            return;
+        }
         await page.waitForFunction(() => __videos.length === 3);
         await page.waitForTimeout(600);
         assert.ok(await page.evaluate(() => __videos.every(v => v.paused && v.readyState === 0)), 'Initial rejected plays leave cold video elements');
@@ -76,10 +117,9 @@ const root = path.resolve(__dirname, '..');
             blur: getComputedStyle(document.getElementById('section-particles')).backdropFilter,
             sources: __videos.map(v => v.currentSrc)
         }));
-        assert.ok(budget.fx.width <= budget.fx.css * .82);
-        assert.ok(budget.letter.width <= budget.letter.css + 1 && budget.particle.width <= budget.particle.css + 1);
-        assert.equal(budget.blur, 'none');
-        assert.ok(budget.sources.every(url => url.includes('-mobile.mp4')));
+        assert.ok(budget.fx.width <= budget.fx.css + 1);
+        assert.ok(budget.letter.width <= budget.letter.css * 1.5 + 1 && budget.particle.width <= budget.particle.css * 1.25 + 1);
+        assert.ok(budget.sources.every(url => url.includes('-lite.mp4')));
         await page.locator('audio').evaluate(a => { a.pause(); a.muted = false; a.volume = 1; });
         await page.locator('#music-play-pause').click();
         const audioAnalysisSupported = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
@@ -89,7 +129,7 @@ const root = path.resolve(__dirname, '..');
         assert.equal(await page.locator('#overview-music-slot').evaluate(el => el.style.getPropertyValue('--artwork-beat-scale')), '', 'Beat must not dirty the title/control ancestor');
         assert.equal(await page.locator('#overview-music').evaluate(el => el.style.getPropertyValue('--artwork-beat-scale')), '');
         if (audioAnalysisSupported) assert.ok(await page.locator('.music-cover').evaluate(el => Number(el.style.getPropertyValue('--artwork-beat-scale')) > 1));
-        for (const width of [320, 390, 768]) {
+        for (const width of [1024, 1440]) {
             await page.setViewportSize({ width, height: 900 });
             await page.waitForTimeout(120);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
@@ -110,6 +150,16 @@ const root = path.resolve(__dirname, '..');
         await page.waitForTimeout(150);
         await page.evaluate(() => __loseFx.restoreContext());
         await page.waitForFunction(n => __fxDraws > n + 2 && document.querySelector('.artwork-effects-canvas.is-ready'), lostAt);
+        await page.setViewportSize({ width: 390, height: 1000 });
+        await page.waitForFunction(() => document.querySelector('.artwork-effects-still') && !document.querySelector('.artwork-effects-canvas'));
+        assert.ok(await page.evaluate(() => __videos.every(v => v.paused)), 'Full-to-lite releases desktop video playback');
+        assert.equal(await page.locator('.music-title-shards').count(), 0);
+        await page.setViewportSize({ width: 1440, height: 1000 });
+        await page.waitForFunction(() => __videos.length === 6 && document.querySelector('.artwork-effects-canvas'));
+        await page.waitForTimeout(500);
+        await page.locator('#overview-music').click({ position: { x: 25, y: 25 } });
+        await page.waitForFunction(() => __videos.slice(-3).every(v => !v.paused && v.readyState >= 2));
+        assert.equal(await page.locator('.artwork-effects-still').count(), 0);
         assert.equal(await page.locator('audio').count(), 1);
         assert.ok(!requests.some(url => /musiceffect\/.*\.gif(?:\?|$)/.test(url)));
         if (errors.length && process.env.BIO_TRACE_RESIZE) console.error(JSON.stringify(await page.evaluate(() => __resizeLoops)));
@@ -120,6 +170,6 @@ const root = path.resolve(__dirname, '..');
             await page.waitForTimeout(250);
             await page.locator('#overview-music').screenshot({ path: path.join(process.env.BIO_QA_OUTPUT, 'mobile-optimized-music.png') });
         }
-        console.log(JSON.stringify({ passed: true, engine: engine.name(), audioAnalysisSupported, initialPlayRecovery: true, cachedGlyphs: true, budget, noAncestorBeatWrites: true, hiddenDecodersStop: true, visibilityResume: true, contextRestored: true, responsive: true, oneAudio: true, errors }));
+        console.log(JSON.stringify({ passed: true, engine: engine.name(), audioAnalysisSupported, initialPlayRecovery: true, cachedGlyphs: true, budget, noAncestorBeatWrites: true, hiddenDecodersStop: true, visibilityResume: true, contextRestored: true, fullLiteFull: true, responsive: true, oneAudio: true, errors }));
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

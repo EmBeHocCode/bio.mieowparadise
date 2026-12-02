@@ -1,6 +1,18 @@
 /* One transparent compositor, three small video textures, no SVG video filters. */
 (() => {
     window.createArtworkEffects = ({ card, host, halo }) => {
+        if (window.MeowMotionProfile?.lite) {
+            const still = document.createElement('div'), network = document.createElement('div');
+            still.className = 'artwork-effects-still'; network.className = 'artwork-network-still';
+            still.setAttribute('aria-hidden', 'true'); network.setAttribute('aria-hidden', 'true');
+            card.prepend(still); halo.append(network);
+            return {
+                setVisible(value) { still.hidden = network.hidden = !value; },
+                setRunning() { still.dataset.state = 'static'; },
+                resize() {}, setTracking() {},
+                dispose() { still.remove(); network.remove(); }
+            };
+        }
         const canvas = document.createElement('canvas'); canvas.className = 'artwork-effects-canvas';
         canvas.setAttribute('aria-hidden', 'true'); card.prepend(canvas);
         const events = new AbortController(), compact = matchMedia('(max-width: 767px), (pointer: coarse)');
@@ -21,6 +33,7 @@
             return video;
         });
         const uploaded = [-1, -1, -1], fadeStart = [-1, -1, -1], uploadAt = [-Infinity, -Infinity, -Infinity];
+        const mediaTimes = [-1,-1,-1], progressAt = [0,0,0], recoveryAt = [-Infinity,-Infinity,-Infinity];
         let uploadCursor = 0;
         const layerFade = (index, now) => {
             if (fadeStart[index] < 0) fadeStart[index] = now;
@@ -117,13 +130,24 @@
         function frame(now) {
             raf = 0; if (!running || disposed || lost) return;
             const interval = 1000 / (gl ? compact.matches ? 16 : 20 : 12);
+            videos.forEach((video, index) => {
+                if (mediaTimes[index] !== video.currentTime) { mediaTimes[index] = video.currentTime; progressAt[index] = now; }
+                // Repair media backends parked at the last frame of a loop.
+                // Normal playback and intentionally paused video are untouched.
+                if (!video.paused && !video.seeking && video.readyState >= 2 && Number.isFinite(video.duration) && video.duration > 0 &&
+                    video.currentTime >= video.duration - .04 && now - progressAt[index] > 350 && now - recoveryAt[index] > 1500) {
+                    recoveryAt[index] = now;
+                    try { video.currentTime = 0; } catch { /* The decoder may be temporarily unseekable. */ }
+                }
+            });
             if (gl) {
                 // Upload one fresh video frame per browser paint, instead of
                 // blocking the audio/UI with three uploads in the same paint.
                 for (let offset = 0; offset < videos.length; offset++) {
                     const index = (uploadCursor + offset) % videos.length, video = videos[index];
-                    const decoded = video.getVideoPlaybackQuality?.().totalVideoFrames;
-                    const stamp = decoded > 0 ? decoded : Math.floor(video.currentTime * (compact.matches ? 16 : 24));
+                    // Playback statistics may be stale for detached video.
+                    // They must never gate texture freshness.
+                    const stamp = Math.floor(video.currentTime * (compact.matches ? 16 : 24));
                     if (video.readyState < 2 || uploaded[index] === stamp || now - uploadAt[index] < interval - 1) continue;
                     gl.activeTexture(gl.TEXTURE0 + index); gl.bindTexture(gl.TEXTURE_2D, textures[index]);
                     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); uploaded[index] = stamp; uploadAt[index] = now; } catch { /* Keep the last valid texture. */ }
@@ -150,6 +174,7 @@
         }
         function setRunning(value) {
             if (running === value || disposed) return; running=value;last=0;
+            mediaTimes.fill(-1); progressAt.fill(performance.now());
             timers.forEach(clearTimeout);timers=[];
             if (!value) { cancelAnimationFrame(raf);raf=0;videos.forEach(v=>v.pause());canvas.dataset.state='paused';return; }
             fadeStart.fill(-1); ready = false; canvas.classList.remove('is-ready');

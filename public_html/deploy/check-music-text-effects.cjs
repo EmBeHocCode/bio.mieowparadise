@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         page.on('pageerror', e => errors.push(e.message));
         await page.route('**/api/public/site', route => route.fulfill({ json: { version: String(version), config } }));
         await page.route('**/api/public/events', route => route.abort());
+        await page.route(/\.lrc(?:\?|$)/, route => route.fulfill({ contentType: 'text/plain; charset=utf-8', body: '[00:00.00]Lời dùng kiểm tra bố cục và font chữ.\n' }));
         await page.route('**/*.ttf', route => route.fulfill({ contentType: 'font/ttf', path: path.join(root, decodeURIComponent(new URL(route.request().url()).pathname)) }));
         await page.addInitScript(() => {
             window.__textCanvases = [];
@@ -40,10 +41,14 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                     }, mode);
                     await page.waitForFunction(() => !document.documentElement.classList.contains('profile-layout-moving'));
                     await page.locator('#music-title').evaluate(el => el.scrollIntoView({block:'nearest', inline:'nearest'}));
-                    if (mode === 'album') await page.waitForFunction(() => document.querySelector('.artwork-effects-canvas'));
-                    await page.waitForFunction(() => document.querySelector('.music-title-shards')?.width > 1);
-                    await page.locator('#music-title').dispatchEvent('click', { detail: 0 });
-                    await page.waitForFunction(() => document.getElementById('music-title').classList.contains('is-shattering'));
+                    if (mode === 'album') await page.waitForFunction(() => document.querySelector('.artwork-effects-canvas,.artwork-effects-still'));
+                    const lite = await page.evaluate(() => MeowMotionProfile.lite);
+                    if (!lite) {
+                        try { await page.waitForFunction(() => document.querySelector('.music-title-shards')?.width > 1); }
+                        catch (error) { console.error(JSON.stringify({width,mode,title,state:await page.evaluate(()=>({profile:document.documentElement.dataset.motionProfile,scene:document.getElementById('overview-music').dataset.instrumentalScene,phase:document.getElementById('music-lyrics').dataset.lyricPhase,visible:getComputedStyle(document.getElementById('music-title')).visibility,opacity:getComputedStyle(document.querySelector('.music-info')).opacity,rect:document.getElementById('music-title').getBoundingClientRect().toJSON()}))}));throw error; }
+                        await page.locator('#music-title').dispatchEvent('click', { detail: 0 });
+                        await page.waitForFunction(() => document.getElementById('music-title').classList.contains('is-shattering'));
+                    }
                     await page.waitForTimeout(100);
                     const sample = await page.evaluate(() => {
                         const title = document.getElementById('music-title'), spans = [...title.querySelectorAll('.music-title-phrase')], rows = [...new Set(spans.map(s => s.offsetTop))];
@@ -56,12 +61,13 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                         }
                         return { text: title.textContent, titleFont: getComputedStyle(title).fontFamily, lyricFont: getComputedStyle(document.querySelector('.music-lyric-current')).fontFamily,
                             rows: rows.length, inkPerRow, layers: document.querySelectorAll('.music-title-shards').length, directChildren: title.children.length, phrases: spans.length,
-                            canvasHeight: canvas.height, canvasWidth: canvas.width, overflow: document.documentElement.scrollWidth > innerWidth+1,
-                            network: getComputedStyle(document.querySelector('.artwork-effects-canvas')).zIndex,
+                            canvasHeight: canvas?.height || 0, canvasWidth: canvas?.width || 0, overflow: document.documentElement.scrollWidth > innerWidth+1,
+                            network: getComputedStyle(document.querySelector('.artwork-effects-canvas,.artwork-effects-still')).zIndex,
                             foreground: getComputedStyle(document.getElementById('overview-music-slot')).zIndex, originalName: document.querySelector('.shiny-text--identity').textContent };
                     });
-                    assert.equal(sample.text, title); assert.equal(sample.layers, 1); assert.equal(sample.directChildren, sample.phrases);
-                    assert.ok(sample.rows <= 3 && sample.inkPerRow.length === sample.rows && sample.inkPerRow.every(n => n > 30), JSON.stringify({ width, mode, ...sample }));
+                    assert.equal(sample.text, title); assert.equal(sample.layers, lite ? 0 : 1); assert.equal(sample.directChildren, sample.phrases);
+                    assert.ok(sample.rows <= 3, JSON.stringify({ width, mode, ...sample }));
+                    if (!lite) assert.ok(sample.inkPerRow.length === sample.rows && sample.inkPerRow.every(n => n > 30), JSON.stringify({ width, mode, ...sample }));
                     assert.ok(sample.titleFont.includes('Bungee Shade') && sample.lyricFont.includes('Tapestry'));
                     assert.equal(sample.overflow, false); assert.equal(sample.originalName, config.profile.displayName);
                     if (mode === 'album') assert.ok(Number(sample.network) < Number(sample.foreground));
@@ -69,6 +75,8 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                 }
             }
         }
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await page.waitForFunction(() => document.querySelector('.music-title-shards'));
         await page.evaluate(() => applyAccentTheme('#f01063'));
         const pink = await page.locator('.music-title-shards').evaluate(c => getComputedStyle(c).filter);
         await page.evaluate(() => applyAccentTheme('#15d9c5'));

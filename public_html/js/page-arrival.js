@@ -7,7 +7,7 @@
         skip = sessionStorage.getItem('bio_skip_arrival_once') === '1' || localStorage.getItem('bio_owner_intro_disabled') === '1';
         sessionStorage.removeItem('bio_skip_arrival_once');
     } catch { /* The entrance is optional. */ }
-    if (skip || reduced.matches || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+    if (skip || reduced.matches || window.MeowMotionProfile?.lite || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
     const events = new AbortController(), targets = [], timers = new Set();
     let finished = false, revealing = false;
     const on = (node, name, fn, options = {}) => node.addEventListener(name, fn, { ...options, signal: events.signal });

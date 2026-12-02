@@ -211,6 +211,7 @@ const link = gl => {
 
 
   function mountLetterGlitch(container, canvas) {
+    const lite = !!window.MeowMotionProfile?.lite;
     const settingsRef = { current: {
       colors: ['#F01063', '#15D9C5'],
       baseColor: '#FFFFFF',
@@ -221,15 +222,15 @@ const link = gl => {
       density: 0.9,
       baseOpacity: 0.32,
       glitchAmount: 0.5,
-      speed: navigator.connection?.saveData ? 0.5 : 1,
+      speed: lite ? 0 : navigator.connection?.saveData ? 0.5 : 1,
       smooth: true,
-      interactive: true,
+      interactive: !lite,
       cursorRadius: 85,
       clickEffect: 'tear',
       flow: 0.64,
       edgeFade: 0,
       centerFade: 0,
-      intro: true,
+      intro: !lite,
       backgroundColor: undefined,
       dpr: undefined
     }};
@@ -289,9 +290,9 @@ const link = gl => {
     };
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let reduce = motionQuery.matches;
+    let reduce = motionQuery.matches || lite;
     const compactQuery = window.matchMedia('(max-width: 768px), (pointer: coarse)');
-    const frameInterval = () => 1000 / (navigator.connection?.saveData ? 18 : compactQuery.matches ? 24 : 40);
+    const frameInterval = () => 1000 / (navigator.connection?.saveData ? 18 : compactQuery.matches ? 24 : 30);
     const view = { width: 1, height: 1, ratio: 1 };
     const grid = { cols: 0, rows: 0, cellW: 0, cellH: 0, originX: 0, originY: 0, atlasColumns: 1 };
     const pointer = { x: 0, y: 0, sx: 0, sy: 0, tx: 0, ty: 0, inside: false, presence: 0, stir: 0, fresh: true };
@@ -901,6 +902,7 @@ const link = gl => {
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (container.dataset.arrivalReady !== 'true') container.dataset.arrivalReady = 'true';
+      if (lite) { last = 0; return; }
       if (document.documentElement.classList.contains('page-arriving') &&
           !document.documentElement.classList.contains('page-arrival-backgrounds')) { last = 0; return; }
 
@@ -922,7 +924,7 @@ const link = gl => {
     const resize = () => {
       const s = settingsRef.current;
       const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
-      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, compactQuery.matches ? 1 : 2);
+      const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, compactQuery.matches ? 1 : 1.5);
       if (view.width === width && view.height === height && view.ratio === ratio && grid.cols) return;
       view.width = width; view.height = height; view.ratio = ratio;
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
@@ -947,11 +949,13 @@ const link = gl => {
     };
 
     const onPointerMove = event => {
+      if (lite) return;
       locate(event);
       wake();
     };
 
     const onPointerDown = event => {
+      if (lite) return;
       locate(event);
       const s = settingsRef.current;
       if ((event.button !== undefined && event.button !== 0) || !pointer.inside || s.clickEffect === 'none' || reduce || !count) return;
@@ -980,7 +984,7 @@ const link = gl => {
     };
 
     const onMotion = () => {
-      reduce = motionQuery.matches;
+      reduce = motionQuery.matches || lite;
       if (reduce) {
         introLeft = false;
         walkers.length = 0;
@@ -1039,6 +1043,8 @@ const link = gl => {
     document.fonts?.addEventListener?.('loadingdone', onFonts);
     resize();
 
+    container.dataset.motion = lite ? 'static' : 'animated';
+
 
     return () => {
       alive = false;
@@ -1090,6 +1096,7 @@ const link = gl => {
     dispose = null;
   });
   window.addEventListener('pageshow', start);
+  document.addEventListener('bio:motionprofilechange', () => { dispose?.(); dispose = null; start(); });
   document.addEventListener('bio:arrivalend', () => setTimeout(start, 0), { once: true });
   container.querySelector('canvas').addEventListener('webglcontextrestored', () => {
     dispose?.();

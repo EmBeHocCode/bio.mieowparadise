@@ -239,6 +239,7 @@
             orbitHost = null; orbitAngle = orbitSpeed = orbitOpacity = 0;
         }
         function updateOrbit(dt, playing, loudness) {
+            if (window.MeowMotionProfile?.lite) { if (orbitHost) resetOrbit(); return false; }
             const host = document.getElementById('music-cover');
             if (host !== orbitHost) { resetOrbit(); orbitHost = host; }
             if (!host) return false;

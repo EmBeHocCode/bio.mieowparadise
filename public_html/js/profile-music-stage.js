@@ -31,7 +31,7 @@
             host.style.setProperty('--artwork-art-height', `${Math.ceil(size * maxScale + 24)}px`);
             effects?.resize();
         }
-        function canRunEffects() { return artworkVisible && artworkInView && !document.hidden && !reduced.matches && !disposed && (!audio || audio.readyState >= 2 || !!audio.error); }
+        function canRunEffects() { const lite = window.MeowMotionProfile?.lite; return artworkVisible && artworkInView && !document.hidden && (!reduced.matches || lite) && !disposed && (lite || !audio || audio.readyState >= 2 || !!audio.error); }
         function cancelEffectsStart() {
             clearTimeout(effectsTimer); effectsTimer = 0;
             if (effectsIdle) window.cancelIdleCallback?.(effectsIdle);
@@ -57,9 +57,9 @@
                         effects = window.createArtworkEffects?.({ card:host.closest('#overview-music'),host,halo });
                         effects?.setVisible(true); effects?.setRunning(true);
                     };
-                    if (window.requestIdleCallback) effectsIdle = window.requestIdleCallback(start, { timeout: 800 });
+                    if (!window.MeowMotionProfile?.lite && window.requestIdleCallback) effectsIdle = window.requestIdleCallback(start, { timeout: 800 });
                     else start();
-                }, 600);
+                }, window.MeowMotionProfile?.lite ? 0 : 600);
             }
         }
         function volumeLabel() {
@@ -119,6 +119,7 @@
         });
         backgroundView.observe(host.closest('#overview-music'));
         document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
+        document.addEventListener('bio:motionprofilechange', () => { cancelEffectsStart(); effects?.dispose(); effects = null; syncBackground(); }, { signal: events.signal });
         audio?.addEventListener('loadeddata', syncBackground, { signal: events.signal });
         audio?.addEventListener('error', syncBackground, { signal: events.signal });
         document.addEventListener('bio:contentchange', fitHalo, { signal: events.signal });

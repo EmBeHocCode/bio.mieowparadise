@@ -1,5 +1,17 @@
 # Music/mobile rendering optimization — 2026-12-03
 
+## Current default: lightweight mobile, animated desktop
+
+`motion-profile.js` selects `lite` at <=767px or for a coarse primary pointer. Mobile uses a single static render of the original code background; particles and identity/song-name shard/sweep renderers are not mounted. Music decoration uses two static layers, with the existing background poster and an SVG alpha mask wrapping the existing network poster. No video FX element or animated FX request is created. Black network pixels are masked out rather than showing a square backing. Static tint still follows the palette. Mobile skips the intro, cover sheen/orbit, floating console and per-line lyric blur; the real audio spectrum, cover pulse, lyric text, seeking/volume, Profile drag and Ins layout remain.
+
+Desktop keeps all three animated FX layers. Texture freshness follows the media clock rather than playback-stat counters, which can be stale for detached video. A video parked at its final frame for >350ms is sought to zero, with a 1.5s recovery cooldown; intentional pauses and ordinary playback are left alone. The code background runs at 30 fps with DPR capped at 1.5; particles use DPR <=1.25. Motion-profile changes dispose/rebuild affected decoration so resizing back to desktop restores animation.
+
+Current tests: default `node deploy/check-mobile-performance.cjs` checks zero video allocation/requests, static code/text while real music plays, spectrum (when Web Audio exists), palette/reopen and 320/390/768px layout. With `BIO_FULL_FX=1` it checks full desktop decoder lifecycle, context loss/restoration and full→lite→full switching. `check-artwork-layers.cjs` additionally injects stale frame statistics and an end-of-loop stall; uploads must continue and the end stall must recover. `check-music-text-effects.cjs` checks 18 size/layout combinations using animated desktop text and static mobile text.
+
+## Earlier optimization, measured at release 7500632
+
+The measurements and smaller mobile-video transfer below document the preceding optimization, before the owner requested removing mobile animation. Those video variants are retained for recovery but are not requested by the current mobile default.
+
 ## Verified bottlenecks and changes
 
 - `identity-shatter.js` re-shaped the Bungee Shade title on every shine repaint. Cache a white glyph atlas on text/font/layout changes, recolor its alpha mask with `source-in`, and reuse the original fragment geometry. Both identity and song-name motion keep their appearance. Phone text motion is capped at 30 paints/s; fonts and text sizes are unchanged. Defer the title fitter's ResizeObserver writes to RAF: WebKit reported a resize-observer delivery loop when fitting the newly loaded font changed the observed title height. The regression test now passes without that error on both engines.

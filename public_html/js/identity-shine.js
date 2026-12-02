@@ -105,11 +105,13 @@
     }
     (window.MeowTextEffects ||= {}).shine = mount;
     function start() {
+        if (window.MeowMotionProfile?.lite) return;
         const root = document.querySelector('.shiny-text--identity');
         if (root && !dispose) dispose = mount(root);
     }
     window.addEventListener('pagehide', () => { dispose?.(); dispose = null; });
     window.addEventListener('pageshow', start);
+    document.addEventListener('bio:motionprofilechange', () => { dispose?.(); dispose = null; start(); });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
     else start();
 })();

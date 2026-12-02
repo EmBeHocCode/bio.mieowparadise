@@ -28,3 +28,17 @@ assert.equal(phase('[00:00]Vocal\n[00:08]', 40).kind, 'unknown');
 assert.equal(phase('[00:00]♪ Nhạc dạo', 2).kind, 'unknown', 'An all-placeholder file must not hide the player');
 assert.equal(phase('[00:00]Vocal\n[00:08]', 12).end, 40);
 console.log('8 instrumental phase checks passed');
+assert.equal(phase('[00:00]Vocal\n[00:04]\n[00:14]Next', 4.3).focus, false);
+assert.equal(phase('[00:00]Vocal\n[00:04]\n[00:14]Next', 7).focus, true);
+assert.equal(phase('[00:00]Vocal\n[00:04]\n[00:14]Next', 13.2).focus, false);
+assert.equal(phase('[00:00]Vocal\n[00:04]\n[00:14]Next', 14).focus, false);
+console.log('4 vocal-boundary guard checks passed');
+const reported = fs.readFileSync(require('node:path').join(__dirname, '../assets/music/Remix-music/03-doanduyenbolo-remix.lrc'), 'utf8');
+for (const time of [279, 280, 290, 310, 330, 334.42, 334.43, 335]) {
+  const current = phase(reported, time, 394.14);
+  assert.equal(current.focus, false, `Reported vocals at ${time}s must keep the full column`);
+  assert.notEqual(current.kind, 'instrumental');
+}
+assert.equal(phase(reported, 285, 394.14).kind, 'unknown');
+assert.equal(phase('[00:00][Unverified]', 2).focus, false);
+console.log('10 uncertain-passage regression checks passed');

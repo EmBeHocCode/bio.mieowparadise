@@ -1052,6 +1052,7 @@ function initMusicPlayer() {
         isSeeking = false;
         currentTrackIndex = (index + playlist.length) % playlist.length;
         const track = playlist[currentTrackIndex];
+        audio.dispatchEvent(new CustomEvent('bio:musictrackchange', { detail: { id: track.id, version: mediaVersion } }));
         lyricsController?.setTrack(track);
 
         if (shouldLoadMedia) {

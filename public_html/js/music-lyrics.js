@@ -33,17 +33,26 @@
         const marker = String(text || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[♪♫\[\]().]/g, '').trim().toLowerCase();
         return /^(?:instrumental|nhac dao|dao nhac|music break|interlude)$/.test(marker);
     }
+    // An audited uncertain passage must not be treated as a silent break.
+    function isUnverified(text) { return /^\[unverified\]$/i.test(String(text || '').trim()); }
     function phaseAt(lines, time, duration = Infinity) {
-        const unknown = { kind: 'unknown', index: -1, start: 0, end: 0 };
-        if (!Array.isArray(lines) || !lines.some(line => line.text && !isInstrumental(line.text)) || !Number.isFinite(time) || time < 0 || Number.isFinite(duration) && duration > 0 && time >= duration) return unknown;
+        const unknown = { kind: 'unknown', index: -1, start: 0, end: 0, focus: false };
+        if (!Array.isArray(lines) || !lines.some(line => line.text && !isInstrumental(line.text) && !isUnverified(line.text)) || !Number.isFinite(time) || time < 0 || Number.isFinite(duration) && duration > 0 && time >= duration) return unknown;
         let low = 0, high = lines.length;
         while (low < high) { const middle = (low + high) >> 1; if (lines[middle].start <= time) low = middle + 1; else high = middle; }
         const index = low - 1;
         // Before an unmarked first cue is unknown, not proof of an instrumental.
         if (index < 0) return unknown;
         const cue = lines[index];
-        return { kind: !cue.text || isInstrumental(cue.text) ? 'instrumental' : 'vocal', index, start: cue.start,
-            end: lines[index + 1]?.start ?? (Number.isFinite(duration) && duration > 0 ? duration : Infinity) };
+        const instrumental = !cue.text || isInstrumental(cue.text);
+        const end = lines[index + 1]?.start ?? (Number.isFinite(duration) && duration > 0 ? duration : Infinity);
+        if (isUnverified(cue.text)) return { kind: 'unknown', index, start: cue.start, end, focus: false };
+        const nextVocal = lines[index + 1]?.text && !isInstrumental(lines[index + 1].text);
+        // Empty cues can sit on the last syllable: leave a safety margin, and
+        // reveal the complete column before the next timestamped vocal starts.
+        const focusStart = cue.start + (!cue.text ? 1 : 0), focusEnd = end - (nextVocal ? 1 : 0);
+        return { kind: instrumental ? 'instrumental' : 'vocal', index, start: cue.start, end,
+            focus: instrumental && end - cue.start >= 6 && time >= focusStart && time < focusEnd };
     }
     window.MeowLrc = Object.freeze({ parse: parseLrc, phaseAt, isInstrumental });
     const copy = {
@@ -75,7 +84,7 @@
         const next = element.querySelector('[data-lyric-line="next"]');
         const events = new AbortController();
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-        let track = null, lines = [], state = 'idle';
+        let track = null, trackId = null, lines = [], state = 'idle';
         let open = false, disposed = false, version = 0, pending = null;
         let renderedCue = null, outgoing = null;
         let phase = { kind: 'unknown', index: -1, start: 0, end: 0 }, phaseKey = '';
@@ -83,11 +92,11 @@
         const text = () => copy[document.documentElement.lang.startsWith('en') ? 'en' : 'vi'];
         const stop = () => { pending?.abort(); pending = null; };
         function publishPhase(next, reset = false) {
-            const key = `${next.kind}/${next.start}/${next.end}/${reset}`;
+            const key = `${next.kind}/${next.start}/${next.end}/${next.focus}/${reset}/${state}`;
             phase = next; element.dataset.lyricPhase = next.kind;
             if (key === phaseKey) return;
             phaseKey = key;
-            element.dispatchEvent(new CustomEvent('bio:lyricphasechange', { bubbles: true, detail: { ...next, reset } }));
+            element.dispatchEvent(new CustomEvent('bio:lyricphasechange', { bubbles: true, detail: { ...next, reset, state } }));
         }
 
         function stopTransitions() {
@@ -146,10 +155,11 @@
             const cue = `${index}:${active}:${text().instrumental}`;
             const changed = cue !== renderedCue;
             if (changed) { stopTransitions(); renderedCue = cue; }
-            put(previous, index >= 0 ? lines[active ? index - 1 : index]?.text || '' : '', changed);
-            put(current, active ? lines[index].text : text().instrumental, changed, changed);
+            const display = value => isUnverified(value) ? '' : value || '';
+            put(previous, index >= 0 ? display(lines[active ? index - 1 : index]?.text) : '', changed);
+            put(current, active ? lines[index].text : nextPhase.kind === 'unknown' ? '…' : text().instrumental, changed, changed);
             current.classList.toggle('is-instrumental', !active);
-            put(next, lines[index + 1]?.text || '', changed);
+            put(next, display(lines[index + 1]?.text), changed);
             element.dataset.lineIndex = active ? String(index) : '-1';
         }
 
@@ -203,8 +213,11 @@
 
         const controller = {
             get phase() { return phase; },
+            get trackId() { return trackId; },
+            get state() { return state; },
             updateTime: sync,
             setTrack(value) {
+                trackId = value?.id ?? null;
                 stop();
                 stopTransitions(); renderedCue = null;
                 version++;

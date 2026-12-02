@@ -216,8 +216,31 @@
             };
         }
 
+        let orbitHost = null, orbitAngle = 0, orbitSpeed = 0, orbitOpacity = 0;
+        function resetOrbit() {
+            orbitHost?.style.removeProperty('--cover-orbit-angle');
+            orbitHost?.style.removeProperty('--cover-orbit-opacity');
+            orbitHost = null; orbitAngle = orbitSpeed = orbitOpacity = 0;
+        }
+        function updateOrbit(dt, playing, loudness) {
+            const host = document.getElementById('music-cover');
+            if (host !== orbitHost) { resetOrbit(); orbitHost = host; }
+            if (!host) return false;
+            const strength = playing ? Math.min(1, loudness * audio.volume * (gain?.gain.value ?? 1)) : 0;
+            const activity = Math.min(1, strength * 12);
+            const targetSpeed = playing ? (12 + strength * 100 + pulse * 110) * activity : 0;
+            orbitSpeed = playing ? orbitSpeed + (targetSpeed - orbitSpeed) * (1 - Math.exp(-dt / .08)) : 0;
+            orbitAngle = (orbitAngle + orbitSpeed * dt) % 360;
+            const opacity = (.35 + strength * .65) * activity;
+            orbitOpacity += (opacity - orbitOpacity) * (1 - Math.exp(-dt / .09));
+            if (orbitOpacity < .001) orbitOpacity = 0;
+            host.style.setProperty('--cover-orbit-angle', `${orbitAngle.toFixed(2)}deg`);
+            host.style.setProperty('--cover-orbit-opacity', orbitOpacity.toFixed(3));
+            return orbitOpacity > 0;
+        }
+
         function rest(state = 'idle') {
-            cancelFrame(); resetBeat(); levels.fill(0); peaks.fill(0);
+            cancelFrame(); resetBeat(); resetOrbit(); levels.fill(0); peaks.fill(0);
             tipFlex.fill(0);
             bassAverage = rmsAverage = pulse = 0;
             splitField?.reset();
@@ -324,6 +347,7 @@
                 moving ||= levels[i] > 0 || peaks[i] > 0;
             }
             moving = updateBeat(dt, playing, loudness) || moving;
+            moving = updateOrbit(dt, playing, loudness) || moving;
             canvas.dataset.state = playing ? 'playing' : 'paused';
             draw();
             if (playing || moving) raf = requestAnimationFrame(frame);

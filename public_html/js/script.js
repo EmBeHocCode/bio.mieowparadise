@@ -738,7 +738,7 @@ function initMusicPlayer() {
 
     if (!audio || !toggleBtn) return;
     audio.crossOrigin = 'anonymous';
-    const coverController = window.createMusicCoverController?.(document.getElementById('music-cover-image'));
+    const coverController = window.createMusicCoverController?.(document.getElementById('music-cover-image'), { audio });
     const lyricsController = window.createMusicLyricsController?.({ audio, element: document.getElementById('music-lyrics') });
 
     let playlist = [];
@@ -1050,7 +1050,6 @@ function initMusicPlayer() {
         isSeeking = false;
         currentTrackIndex = (index + playlist.length) % playlist.length;
         const track = playlist[currentTrackIndex];
-        coverController?.setTrack(track.id, track.title);
         lyricsController?.setTrack(track);
 
         if (shouldLoadMedia) {
@@ -1060,6 +1059,7 @@ function initMusicPlayer() {
             audio.removeAttribute('src');
             audio.load();
         }
+        coverController?.setTrack(track.id, track.title);
 
         if (titleEl) {
             titleEl.textContent = track.title;

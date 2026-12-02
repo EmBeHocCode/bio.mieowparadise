@@ -1,5 +1,13 @@
 /* Optional inline artwork presentation. The full console and classic view keep their layout. */
 .music-volume-toggle { display: none; }
+.overview-player { isolation: isolate; }
+.overview-artwork-background {
+    position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px);
+    object-fit: cover; border-radius: inherit; pointer-events: none; z-index: -1;
+    opacity: .32; mix-blend-mode: screen;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000b 54%, #0008 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000b 54%, #0008 100%);
+}
 html[data-profile-view="overview"][data-overview-music="shown"][data-music-layout="album"] .sidebar-wrapper { width: min(760px, 100%); }
 html[data-profile-view="overview"][data-music-layout="album"] .overview-player { padding: 18px 22px; }
 html[data-profile-view="overview"][data-music-layout="album"] #overview-music-slot {

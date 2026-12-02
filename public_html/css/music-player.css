@@ -41,6 +41,16 @@ body:has(.music-player.active) .theme-manager-panel.active { z-index: 1008; }
     width: var(--cover-image-width, 100%); height: var(--cover-image-height, 100%);
     max-width: none; max-height: none; object-fit: contain; image-rendering: auto;
 }
+.music-cover .music-cover-outgoing { z-index: 1; pointer-events: none; }
+/* Only this thin ring is visible; its center is cut out over the cover. */
+.music-player .music-cover::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit;
+    padding: 1.5px; pointer-events: none; opacity: var(--cover-orbit-opacity, 0);
+    background: conic-gradient(from var(--cover-orbit-angle, 0deg), transparent 0deg 235deg, var(--effect-accent-color) 285deg, #ffffff 325deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+}
 /* Reflective sweep stays inside the rounded artwork; no glow outside the image. */
 .music-player .music-cover::after {
     content: ""; position: absolute; inset: 0; z-index: 1;

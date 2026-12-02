@@ -29,16 +29,18 @@ test('small and non-square managed covers fill the frame; each saved scale appli
 async function create(fetcher, options = {}) {
     const requests = [];
     const window = { addEventListener() {}, removeEventListener() {}, ...options.window };
-    const image = { src: coverFolder + 'avt1.png', alt: '', addEventListener() {}, removeEventListener() {}, ...options.image };
+    const image = Object.assign(new EventTarget(), { src: coverFolder + 'avt1.png', alt: '', ...options.image });
+    const audio = Object.assign(new EventTarget(), { currentTime: 0, paused: false });
     const document = Object.assign(new EventTarget(), { baseURI: base });
     vm.runInNewContext(readFileSync(new URL('../js/image-framing.js', import.meta.url), 'utf8'), { window });
     vm.runInNewContext(source, {
         window, document, URL, AbortController, setTimeout, clearTimeout,
         fetch: async (url, options) => { requests.push(url); return fetcher(url, options); },
     });
-    const controller = window.createMusicCoverController(image);
+    const controller = window.createMusicCoverController(image, { audio });
     await new Promise(resolve => setImmediate(resolve));
-    return { image, controller, requests, window, document };
+    const seek = seconds => { audio.currentTime = seconds; audio.dispatchEvent(new Event('timeupdate')); };
+    return { image, controller, requests, window, document, audio, seek };
 }
 
 test('static cover catalog works under a GitHub project subpath without PHP', async () => {
@@ -67,15 +69,94 @@ test('catalog cannot select external, parent, hidden or executable paths', async
     controller.dispose();
 });
 
-test('covers stay stable per track and do not repeat before the available bag is exhausted', async () => {
-    const { image, controller } = await create(() => response([{ file: 'a.png' }, { file: 'b.png' }]));
-    controller.setTrack('one', 'One');
-    const first = image.src;
-    controller.setTrack('two', 'Two');
-    assert.notEqual(image.src, first);
-    controller.setTrack('one', 'One');
-    assert.equal(image.src, first);
+test('each track keeps two distinct covers; all images are used before repeating across tracks', async () => {
+    const { image, controller, seek } = await create(() => response(['a','b','c','d','e','f'].map(file => ({ file: file + '.png' }))));
+    const pairs = [];
+    for (const id of ['one', 'two', 'three']) {
+        seek(0); controller.setTrack(id, id);
+        const first = image.src;
+        seek(9.99); assert.equal(image.src, first);
+        seek(10); const second = image.src; assert.notEqual(second, first);
+        seek(20); assert.equal(image.src, first);
+        pairs.push([first, second]);
+    }
+    assert.equal(new Set(pairs.flat()).size, 6);
+    seek(0); controller.setTrack('two', 'Two'); assert.equal(image.src, pairs[1][0]);
+    seek(30); assert.equal(image.src, pairs[1][1]);
     controller.dispose();
+});
+
+test('an odd-sized pool uses its final unused image before refilling and never duplicates within a pair', async () => {
+    const { image, controller, seek } = await create(() => response(['a','b','c','d','e'].map(file => ({ file: file + '.png' }))));
+    const drawn = [];
+    for (const id of ['one', 'two', 'three']) {
+        seek(0); controller.setTrack(id, id); drawn.push(image.src);
+        seek(10); assert.notEqual(image.src, drawn.at(-1)); drawn.push(image.src);
+    }
+    assert.equal(new Set(drawn.slice(0, 5)).size, 5);
+    assert.ok(drawn.slice(0, 5).includes(drawn[5]));
+    controller.dispose();
+});
+
+test('one available image stays stable; pause, seek, clear and disposal do not run a wall-clock slideshow', async () => {
+    const { image, controller, audio, seek } = await create(() => response([{ file: 'only.png' }]));
+    controller.setTrack('one', 'One'); const source = image.src;
+    audio.paused = true; seek(10); assert.equal(image.src, source);
+    seek(0); assert.equal(image.src, source);
+    controller.clearTrack(); seek(30); assert.ok(image.src.endsWith('cover-placeholder.svg'));
+    controller.setTrack('one', 'One'); assert.equal(image.src, source);
+    controller.dispose(); seek(20); assert.equal(image.src, source);
+});
+
+test('new managed images retire old shortage duplicates while keeping the first stable pair', async () => {
+    const covers = ['a','b'].map(id => ({ id, url: `https://media.example/${id}.png` }));
+    const { image, controller, seek, document } = await create(() => response([]), { window: { MeowLiveContent: { config: { covers } } } });
+    const pair = id => { seek(0); controller.setTrack(id, id); const a = image.src; seek(10); return [a, image.src]; };
+    const first = pair('one'); pair('two'); pair('three');
+    covers.push(...['c','d','e','f'].map(id => ({ id, url: `https://media.example/${id}.png` })));
+    document.dispatchEvent(new Event('bio:coverschange'));
+    const updated = [pair('one'), pair('two'), pair('three')];
+    assert.deepEqual(updated[0], first);
+    assert.equal(new Set(updated.flat()).size, 6);
+    covers.splice(0, covers.length, ...covers.filter(cover => cover.url !== image.src));
+    document.dispatchEvent(new Event('bio:coverschange'));
+    assert.ok(covers.some(cover => cover.url === image.src));
+    controller.dispose();
+});
+
+test('a slow preload from a skipped track cannot replace the active track artwork', async () => {
+    const probes = [];
+    class Probe { constructor() { probes.push(this); } decode() { return Promise.resolve(); } }
+    const { image, controller, seek } = await create(() => response(['a','b','c','d'].map(file => ({ file: file + '.png' }))), { window: { Image: Probe } });
+    controller.setTrack('one', 'One'); const stale = probes[0];
+    controller.setTrack('two', 'Two'); const active = probes[2];
+    await active.onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(image.src, active.src);
+    await stale.onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(image.src, active.src);
+    seek(10); const second = probes[3];
+    seek(0);
+    await second.onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(image.src, active.src);
+    controller.dispose();
+});
+
+test('failed preloads are replaced from unused images and clearing a track cancels pending swaps', async () => {
+    const probes = [];
+    class Probe { constructor() { probes.push(this); } decode() { return Promise.resolve(); } }
+    const fixture = await create(() => response(['a','b','c'].map(file => ({ file: file + '.png' }))), { window: { Image: Probe } });
+    fixture.controller.setTrack('one', 'One');
+    const failed = probes[0]; failed.onerror();
+    await new Promise(resolve => setImmediate(resolve));
+    const replacement = probes[1];
+    await replacement.onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.notEqual(fixture.image.src, failed.src);
+    assert.equal(fixture.image.src, replacement.src);
+    fixture.seek(10); const pending = probes[2];
+    fixture.controller.clearTrack();
+    await pending.onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.ok(fixture.image.src.endsWith('cover-placeholder.svg'));
+    fixture.controller.dispose();
 });
 
 test('empty catalogs preserve initial artwork; clearing a track uses the placeholder', async () => {

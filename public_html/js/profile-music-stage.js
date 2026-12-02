@@ -12,6 +12,25 @@
         const transport = volumeButton?.parentElement;
         let volumeCompact = false, volumeOpen = false;
         let consoleOpen = false, visible = null, inlineWidth = 0;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        let artworkBackground = null, artworkVisible = false, artworkInView = true;
+        function syncBackground() {
+            if (artworkVisible && !artworkBackground) {
+                artworkBackground = document.createElement('video');
+                artworkBackground.className = 'overview-artwork-background';
+                artworkBackground.muted = true; artworkBackground.loop = true;
+                artworkBackground.playsInline = true; artworkBackground.preload = 'none';
+                artworkBackground.disablePictureInPicture = true;
+                artworkBackground.setAttribute('aria-hidden', 'true');
+                artworkBackground.poster = new URL('./assets/musiceffect/bg-fx-poster.jpg', document.baseURI).href;
+                artworkBackground.src = new URL('./assets/musiceffect/bg-fx.mp4', document.baseURI).href;
+                host.closest('#overview-music').prepend(artworkBackground);
+            }
+            if (!artworkBackground) return;
+            artworkBackground.hidden = !artworkVisible;
+            if (artworkVisible && artworkInView && !document.hidden && !reduced.matches) void artworkBackground.play().catch(() => {});
+            else artworkBackground.pause();
+        }
         function volumeLabel() {
             if (!volumeButton || !volumeInput) return;
             const percent = `${Math.round(Number(volumeInput.value) * 100)}%`;
@@ -41,6 +60,7 @@
             if (inline) host.style.minHeight = '';
             const spectrum = nodes.find(node => node.id === 'music-visualizer');
             const layout = inline && document.documentElement.dataset.musicLayout === 'album' ? 'split' : 'bars';
+            artworkVisible = layout === 'split'; syncBackground();
             volumeCompact = layout === 'split';
             setVolumeOpen(false); volumeLabel();
             if (spectrum && spectrum.dataset.layout !== layout) {
@@ -57,6 +77,14 @@
             }
         });
         size.observe(host);
+        const backgroundView = new IntersectionObserver(entries => {
+            artworkInView = entries.some(entry => entry.isIntersecting); syncBackground();
+        });
+        backgroundView.observe(host.closest('#overview-music'));
+        document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
+        reduced.addEventListener('change', syncBackground, { signal: events.signal });
+        window.addEventListener('pagehide', () => artworkBackground?.pause(), { signal: events.signal });
+        window.addEventListener('pageshow', syncBackground, { signal: events.signal });
         document.addEventListener('bio:profileviewchange', sync, { signal: events.signal });
         volumeButton?.addEventListener('click', () => setVolumeOpen(!volumeOpen, true), { signal: events.signal });
         volumeInput?.addEventListener('input', volumeLabel, { signal: events.signal });
@@ -76,7 +104,7 @@
         sync();
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { events.abort(); size.disconnect(); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); artworkBackground?.pause(); artworkBackground?.remove(); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

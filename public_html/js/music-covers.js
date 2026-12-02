@@ -1,5 +1,7 @@
-/* Folder-driven covers; unique per track until the available image bag is used. */
+/* Two stable random covers per track; reuse starts only after the image bag runs out. */
 (() => {
+    const SWAP_SECONDS = 10;
+    const TRANSITION_MS = 950;
     const extensions = /\.(png|jpe?g|webp|gif|avif)$/i;
     const folder = new URL('./assets/cover-png/', document.baseURI);
     const catalog = new URL('catalog.json', folder);
@@ -13,21 +15,78 @@
         return copy;
     };
 
-    window.createMusicCoverController = (image) => {
+    window.createMusicCoverController = (image, { audio = null } = {}) => {
         if (!image) return null;
         const frame = image.parentElement;
-        let fitMode = 'cover', zoom = 1, panX = 0, panY = 0;
-        function fitCover() {
-            if (!frame || !image.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        let displayedCover = null, outgoing = null, animations = [];
+        let generation = 0, desiredSource = '', pageAway = false;
+        const loaded = new Map();
+        function fitImage(node, cover) {
+            if (!frame || !node.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
+            const fitMode = cover?.fit === 'contain' ? 'contain' : 'cover';
+            const zoom = Math.max(.5, Math.min(3, Number(cover?.scale) || 1));
             // Fill small images too; preserve aspect ratio and clip inside the frame.
             const factor = fitMode === 'contain' ? Math.min : Math.max;
-            const scale = factor(frame.clientWidth / image.naturalWidth, frame.clientHeight / image.naturalHeight) * zoom;
+            const scale = factor(frame.clientWidth / node.naturalWidth, frame.clientHeight / node.naturalHeight) * zoom;
             const dpr = window.devicePixelRatio || 1;
-            image.style.setProperty('--cover-image-width', `${Math.floor(image.naturalWidth * scale * dpr) / dpr}px`);
-            image.style.setProperty('--cover-image-height', `${Math.floor(image.naturalHeight * scale * dpr) / dpr}px`);
-            const g = window.MeowImageFraming?.geometry(image.naturalWidth, image.naturalHeight, frame.clientWidth, frame.clientHeight, { fit: fitMode, scale: zoom, x: panX, y: panY });
-            image.style.setProperty('--cover-image-x', `${g?.x || 0}px`);
-            image.style.setProperty('--cover-image-y', `${g?.y || 0}px`);
+            node.style.setProperty('--cover-image-width', `${Math.floor(node.naturalWidth * scale * dpr) / dpr}px`);
+            node.style.setProperty('--cover-image-height', `${Math.floor(node.naturalHeight * scale * dpr) / dpr}px`);
+            const g = window.MeowImageFraming?.geometry(node.naturalWidth, node.naturalHeight, frame.clientWidth, frame.clientHeight, { fit: fitMode, scale: zoom, x: cover?.x || 0, y: cover?.y || 0 });
+            node.style.setProperty('--cover-image-x', `${g?.x || 0}px`);
+            node.style.setProperty('--cover-image-y', `${g?.y || 0}px`);
+        }
+        function fitCover() {
+            fitImage(image, displayedCover);
+            if (outgoing) fitImage(outgoing.node, outgoing.cover);
+        }
+        function finishTransition() {
+            animations.forEach(animation => animation.cancel()); animations = [];
+            outgoing?.node.remove(); outgoing = null;
+        }
+        function preload(source) {
+            if (!window.Image) return Promise.resolve(true);
+            if (!loaded.has(source)) loaded.set(source, new Promise(resolve => {
+                const probe = new window.Image(); probe.decoding = 'async';
+                probe.onload = async () => { try { await probe.decode?.(); } catch {} resolve(true); };
+                probe.onerror = () => resolve(false);
+                probe.src = source;
+            }));
+            return loaded.get(source);
+        }
+        function show(cover) {
+            const source = cover?.src || placeholder;
+            image.alt = `Ảnh bìa: ${current.title}`;
+            if (image.src === source) {
+                const changed = displayedCover !== cover;
+                if (desiredSource !== source) generation++;
+                displayedCover = cover; desiredSource = source;
+                if (changed) fitCover();
+                return;
+            }
+            if (desiredSource === source) return;
+            desiredSource = source;
+            const token = ++generation;
+            const swap = () => {
+                if (disposed || token !== generation || !current) return;
+                finishTransition();
+                if (displayedCover && !reduced?.matches && !document.hidden && !pageAway && image.complete && image.naturalWidth && image.cloneNode && image.animate) {
+                    const node = image.cloneNode(false);
+                    node.removeAttribute('id'); node.alt = ''; node.setAttribute('aria-hidden', 'true');
+                    node.classList.add('music-cover-outgoing');
+                    outgoing = { node, cover: displayedCover }; frame.appendChild(node);
+                }
+                displayedCover = cover; image.src = source; fitCover();
+                if (!outgoing) return;
+                const options = { duration: TRANSITION_MS, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
+                const fade = outgoing.node.animate([{ opacity: 1, scale: 1, filter: 'blur(0px)' }, { opacity: 0, scale: 1.035, filter: 'blur(3px)' }], options);
+                const reveal = image.animate([{ scale: 1.025, filter: 'blur(3px)' }, { scale: 1, filter: 'blur(0px)' }], options);
+                const transition = outgoing;
+                animations = [fade, reveal];
+                Promise.all(animations.map(a => a.finished.catch(() => {}))).then(() => { if (outgoing === transition) finishTransition(); });
+            };
+            if (!window.Image || source === placeholder) swap();
+            else void preload(source).then(ok => { if (!ok) rejectSource(source); else swap(); });
         }
         const fitObserver = frame && window.ResizeObserver ? new ResizeObserver(fitCover) : null;
         fitObserver?.observe(frame);
@@ -39,32 +98,41 @@
         let files = [], bag = [], last = null, current = null;
         let signature = '', lastFetch = 0, request = null, disposed = false;
 
-        function pick(key) {
-            if (assignments.has(key)) return assignments.get(key);
-            if (!files.length) return null;
-            if (!bag.length) {
-                bag = shuffle(files);
+        function take(excluded) {
+            let index = bag.length - 1;
+            while (index >= 0 && excluded.has(bag[index].file)) index--;
+            if (index < 0) {
+                bag = shuffle(files.filter(file => !excluded.has(file.file)));
                 // Do not repeat the last cover immediately across bag boundaries.
                 if (bag.length > 1 && bag[bag.length - 1].file === last) {
                     [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
                 }
+                index = bag.length - 1;
             }
-            const cover = bag.pop();
-            assignments.set(key, cover);
+            const cover = index < 0 ? null : bag.splice(index, 1)[0];
+            if (!cover) return null;
             last = cover.file;
             return cover;
         }
 
-        function paint() {
+        function pick(key) {
+            if (!files.length) return [];
+            const pair = assignments.get(key) || [];
+            while (pair.length < Math.min(2, files.length)) {
+                const cover = take(new Set(pair.map(file => file.file)));
+                if (!cover) break;
+                pair.push(cover);
+            }
+            assignments.set(key, pair);
+            return pair;
+        }
+
+        function paint(time = audio?.currentTime || 0) {
             if (!current || disposed) return;
-            const cover = pick(current.id);
-            fitMode = cover?.fit === 'contain' ? 'contain' : 'cover';
-            zoom = Math.max(.5, Math.min(3, Number(cover?.scale) || 1));
-            panX = cover?.x || 0; panY = cover?.y || 0;
-            const source = cover ? cover.src : placeholder;
-            image.alt = `Ảnh bìa: ${current.title}`;
-            if (image.src !== source) image.src = source;
-            fitCover();
+            const pair = pick(current.id);
+            const slot = Math.floor(Math.max(0, time) / SWAP_SECONDS) % (pair.length || 1);
+            show(pair[slot]);
+            pair.forEach(cover => { void preload(cover.src).then(ok => { if (!ok) rejectSource(cover.src); }); });
         }
 
         async function readCatalog(response) {
@@ -128,43 +196,52 @@
                     signature = nextSignature;
                     files = next;
                     const byName = new Map(next.map(file => [file.file, file]));
-                    assignments.forEach((file, key) => {
-                        if (byName.has(file.file)) assignments.set(key, byName.get(file.file));
-                        else assignments.delete(key);
+                    assignments.forEach((pair, key) => {
+                        assignments.set(key, pair.map(file => byName.get(file.file)).filter(Boolean));
                     });
-                    const assignedNames = new Set([...assignments.values()].map(file => file.file));
+                    const assignedNames = new Set([...assignments.values()].flat().map(file => file.file));
                     bag = shuffle(files.filter(file => !assignedNames.has(file.file)));
                     // If extra pictures arrive after a shortage, retire duplicate
                     // assignments as spare images become available. Keep unique ones.
                     let spares = bag.length;
                     const seen = new Set();
-                    assignments.forEach((file, key) => {
-                        if (seen.has(file.file) && spares > 0) { assignments.delete(key); spares--; }
-                        else seen.add(file.file);
+                    assignments.forEach((pair, key) => {
+                        assignments.set(key, pair.filter(file => {
+                            if (seen.has(file.file) && spares > 0) { spares--; return false; }
+                            seen.add(file.file); return true;
+                        }));
                     });
                 } else {
                     // Keep track assignments while refreshing changed image contents.
                     const byName = new Map(next.map(file => [file.file, file]));
                     files = next;
                     bag = bag.map(file => byName.get(file.file)).filter(Boolean);
-                    assignments.forEach((file, key) => assignments.set(key, byName.get(file.file)));
+                    assignments.forEach((pair, key) => assignments.set(key, pair.map(file => byName.get(file.file)).filter(Boolean)));
                 }
                 paint();
         }
         const refreshManaged = () => refresh(true);
 
-        function onError() {
-            if (disposed || image.src === placeholder) return;
-            const source = image.src;
+        function rejectSource(source) {
+            if (disposed || source === placeholder || failed.has(source)) return;
             failed.add(source);
             files = files.filter(file => file.src !== source);
             bag = bag.filter(file => file.src !== source);
-            assignments.forEach((file, key) => { if (file.src === source) assignments.delete(key); });
+            assignments.forEach((pair, key) => assignments.set(key, pair.filter(file => file.src !== source)));
+            if (desiredSource === source) { desiredSource = ''; generation++; }
             paint();
         }
-        const onPageHide = () => request?.abort();
-        const onPageShow = event => { if (event.persisted) refresh(true); };
+        const onError = () => rejectSource(image.src);
+        const onTime = () => paint();
+        const onVisibility = () => { if (document.hidden) finishTransition(); else paint(); };
+        const onPageHide = () => { pageAway = true; request?.abort(); finishTransition(); };
+        const onPageShow = event => { pageAway = false; if (event.persisted) refresh(true); paint(); };
         image.addEventListener('error', onError);
+        audio?.addEventListener('timeupdate', onTime);
+        audio?.addEventListener('seeked', onTime);
+        audio?.addEventListener('emptied', onTime);
+        reduced?.addEventListener('change', finishTransition);
+        document.addEventListener('visibilitychange', onVisibility);
         document.addEventListener('bio:coverschange', refreshManaged);
         window.addEventListener('pagehide', onPageHide);
         window.addEventListener('pageshow', onPageShow);
@@ -172,23 +249,30 @@
         return {
             clearTrack(title = '') {
                 current = null;
-                fitMode = 'cover'; zoom = 1; panX = panY = 0;
+                generation++; desiredSource = ''; finishTransition(); displayedCover = null;
                 image.alt = title;
                 image.src = placeholder;
                 fitCover();
             },
             setTrack(id, title) {
+                const changed = current?.id !== id;
                 current = { id, title };
-                if (files.length || signature) paint();
+                if (files.length || signature) paint(changed ? 0 : audio?.currentTime || 0);
                 else image.alt = `Ảnh bìa: ${title}`;
                 refresh();
             },
             dispose() {
                 disposed = true; request?.abort();
+                generation++; finishTransition(); loaded.clear();
                 fitObserver?.disconnect();
                 image.removeEventListener('load', fitCover);
                 window.removeEventListener('resize', fitCover);
                 image.removeEventListener('error', onError);
+                audio?.removeEventListener('timeupdate', onTime);
+                audio?.removeEventListener('seeked', onTime);
+                audio?.removeEventListener('emptied', onTime);
+                reduced?.removeEventListener('change', finishTransition);
+                document.removeEventListener('visibilitychange', onVisibility);
                 document.removeEventListener('bio:coverschange', refreshManaged);
                 window.removeEventListener('pagehide', onPageHide);
                 window.removeEventListener('pageshow', onPageShow);

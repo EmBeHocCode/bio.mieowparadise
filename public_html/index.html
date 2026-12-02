@@ -49,26 +49,12 @@
     <link rel="stylesheet" href="./css/music-select.css?v=1-themed-playlists">
     <link rel="stylesheet" href="./css/page-arrival.css?v=3-profile-identity">
     <link rel="stylesheet" href="./css/profile-layout.css?v=5-icon-actions">
-    <link rel="stylesheet" href="./css/music-artwork.css?v=10-natural-fx-safe-framing">
+    <link rel="stylesheet" href="./css/music-artwork.css?v=11-lightweight-compositor">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
     <link rel="stylesheet" href="./css/owner-images.css?v=2-no-image-flash">
 </head>
 
 <body>
-    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none">
-        <defs>
-            <filter id="music-artwork-tint" color-interpolation-filters="sRGB">
-                <feFlood flood-color="var(--effect-accent-color)" result="artwork-tint" />
-                <feComposite in="SourceGraphic" in2="artwork-tint" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" />
-            </filter>
-            <filter id="music-water-tint" color-interpolation-filters="sRGB">
-                <feColorMatrix in="SourceGraphic" type="saturate" values="0" result="water-luma" />
-                <feFlood flood-color="var(--effect-accent-color)" result="water-tint" />
-                <feComposite in="water-luma" in2="water-tint" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="water-colored" />
-                <feComposite in="SourceGraphic" in2="water-colored" operator="arithmetic" k1="0" k2=".8" k3=".2" k4="0" />
-            </filter>
-        </defs>
-    </svg>
     <div class="page-arrival-mist" aria-hidden="true"></div>
 
     <!-- Fixed taskbar; popup controls keep their existing theme/language IDs. -->
@@ -974,7 +960,8 @@
     <script src="./js/music-spectrum-field.js?v=5-direct-audio-groups"></script>
     <script src="./js/music-visualizer.js?v=8-independent-fx-motion"></script>
     <script src="./js/owner-location.js?v=1-owner-area"></script>
-    <script src="./js/profile-music-stage.js?v=9-natural-fx-safe-framing"></script>
+    <script src="./js/artwork-effects.js?v=1-single-compositor"></script>
+    <script src="./js/profile-music-stage.js?v=10-single-fx-layer"></script>
     <script src="./js/script.js?v=2-cover-pair-audio"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>

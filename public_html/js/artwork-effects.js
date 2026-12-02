@@ -1,0 +1,137 @@
+/* One transparent compositor, three small video textures, no SVG video filters. */
+(() => {
+    window.createArtworkEffects = ({ card, host, halo }) => {
+        const canvas = document.createElement('canvas'); canvas.className = 'artwork-effects-canvas';
+        canvas.setAttribute('aria-hidden', 'true'); card.prepend(canvas);
+        const events = new AbortController(), compact = matchMedia('(max-width: 767px), (pointer: coarse)');
+        const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+        const ctx = gl ? null : canvas.getContext('2d');
+        if (!gl && !ctx) { canvas.remove(); return null; }
+        let disposed = false, running = false, lost = false, raf = 0, last = 0, width = 1, height = 1;
+        let program, buffer, textures = [], uniforms = {}, ready = false;
+        let rect = [0, 0, 1, 1], tint = [1, 1, 1], timers = [];
+        const names = ['bg-fx-lite', 'nebula-fx-lite', 'network-fx-lite'];
+        const videos = names.map(name => {
+            const video = document.createElement('video');
+            video.muted = video.defaultMuted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
+            video.disablePictureInPicture=true;
+            video.src = new URL(`./assets/musiceffect/${name}.mp4`, document.baseURI).href;
+            return video;
+        });
+        const uploaded = [-1, -1, -1];
+        function setupGL() {
+            const shader = (type, source) => {
+                const value = gl.createShader(type); gl.shaderSource(value, source); gl.compileShader(value);
+                if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error('Artwork shader unavailable');
+                return value;
+            };
+            const vs = shader(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.5);gl_Position=vec4(p,0.,1.);}');
+            const fs = shader(gl.FRAGMENT_SHADER, `precision mediump float;
+                varying vec2 uv;uniform sampler2D bg;uniform sampler2D neb;uniform sampler2D net;
+                uniform vec2 view;uniform vec2 bgSize;uniform vec2 nebSize;uniform vec4 netRect;
+                uniform vec3 tint;uniform float beat;uniform vec3 loaded;
+                vec2 cover(vec2 q,vec2 size){float a=view.x/view.y;float b=size.x/size.y;return(q-.5)*vec2(min(1.,a/b),min(1.,b/a))+.5;}
+                float light(vec4 c){return max(0.,(c.r-.012)/.988);}
+                void main(){
+                    float b=light(texture2D(bg,cover(uv,bgSize)))*.32*(1.-.47*uv.x)*loaded.x;
+                    float n=light(texture2D(neb,cover((uv-.5)/beat+.5,nebSize)))*.20*(1.-.47*uv.x)*loaded.y;
+                    vec2 q=(uv-netRect.xy)/netRect.zw;float h=0.;
+                    if(q.x>=0.&&q.x<=1.&&q.y>=0.&&q.y<=1.)h=min(1.,light(texture2D(net,q))*1.7)*.72*loaded.z;
+                    float alpha=1.-(1.-b)*(1.-n)*(1.-h);
+                    gl_FragColor=vec4(tint,alpha);
+                }`);
+            program = gl.createProgram(); gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
+            gl.deleteShader(vs); gl.deleteShader(fs);
+            if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('Artwork program unavailable');
+            gl.useProgram(program); buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+            const position = gl.getAttribLocation(program, 'p'); gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+            for (const name of ['view','bgSize','nebSize','netRect','tint','beat','loaded']) uniforms[name] = gl.getUniformLocation(program, name);
+            textures = videos.map((_, index) => {
+                const texture = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + index); gl.bindTexture(gl.TEXTURE_2D, texture);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+                gl.uniform1i(gl.getUniformLocation(program, ['bg','neb','net'][index]), index); return texture;
+            });
+            uploaded.fill(-1);
+        }
+        if (gl) { try { setupGL(); } catch { canvas.remove(); videos.forEach(v => { v.removeAttribute('src'); v.load(); }); return null; } }
+        else canvas.style.mixBlendMode = 'screen';
+        const colorCanvas = document.createElement('canvas'); colorCanvas.width = colorCanvas.height = 1;
+        const colorPaint = colorCanvas.getContext('2d');
+        function updateTint() {
+            colorPaint.clearRect(0,0,1,1); colorPaint.fillStyle = getComputedStyle(card).getPropertyValue('--effect-accent-color') || '#fff';
+            colorPaint.fillRect(0,0,1,1); tint = [...colorPaint.getImageData(0,0,1,1).data].slice(0,3).map(v => v / 255);
+        }
+        function resize() {
+            width = Math.max(1, card.clientWidth - 2); height = Math.max(1, card.clientHeight - 2);
+            // Background decoration stays at CSS resolution; spectrum keeps its own DPR.
+            if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+            const c = canvas.getBoundingClientRect(), a = halo.getBoundingClientRect();
+            const size = parseFloat(host.style.getPropertyValue('--artwork-network-size')) || 300;
+            if (c.width && c.height) rect = [((a.x + a.width/2 - c.x)/c.width), ((a.y + a.height/2 - c.y)/c.height), size/width, size/height];
+            if (gl) gl.viewport(0,0,width,height);
+        }
+        function draw2D(beat) {
+            ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0,0,width,height);
+            ctx.globalCompositeOperation = 'screen';
+            videos.forEach((video,index) => {
+                if (video.readyState < 2) return;
+                ctx.globalAlpha = [.26,.16,.72][index];
+                if (index === 2) { const w=rect[2]*width*beat,h=rect[3]*height*beat; ctx.drawImage(video,rect[0]*width-w/2,rect[1]*height-h/2,w,h); }
+                else { const ratio=Math.max(width/video.videoWidth,height/video.videoHeight)*(index===1?beat:1),w=video.videoWidth*ratio,h=video.videoHeight*ratio;ctx.drawImage(video,(width-w)/2,(height-h)/2,w,h); }
+            });
+            ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${tint.map(v=>Math.round(v*255)).join(',')})`; ctx.fillRect(0,0,width,height);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+        function frame(now) {
+            raf = 0; if (!running || disposed || lost) return;
+            const interval = 1000 / (compact.matches ? 16 : 20);
+            if (last && now-last < interval-1) { raf=requestAnimationFrame(frame); return; } last=now;
+            const beat = Math.max(1, parseFloat(host.style.getPropertyValue('--artwork-beat-scale')) || 1);
+            if (gl) {
+                gl.useProgram(program);
+                const loaded = videos.map((video,index) => {
+                    if (video.readyState < 2) return 0;
+                    if (uploaded[index] !== video.currentTime) {
+                        gl.activeTexture(gl.TEXTURE0+index);gl.bindTexture(gl.TEXTURE_2D,textures[index]);
+                        try { gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);uploaded[index]=video.currentTime; } catch { return 0; }
+                    }
+                    return 1;
+                });
+                gl.uniform2f(uniforms.view,width,height);
+                gl.uniform2f(uniforms.bgSize,videos[0].videoWidth||640,videos[0].videoHeight||360);
+                gl.uniform2f(uniforms.nebSize,videos[1].videoWidth||400,videos[1].videoHeight||400);
+                gl.uniform4f(uniforms.netRect,rect[0]-rect[2]*beat/2,rect[1]-rect[3]*beat/2,rect[2]*beat,rect[3]*beat);
+                gl.uniform3fv(uniforms.tint,tint);gl.uniform1f(uniforms.beat,beat);gl.uniform3fv(uniforms.loaded,loaded);
+                gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+                ready ||= loaded.some(Boolean);
+            } else { draw2D(beat); ready ||= videos.some(v=>v.readyState>=2); }
+            if (ready) canvas.classList.add('is-ready');
+            raf=requestAnimationFrame(frame);
+        }
+        function setRunning(value) {
+            if (running === value || disposed) return; running=value;last=0;
+            timers.forEach(clearTimeout);timers=[];
+            if (!value) { cancelAnimationFrame(raf);raf=0;videos.forEach(v=>v.pause());canvas.dataset.state='paused';return; }
+            videos.forEach((video,index)=>timers.push(setTimeout(()=>{if(running&&!disposed)void video.play().catch(()=>{});},index*180)));
+            canvas.dataset.state=gl?'playing':'fallback';raf=requestAnimationFrame(frame);
+        }
+        const size = new ResizeObserver(resize);size.observe(card);size.observe(halo);
+        const theme = new MutationObserver(updateTint);theme.observe(document.documentElement,{attributes:true,attributeFilter:['style','class']});
+        const resumeWarmMedia = () => { if(running)videos.filter(v=>v.paused&&v.readyState>=2).forEach(v=>void v.play().catch(()=>{})); };
+        card.addEventListener('pointerdown',resumeWarmMedia,{signal:events.signal});
+        card.addEventListener('keydown',resumeWarmMedia,{signal:events.signal});
+        canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;cancelAnimationFrame(raf);raf=0;videos.forEach(v=>v.pause());},{signal:events.signal});
+        canvas.addEventListener('webglcontextrestored',()=>{
+            lost=false;
+            try { setupGL();resize();if(running){videos.forEach(v=>void v.play().catch(()=>{}));raf=requestAnimationFrame(frame);} }
+            catch { setRunning(false);canvas.hidden=true;canvas.dataset.state='unavailable'; }
+        },{signal:events.signal});
+        updateTint();resize();
+        return { setVisible(value) { canvas.hidden=!value; }, setRunning, resize,
+            dispose() { setRunning(false);disposed=true;events.abort();size.disconnect();theme.disconnect();videos.forEach(v=>{v.removeAttribute('src');v.load();v.remove();});if(gl){textures.forEach(t=>gl.deleteTexture(t));gl.deleteBuffer(buffer);gl.deleteProgram(program);}canvas.remove(); }
+        };
+    };
+})();

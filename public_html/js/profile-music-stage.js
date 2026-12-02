@@ -13,24 +13,8 @@
         let volumeCompact = false, volumeOpen = false;
         let consoleOpen = false, visible = null, inlineWidth = 0;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-        let artworkBackground = null, artworkVisible = false, artworkInView = true;
+        let effects = null, halo = null, artworkVisible = false, artworkInView = true;
         const cover = panel.querySelector('.music-cover');
-        const mediaLayers = [];
-        function videoFor(name, className) {
-            const video = document.createElement('video'); video.className = className;
-            video.muted = video.defaultMuted = true; video.loop = true;
-            video.playsInline = true; video.preload = 'none'; video.disablePictureInPicture = true;
-            video.setAttribute('aria-hidden', 'true');
-            video.poster = new URL(`./assets/musiceffect/${name}-poster.jpg`, document.baseURI).href;
-            video.src = new URL(`./assets/musiceffect/${name}.mp4`, document.baseURI).href;
-            return video;
-        }
-        function addLayer(name, className, parent, tint = true) {
-            const surface = document.createElement('div'); surface.className = className;
-            surface.setAttribute('aria-hidden', 'true');
-            const video = videoFor(name, tint ? 'artwork-reactive-video' : 'artwork-water-video');
-            surface.append(video); parent.prepend(surface); mediaLayers.push({ surface, video });
-        }
         function fitHalo() {
             if (!cover?.clientWidth) return;
             const coverSize = cover.clientWidth;
@@ -42,23 +26,17 @@
             host.style.setProperty('--artwork-network-size', `${size}px`);
             // Reserve space for the ENTIRE animation at the cover's maximum beat scale.
             host.style.setProperty('--artwork-art-height', `${Math.ceil(size * maxScale + 24)}px`);
+            effects?.resize();
         }
         function syncBackground() {
-            if (artworkVisible && !artworkBackground) {
-                const card = host.closest('#overview-music');
-                artworkBackground = videoFor('bg-fx', 'overview-artwork-background artwork-reactive-video');
-                card.prepend(artworkBackground);
-                mediaLayers.push({ surface: artworkBackground, video: artworkBackground });
-                addLayer('nebula-fx', 'overview-artwork-nebula', card);
-                addLayer('network-fx', 'artwork-cover-halo', host);
-                addLayer('water-surface-natural', 'overview-artwork-water', card, false);
+            if (artworkVisible && !halo) {
+                halo = document.createElement('div');halo.className='artwork-cover-halo';halo.setAttribute('aria-hidden','true');host.prepend(halo);
                 fitHalo();
+                effects = window.createArtworkEffects?.({ card:host.closest('#overview-music'),host,halo });
             }
-            for (const { surface, video } of mediaLayers) {
-                surface.hidden = !artworkVisible;
-                if (artworkVisible && artworkInView && !document.hidden && !reduced.matches) void video.play().catch(() => {});
-                else video.pause();
-            }
+            if (halo) halo.hidden=!artworkVisible;
+            effects?.setVisible(artworkVisible);
+            effects?.setRunning(artworkVisible && artworkInView && !document.hidden && !reduced.matches);
             if (artworkVisible) fitHalo();
         }
         function volumeLabel() {
@@ -116,7 +94,7 @@
         document.addEventListener('visibilitychange', syncBackground, { signal: events.signal });
         document.addEventListener('bio:contentchange', fitHalo, { signal: events.signal });
         reduced.addEventListener('change', syncBackground, { signal: events.signal });
-        window.addEventListener('pagehide', () => mediaLayers.forEach(({ video }) => video.pause()), { signal: events.signal });
+        window.addEventListener('pagehide', () => effects?.setRunning(false), { signal: events.signal });
         window.addEventListener('pageshow', syncBackground, { signal: events.signal });
         document.addEventListener('bio:profileviewchange', sync, { signal: events.signal });
         volumeButton?.addEventListener('click', () => setVolumeOpen(!volumeOpen, true), { signal: events.signal });
@@ -137,7 +115,7 @@
         sync();
         return {
             setConsoleOpen(value) { consoleOpen = value; sync(); },
-            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); mediaLayers.forEach(({ surface, video }) => { video.pause(); surface.remove(); }); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
+            dispose() { events.abort(); size.disconnect(); backgroundView.disconnect(); effects?.dispose();halo?.remove(); ['--artwork-cover-size', '--artwork-network-size', '--artwork-art-height'].forEach(name => host.style.removeProperty(name)); volumeCompact = false; setVolumeOpen(false); for (const node of nodes) panel.insertBefore(node, marker); host.style.minHeight = ''; marker.remove(); }
         };
     };
 })();

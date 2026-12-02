@@ -159,6 +159,26 @@ test('failed preloads are replaced from unused images and clearing a track cance
     fixture.controller.dispose();
 });
 
+test('crossfades fit the decoded incoming aspect ratio before the visible image fires load', async () => {
+    const probes = [], values = {};
+    class Probe { constructor() { probes.push(this); } decode() { return Promise.resolve(); } }
+    const { controller, seek } = await create(() => response([{ file: 'a.png' }, { file: 'b.png' }]), {
+        window: { Image: Probe },
+        image: { parentElement: { clientWidth: 320, clientHeight: 320 }, naturalWidth: 800, naturalHeight: 400,
+            style: { setProperty(key, value) { values[key] = value; } } }
+    });
+    controller.setTrack('one', 'One');
+    Object.assign(probes[0], { naturalWidth: 1600, naturalHeight: 400 });
+    await probes[0].onload(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(values['--cover-image-width'], '1280px'); assert.equal(values['--cover-image-height'], '320px');
+    Object.assign(probes[1], { naturalWidth: 400, naturalHeight: 1600 });
+    await probes[1].onload(); await new Promise(resolve => setImmediate(resolve));
+    seek(10);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(values['--cover-image-width'], '320px'); assert.equal(values['--cover-image-height'], '1280px');
+    controller.dispose();
+});
+
 test('empty catalogs preserve initial artwork; clearing a track uses the placeholder', async () => {
     const { image, controller } = await create(() => response([]));
     controller.setTrack('one', 'One');

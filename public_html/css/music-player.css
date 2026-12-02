@@ -42,6 +42,11 @@ body:has(.music-player.active) .theme-manager-panel.active { z-index: 1008; }
     max-width: none; max-height: none; object-fit: contain; image-rendering: auto;
 }
 .music-cover .music-cover-outgoing { z-index: 1; pointer-events: none; }
+.music-cover-decoration {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+    background: url('../assets/musiceffect/20241020_161158.png') center / 100% 100% no-repeat;
+    mix-blend-mode: screen; opacity: .8;
+}
 /* Only this thin ring is visible; its center is cut out over the cover. */
 .music-player .music-cover::before {
     content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit;

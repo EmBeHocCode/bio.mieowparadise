@@ -179,15 +179,18 @@
 
         // Cover and rails share a center and scale, driven by the same real beat.
         // A damped spring gives expansion/recovery without a vertical jump.
-        let beatAmount = 0, beatVelocity = 0, beatHost = null, paintedBeat = '';
+        let beatAmount = 0, beatVelocity = 0, beatHost = null, fxHost = null, paintedBeat = '', paintedEnergy = '';
         function resetBeat() {
             beatHost?.style.removeProperty('--artwork-beat-scale');
+            fxHost?.style.removeProperty('--artwork-beat-scale');
+            fxHost?.style.removeProperty('--artwork-fx-energy');
             beatAmount = beatVelocity = 0; beatHost = null; paintedBeat = '';
+            fxHost = null; paintedEnergy = '';
             railPresence = 0;
         }
         function updateBeat(dt, playing, loudness) {
             const host = splitMode ? canvas.parentElement : null;
-            if (host !== beatHost) { resetBeat(); beatHost = host; }
+            if (host !== beatHost) { resetBeat(); beatHost = host; fxHost = host?.closest('#overview-music'); }
             if (!host) return false;
             railPresence += ((playing ? 1 : 0) - railPresence) * (1 - Math.exp(-dt / .12));
             if (!playing && railPresence < .001) railPresence = 0;
@@ -199,7 +202,10 @@
             }
             if (!playing && Math.abs(beatAmount) < .0001 && Math.abs(beatVelocity) < .0002) beatAmount = beatVelocity = 0;
             const value = String(+(1 + beatAmount).toFixed(4));
-            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-scale', value); paintedBeat = value; }
+            if (paintedBeat !== value) { host.style.setProperty('--artwork-beat-scale', value); fxHost?.style.setProperty('--artwork-beat-scale', value); paintedBeat = value; }
+            // New media layers use the cover's same damped beat, never an extra oscillator.
+            const energy = Math.min(1, Math.max(0, beatAmount) / .05).toFixed(3);
+            if (paintedEnergy !== energy) { fxHost?.style.setProperty('--artwork-fx-energy', energy); paintedEnergy = energy; }
             return beatAmount !== 0 || beatVelocity !== 0 || railPresence > 0;
         }
 

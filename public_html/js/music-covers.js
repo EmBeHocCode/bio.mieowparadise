@@ -22,17 +22,21 @@
         let displayedCover = null, outgoing = null, animations = [];
         let generation = 0, desiredSource = '', pageAway = false;
         const loaded = new Map();
+        const decodedSizes = new Map();
         function fitImage(node, cover) {
-            if (!frame || !node.naturalWidth || !frame.clientWidth || !frame.clientHeight) return;
+            const decoded = decodedSizes.get(cover?.src);
+            const naturalWidth = decoded?.width || node.naturalWidth;
+            const naturalHeight = decoded?.height || node.naturalHeight;
+            if (!frame || !naturalWidth || !naturalHeight || !frame.clientWidth || !frame.clientHeight) return;
             const fitMode = cover?.fit === 'contain' ? 'contain' : 'cover';
             const zoom = Math.max(.5, Math.min(3, Number(cover?.scale) || 1));
             // Fill small images too; preserve aspect ratio and clip inside the frame.
             const factor = fitMode === 'contain' ? Math.min : Math.max;
-            const scale = factor(frame.clientWidth / node.naturalWidth, frame.clientHeight / node.naturalHeight) * zoom;
+            const scale = factor(frame.clientWidth / naturalWidth, frame.clientHeight / naturalHeight) * zoom;
             const dpr = window.devicePixelRatio || 1;
-            node.style.setProperty('--cover-image-width', `${Math.floor(node.naturalWidth * scale * dpr) / dpr}px`);
-            node.style.setProperty('--cover-image-height', `${Math.floor(node.naturalHeight * scale * dpr) / dpr}px`);
-            const g = window.MeowImageFraming?.geometry(node.naturalWidth, node.naturalHeight, frame.clientWidth, frame.clientHeight, { fit: fitMode, scale: zoom, x: cover?.x || 0, y: cover?.y || 0 });
+            node.style.setProperty('--cover-image-width', `${Math.floor(naturalWidth * scale * dpr) / dpr}px`);
+            node.style.setProperty('--cover-image-height', `${Math.floor(naturalHeight * scale * dpr) / dpr}px`);
+            const g = window.MeowImageFraming?.geometry(naturalWidth, naturalHeight, frame.clientWidth, frame.clientHeight, { fit: fitMode, scale: zoom, x: cover?.x || 0, y: cover?.y || 0 });
             node.style.setProperty('--cover-image-x', `${g?.x || 0}px`);
             node.style.setProperty('--cover-image-y', `${g?.y || 0}px`);
         }
@@ -48,7 +52,11 @@
             if (!window.Image) return Promise.resolve(true);
             if (!loaded.has(source)) loaded.set(source, new Promise(resolve => {
                 const probe = new window.Image(); probe.decoding = 'async';
-                probe.onload = async () => { try { await probe.decode?.(); } catch {} resolve(true); };
+                probe.onload = async () => {
+                    try { await probe.decode?.(); } catch {}
+                    if (!disposed) decodedSizes.set(source, { width: probe.naturalWidth, height: probe.naturalHeight });
+                    resolve(true);
+                };
                 probe.onerror = () => resolve(false);
                 probe.src = source;
             }));
@@ -79,8 +87,9 @@
                 displayedCover = cover; image.src = source; fitCover();
                 if (!outgoing) return;
                 const options = { duration: TRANSITION_MS, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' };
-                const fade = outgoing.node.animate([{ opacity: 1, scale: 1, filter: 'blur(0px)' }, { opacity: 0, scale: 1.035, filter: 'blur(3px)' }], options);
-                const reveal = image.animate([{ scale: 1.025, filter: 'blur(3px)' }, { scale: 1, filter: 'blur(0px)' }], options);
+                // Keep each image's crop anchored while blending different aspect ratios.
+                const fade = outgoing.node.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(2px)' }], options);
+                const reveal = image.animate([{ filter: 'blur(2px)' }, { filter: 'blur(0px)' }], options);
                 const transition = outgoing;
                 animations = [fade, reveal];
                 Promise.all(animations.map(a => a.finished.catch(() => {}))).then(() => { if (outgoing === transition) finishTransition(); });
@@ -263,7 +272,7 @@
             },
             dispose() {
                 disposed = true; request?.abort();
-                generation++; finishTransition(); loaded.clear();
+                generation++; finishTransition(); loaded.clear(); decodedSizes.clear();
                 fitObserver?.disconnect();
                 image.removeEventListener('load', fitCover);
                 window.removeEventListener('resize', fitCover);

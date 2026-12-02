@@ -1,6 +1,6 @@
 # Kiểm tra mốc Instrumental
 
-Đã đọc 26 bài đang công khai; 23 bài có mốc cho chuyển cảnh, 122 khoảng đủ dài.
+Đã đọc 26 bài đang công khai; 24 bài có mốc cho chuyển cảnh, 124 khoảng đủ dài.
 
 | Playlist | Bài hát | Cues | Khoảng chuyển cảnh | Kết quả |
 |---|---|---:|---:|---|
@@ -24,11 +24,11 @@
 | Chill-music | SÓNG GIÓ | 0 | 0 | Chưa có tham chiếu LRC |
 | Remix-music | Anh Chỉ Là Người Thay Thế Remix | 94 | 3 | Có mốc nhạc dạo ≥6 giây |
 | Remix-music | Anh Chỉ Là Người Thay Thế - HuyPT Remix - MeowDev | 74 | 3 | Có mốc nhạc dạo ≥6 giây |
-| Remix-music | Đoạn Duyên Bỏ Lỡ (Remix) | 59 | 4 | Có mốc nhạc dạo ≥6 giây |
+| Remix-music | Đoạn Duyên Bỏ Lỡ (Remix) | 59 | 3 | Có mốc nhạc dạo ≥6 giây |
 | Remix-music | Hai Phút Hơn Remix   TVT   MeowDev | 28 | 1 | Có mốc nhạc dạo ≥6 giây |
 | Remix-music | Em Thua Cô Ta Remix | 66 | 3 | Có mốc nhạc dạo ≥6 giây |
 | Remix-music | Sai lầm của anh Remix | 43 | 2 | Có mốc nhạc dạo ≥6 giây |
-| Remix-music | Lỗi lầm anh mang đi Remix | 39 | 0 | Có lời, thiếu mốc nhạc dạo dài |
+| Remix-music | Lỗi lầm anh mang đi Remix | 39 | 3 | Có mốc nhạc dạo ≥6 giây |
 | Remix-music | Hồi chiều trời mưa x Trời thấu lòng em Drill | 43 | 0 | Có lời, thiếu mốc nhạc dạo dài |
 
 Đây là kiểm tra cấu trúc LRC và nguồn đang công khai, không phải xác nhận từng đoạn bằng nghe audio. Không sửa hoặc tự tạo timestamp cho đoạn chưa có mốc.

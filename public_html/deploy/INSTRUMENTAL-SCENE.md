@@ -23,7 +23,7 @@ Núm chuyển Profile/Now Playing và phím Space vẫn dùng được. Các con
 3. Bài chưa có LRC, chưa tải được hoặc phần trước câu đầu chưa có marker giữ bố cục bình thường. Không tự suy đoán một câu bị thiếu là nhạc dạo. Khoảng nghỉ dưới 6 giây giữ bố cục để tránh chớp cảnh.
 4. Khi chưa chắc đoạn trống thực sự là nhạc dạo, dùng `[mm:ss.xx][Unverified]` đến cue kế tiếp. Sau khi căn lời, thay marker bằng các cue thật trong panel; áp dụng ngay cho bài đang phát.
 
-Đã audit nguồn đang công khai trong [INSTRUMENTAL-AUDIT.md](INSTRUMENTAL-AUDIT.md): 26 bài, 23 bài có tổng cộng 122 khoảng đủ dài; Sóng Gió chưa có tham chiếu LRC, Lỗi lầm anh mang đi Remix và Hồi chiều trời mưa x Trời thấu lòng em Drill có lời nhưng chưa có mốc nhạc dạo. Không sửa hoặc tự bịa timestamp cho ba bài này.
+Đã audit nguồn đang công khai trong [INSTRUMENTAL-AUDIT.md](INSTRUMENTAL-AUDIT.md): 26 bài, 24 bài có tổng cộng 124 khoảng đủ dài; Sóng Gió chưa có tham chiếu LRC, Hồi chiều trời mưa x Trời thấu lòng em Drill có lời nhưng chưa có mốc nhạc dạo. Không sửa hoặc tự bịa timestamp cho hai bài này. Theo yêu cầu chủ web, ba cue `♪` của “Lỗi lầm anh mang đi Remix” đã đổi thành cue trống tại 00:00.00, 01:25.00 và 03:17.00; giữ nguyên toàn bộ câu hát và timestamp khác.
 
 ## Kiểm tra và deploy
 

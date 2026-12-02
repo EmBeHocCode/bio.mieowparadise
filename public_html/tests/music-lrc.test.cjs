@@ -42,3 +42,12 @@ for (const time of [279, 280, 290, 310, 330, 334.42, 334.43, 335]) {
 assert.equal(phase(reported, 285, 394.14).kind, 'unknown');
 assert.equal(phase('[00:00][Unverified]', 2).focus, false);
 console.log('10 uncertain-passage regression checks passed');
+const loilam = fs.readFileSync(require('node:path').join(__dirname, '../assets/music/Remix-music/07-loilamanhmangdi-remix.lrc'), 'utf8');
+for (const time of [2, 25, 87, 110, 124, 199, 220]) {
+  const current = phase(loilam, time, 230.81);
+  assert.equal(current.kind, 'instrumental');
+  assert.equal(current.focus, true, `A note placeholder replaced with a blank at ${time}s activates Ins`);
+}
+for (const time of [27.55, 60, 126.37, 160, 195]) assert.equal(phase(loilam, time, 230.81).kind, 'vocal');
+assert.equal(parse(loilam).filter(cue => !cue.text).length, 3);
+console.log('13 Loi lam anh mang di break/vocal checks passed');

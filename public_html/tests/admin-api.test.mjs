@@ -81,6 +81,25 @@ test('admin is closed before login; setup requires localhost and passwords are h
     assert.equal((await f.request('/api/admin/setup', 'POST', { username: 'owner', password: 'not-used-fixture' })).status, 409);
 });
 
+test('public visitor counter deduplicates, restricts registration origins and leaves owner content untouched', async t => {
+    const f = await fixture(t, { publicBase: 'https://bio.example/' }); await f.login();
+    const before = await f.snapshot(), visitorId = '5d9d5b10-8ae6-4fa6-a353-93b913d550da';
+    assert.deepEqual(await (await f.request('/api/public/visits')).json(), { count: 0 });
+    assert.equal((await f.request('/api/public/visits', 'OPTIONS', undefined, { Origin: 'https://bio.example' })).status, 204);
+    assert.equal((await f.request('/api/public/visits', 'OPTIONS', undefined, { Origin: 'https://outside.example' })).status, 403);
+    assert.equal((await f.request('/api/public/visits', 'POST', { visitorId }, { Origin: 'https://outside.example' })).status, 403);
+    assert.equal((await f.request('/api/public/visits', 'POST', { visitorId: '../x' }, { Origin: 'https://bio.example' })).status, 400);
+    const first = await f.request('/api/public/visits', 'POST', { visitorId }, { Origin: 'https://bio.example' });
+    assert.equal(first.headers.get('Access-Control-Allow-Origin'), 'https://bio.example');
+    assert.deepEqual(await first.json(), { count: 1, counted: true });
+    const repeats = await Promise.all(Array.from({ length: 8 }, () => f.request('/api/public/visits', 'POST', { visitorId }, { Origin: 'https://bio.example' }).then(r => r.json())));
+    assert.ok(repeats.every(value => value.count === 1 && value.counted === false));
+    assert.deepEqual(await (await f.request('/api/public/visits', 'POST', { visitorId: '818e8854-6f55-473a-9924-4a1d3cffaf30' }, { Origin: 'https://bio.example' })).json(), { count: 2, counted: true });
+    assert.deepEqual(await (await f.request('/api/public/visits')).json(), { count: 2 });
+    const after = await f.snapshot();
+    assert.equal(after.revision, before.revision); assert.equal(after.publicVersion, before.publicVersion); assert.deepEqual(after.config, before.config);
+});
+
 test('CSRF and Origin checks protect writes, and stale tabs cannot overwrite a new revision', async t => {
     const f = await fixture(t); await f.login(); const snapshot = await f.snapshot();
     const config = structuredClone(snapshot.config); config.profile.displayName = 'Updated owner';

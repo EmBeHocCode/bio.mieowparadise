@@ -267,9 +267,6 @@ const translations = {
     }
 };
 
-const STATIC_VIEW_STORAGE_KEY = 'bio_bei_static_views';
-const STATIC_VIEW_SESSION_KEY = 'bio_bei_static_viewed';
-const STATIC_VIEW_BASE = 0;
 const MUSIC_STARTUP_PLAYLIST_KEY = 'bio_music_startup_playlist';
 const MUSIC_STARTUP_VERSION_KEY = 'bio_music_startup_version';
 
@@ -688,26 +685,8 @@ async function initMCPing() {
     }
 }
 
-async function initViewCounter() {
-    const viewCountEl = document.getElementById('view-count');
-    if (!viewCountEl) return;
-
-    try {
-        const hasCountedThisSession = sessionStorage.getItem(STATIC_VIEW_SESSION_KEY) === '1';
-        const storedValue = Number(localStorage.getItem(STATIC_VIEW_STORAGE_KEY) || STATIC_VIEW_BASE);
-        const safeCount = Number.isFinite(storedValue) ? storedValue : STATIC_VIEW_BASE;
-        const nextCount = hasCountedThisSession ? safeCount : safeCount + 1;
-
-        if (!hasCountedThisSession) {
-            localStorage.setItem(STATIC_VIEW_STORAGE_KEY, String(nextCount));
-            sessionStorage.setItem(STATIC_VIEW_SESSION_KEY, '1');
-        }
-
-        viewCountEl.textContent = nextCount.toLocaleString();
-    } catch (err) {
-        console.warn('Static view counter fallback activated:', err.message);
-        viewCountEl.textContent = STATIC_VIEW_BASE.toLocaleString();
-    }
+function initViewCounter() {
+    runWhenIdle(() => window.MeowVisitorCounter?.start(), 2000);
 }
 
 // Background Music Player Logic

@@ -2,7 +2,7 @@
 
 ## Chuyển thẻ dọc
 
-Tổng quan chỉ hiện một thẻ ở giữa: Profile mặc định, hoặc Now Playing. Ba nút Hiện nhạc, Ẩn nhạc và Hiện hồ sơ đã bỏ khỏi giao diện; dùng núm kéo để chuyển thẻ. Nút đổi Compact/Artwork vẫn giữ; hồ sơ không xếp phía trên nhạc. Chế độ chi tiết vẫn có sidebar và các section như trước.
+Tổng quan chỉ hiện một thẻ ở giữa: Profile mặc định, hoặc Now Playing. Ba nút Hiện nhạc, Ẩn nhạc và Hiện hồ sơ đã bỏ khỏi giao diện; dùng núm kéo để chuyển thẻ. Nút đổi Compact/Artwork được giữ trong mã nhưng ẩn bằng thuộc tính hidden; mặc định vẫn Artwork. Mũi tên cạnh thanh kéo được ẩn; hồ sơ không xếp phía trên nhạc. Chế độ chi tiết vẫn có sidebar và các section như trước.
 
 Núm dưới mỗi thẻ là nút thật, có nhãn VI/EN: kéo lên từ Profile để xem nhạc, kéo xuống từ Now Playing để về hồ sơ. Thẻ cũ thu nhẹ và rời theo chiều kéo, thẻ mới tiến vào cùng tâm. Kéo chưa đủ rồi thả, pointercancel hoặc Escape đưa về thẻ cũ; bấm/chạm đơn không đổi thẻ. Bàn phím dùng phím mũi tên lên/xuống. Núm chỉ hiện thanh nhỏ và mũi tên, không có khung bao hoặc vòng focus lớn; focus bàn phím làm sáng thanh nhỏ. Chỉ núm dùng pointer capture và `touch-action:none`, không chặn cuộn trang hay thao tác tua/volume ngoài núm. Resize, tab ẩn và pagehide hủy thao tác đang dở. Reduced motion bỏ xoay/trượt, vẫn giữ chức năng đổi thẻ.
 
@@ -13,6 +13,8 @@ Núm dưới mỗi thẻ là nút thật, có nhãn VI/EN: kéo lên từ Profil
 Kiểm tra: `node deploy/check-profile-card-deck.cjs` (chuột/chạm, kéo hụt/Escape, keyboard, reduced motion, bốn viewport, hai dạng nhạc, mở chi tiết và liên tục audio). Sau khi đổi CSS/markup/stage, chạy thêm `check-title-preview.cjs` và cập nhật các tài nguyên preview trên Azure.
 
 Các mục dưới đây mô tả các thành phần và bố cục cũ; hành vi một thẻ/chuyển thẻ ở trên thay cho việc xếp profile và nhạc theo chiều dọc.
+
+Hồ sơ thu gọn ẩn hàng hành động Detail; các icon section vẫn mở trang chi tiết. Khi xem chi tiết, nút thu gọn nằm gọn ở góc trên phải của sidebar, bỏ toolbar thu gọn trùng ở vùng nội dung. Compact và nút chuyển dạng còn trong source nhưng nút public mang `hidden`; mặc định vẫn Artwork. Thanh kéo không hiện mũi tên.
 
 Mỗi lần mở/tải lại trang đều mặc định hồ sơ gần vuông ở giữa màn hình và ẩn bảng nhạc. Nút Hiện nhạc mở lại bảng nhạc và bố cục ngang. Trạng thái được đặt trước paint; HTML cũng ẩn sẵn bảng nhạc để không lóe giao diện cũ. Link tới `#about`, `#skills` hoặc section hợp lệ giữ mục tiêu; khi bấm Xem chi tiết, trang mở nội dung và chuyển tới mục đó.
 

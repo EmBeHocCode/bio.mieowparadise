@@ -60,3 +60,13 @@ Bản sửa độ ổn định: tên bài giữ một canvas xuyên suốt dải
 Preview tên bài trong admin chạy iframe cùng origin, dùng markup, CSS và bộ fit chữ thật của Bio ở đúng viewport (tự theo cửa sổ hoặc 1440/390/320 px) và Artwork/Compact/Console. Khung preview được crop/scale để vừa panel; số dòng và cỡ chữ không tính theo chiều rộng panel. Tên ngắn tối đa 18 ký tự giữ một dòng và thu vừa vùng tên. `node deploy/check-title-preview.cjs` đối chiếu trực tiếp preview/Bio; khi đổi layout CSS hoặc markup, cập nhật cả các file preview được allowlist trong backend (index.html, CSS, profile-music-stage.js, music-title.js).
 
 Giao diện → Lời bài hát / Lyrics chỉnh `appearance.musicLyricSize` từ 12–32px (mặc định 18px). Có slider, ô nhập và preview dùng CSS/markup thật cho Artwork, Compact, Console ở đúng viewport. Dòng đang hát dùng đúng số px đã chọn; hai dòng ngữ cảnh bằng 74%, hàng tự tăng theo chữ. Lưu & áp dụng cập nhật trực tiếp, không ngắt nhạc hay đổi cỡ tên bài. Cấu hình cũ thiếu trường vẫn hợp lệ. Kiểm tra `node deploy/check-lyric-size.cjs` với dữ liệu quản trị tạm, không ghi lên tài khoản thật.
+
+## Bộ đếm trình duyệt/thiết bị duy nhất
+
+Badge mắt dùng `/api/public/visits`: GET đọc tổng, POST `{visitorId}` ghi nhận UUID v4 ẩn danh. Mỗi trình duyệt lưu một ID qua localStorage và cookie cùng site; Web Locks đồng bộ lúc tạo ID giữa các tab. Reload, nhiều tab, đóng/mở lại trình duyệt giữ cùng ID nên không tăng tổng. Xóa riêng localStorage khôi phục ID từ cookie. Dùng trình duyệt khác, cửa sổ riêng tư mới hoặc xóa cả cookie lẫn localStorage được tính là trình duyệt mới; không fingerprint thiết bị hoặc dùng IP để gộp khách chung mạng.
+
+Server lưu mỗi hash SHA-256 thành marker rỗng trong `C:\ProgramData\MeowBioAdmin\visitors`. Ghi file độc quyền và hàng đợi ngăn request trùng cộng hai lần, khởi động lại đọc tổng marker. Không ghi UUID gốc, IP hay User-Agent vào bộ đếm; IP chỉ nằm tạm trong bộ nhớ để giới hạn đăng ký mới 60/phút. Chỉ nhận POST từ origin Bio/admin hợp lệ. API không trả danh sách ID. Backup toàn bộ dataDir cần gồm thư mục visitors; khôi phục cấu hình Bio không reset bộ đếm.
+
+Tổng bắt đầu từ các ID được ghi nhận khi áp dụng tính năng, không nhập số mở trang cũ lưu riêng ở `bio_bei_static_views`. Client giữ tổng xác nhận gần nhất khi offline, đọc lại mỗi 60 giây khi tab hiện và khi quay lại tab. Nếu không lưu được ID bền vững, chỉ đọc tổng, không tạo lượt mới cho mỗi reload. Counter chạy sau phần UI chính và không chặn nhạc.
+
+Kiểm tra: `node --test tests/visitors.test.mjs tests/admin-api.test.mjs` và `node deploy/check-visitor-counter.cjs`. Browser QA dùng backend/dataDir tạm, không gửi lượt giả tới counter production.

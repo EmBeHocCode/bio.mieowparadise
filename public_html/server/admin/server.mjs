@@ -8,6 +8,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { ContentStore } from './store.mjs';
+import { VisitorStore } from './visitors.mjs';
 import { InputError, ranges, seed } from './schema.mjs';
 
 const scrypt = promisify(scryptCallback), base = dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,7 @@ export async function createAdminServer({ dataDir, publicOrigin = '', publicBase
         publicOrigin = parsed.origin;
     }
     const store = await new ContentStore(dataDir).init(), sessions = new Map(), attempts = new Map(), streams = new Set();
+    const visitors = await new VisitorStore(dataDir).init(), visitAttempts = new Map();
     const secure = publicOrigin.startsWith('https:'), cookieName = secure ? '__Host-bio-admin' : 'bio_admin_dev';
     const originFor = req => publicOrigin || (loopback(new URL(`http://${req.headers.host}`).hostname) ? `http://${req.headers.host}` : '');
     const tokenFrom = req => String(req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
@@ -130,9 +132,30 @@ export async function createAdminServer({ dataDir, publicOrigin = '', publicBase
         try {
             pathname = new URL(req.url, originFor(req) || 'http://invalid').pathname;
             const isPublic = pathname.startsWith('/media/') || pathname.startsWith('/lyrics/') || pathname.startsWith('/api/public/');
-            if (isPublic) { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges'); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); }
-            if (req.method === 'OPTIONS') { res.writeHead(isPublic ? 204 : 403, isPublic ? { 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range' } : {}); return res.end(); }
+            const visitRoute = pathname === '/api/public/visits';
+            const visitOrigin = req.headers.origin && [new URL(publicBase).origin, originFor(req)].includes(req.headers.origin);
+            if (isPublic) { if (!visitRoute || req.method === 'GET') res.setHeader('Access-Control-Allow-Origin', '*'); else if (visitOrigin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin); res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges'); res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); }
+            if (visitRoute) res.setHeader('Vary', 'Origin');
+            if (req.method === 'OPTIONS') {
+                const allowed = isPublic && (!visitRoute || visitOrigin);
+                res.writeHead(allowed ? 204 : 403, allowed ? { 'Access-Control-Allow-Methods': visitRoute ? 'GET, POST, OPTIONS' : 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': visitRoute ? 'Content-Type' : 'Range' } : {}); return res.end();
+            }
             if (pathname === '/health' && req.method === 'GET') return json(res, 200, { ok: true, service: 'meow-bio-admin' });
+            if (visitRoute && req.method === 'GET') return json(res, 200, { count: visitors.count });
+            if (visitRoute && req.method === 'POST') {
+                if (!visitOrigin) throw new InputError('Nguồn truy cập không hợp lệ.', 403);
+                if (String(req.headers['content-type']).split(';')[0] !== 'application/json') throw new InputError('Dữ liệu truy cập không hợp lệ.', 415);
+                const body = await jsonBody(req, 128);
+                const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').at(-1)?.trim();
+                const ip = loopback(req.socket.remoteAddress) && isIP(forwarded) ? forwarded : req.socket.remoteAddress;
+                const result = await visitors.register(body?.visitorId, () => {
+                    const now = Date.now(), prior = visitAttempts.get(ip);
+                    if (prior?.until > now && prior.count >= 60) throw new InputError('Quá nhiều thiết bị mới. Thử lại sau một phút.', 429);
+                    if (visitAttempts.size > 1000) visitAttempts.delete(visitAttempts.keys().next().value);
+                    visitAttempts.set(ip, { count: prior?.until > now ? prior.count + 1 : 1, until: prior?.until > now ? prior.until : now + 60000 });
+                });
+                return json(res, 200, result);
+            }
             if (pathname === '/api/public/site' && req.method === 'GET') return json(res, 200, publicData(req));
             if (pathname === '/api/public/events' && req.method === 'GET') {
                 res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });

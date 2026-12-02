@@ -35,7 +35,8 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
   };
   await settled('profile');await check('profile');
   assert.equal(await page.locator('.profile-music-toggle, .profile-restore').count(),0,'The three redundant card toggle buttons must be removed');
-  assert.equal(await page.locator('.profile-music-layout-toggle').count(),1,'Keep Compact/Artwork switching');
+  assert.equal(await page.locator('.profile-music-layout-toggle[hidden]').count(),1,'Keep the Compact toggle implemented but hidden');
+  assert.equal(await page.locator('.profile-actions .profile-view-toggle').isVisible(),false,'No Detail button in compact profile');
   await page.locator('#profile-summary > .profile-card-grip').click();await settled('profile');await check('profile');
   for(const width of [1440,768,390,320]){
    await page.setViewportSize({width,height:width<500?844:1000});
@@ -43,6 +44,9 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
     await page.evaluate(mode=>MeowProfileLayout.setMusicLayout(mode,{motion:false}),mode);
     await page.locator('#profile-summary > .profile-card-grip').focus();await page.keyboard.press('ArrowUp');await settled('music');
     const music=await check('music');
+    assert.equal(await page.locator('.profile-music-layout-toggle').isVisible(),false,'Compact must have no visible public toggle');
+    assert.equal(await page.locator('.profile-music-layout-toggle').evaluate(el=>getComputedStyle(el).display),'none');
+    assert.equal(await page.locator('#overview-music .card-grip-arrow').isVisible(),false,'The grip has no chevron');
     await page.locator('#overview-music > .profile-card-grip').click();await settled('music');await check('music');
     const handle=await page.locator('#overview-music > .profile-card-grip').evaluate(el=>({width:el.offsetWidth,outline:getComputedStyle(el).outlineStyle,border:getComputedStyle(el).borderWidth,before:getComputedStyle(el,'::before').content,label:el.getAttribute('aria-label')}));
     assert.ok(handle.width<=80&&handle.outline==='none'&&handle.border==='0px'&&handle.before==='none'&&!/click|bấm/.test(handle.label),JSON.stringify(handle));
@@ -70,6 +74,9 @@ const root=path.resolve(__dirname,'..'),url=process.env.BIO_PREVIEW||'http://127
   // Details remains the original sidebar and returns to the selected music card.
   await page.evaluate(()=>MeowProfileLayout.setDetails(true,{motion:false}));
   assert.equal(await page.locator('#profile-summary').isVisible(),true);assert.equal(await page.locator('#profile-details').isVisible(),true);
+  const close=await page.locator('.profile-actions .profile-view-toggle').boundingBox(),profile=await page.locator('#profile-summary').boundingBox();
+  assert.ok(close&&close.y-profile.y<=12&&profile.x+profile.width-close.x-close.width<=12,'Collapse control stays at the top right of the detail sidebar');
+  assert.equal(await page.locator('.detail-view-toolbar').isVisible(),false,'No duplicate collapse toolbar');
   await page.evaluate(()=>MeowProfileLayout.setDetails(false,{motion:false}));await settled('music');await check('music');
   await page.locator('#music-toggle-btn').click();
   assert.equal(await page.locator('#music-content').evaluate(p=>p.classList.contains('active')),true);

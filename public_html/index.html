@@ -50,7 +50,7 @@
     <link rel="stylesheet" href="./css/page-arrival.css?v=4-brief-arrival">
     <link rel="stylesheet" href="./css/profile-layout.css?v=6-square-profile-card">
     <link rel="stylesheet" href="./css/music-artwork.css?v=14-single-card-profile">
-    <link rel="stylesheet" href="./css/profile-card-deck.css?v=2-small-unframed-grip">
+    <link rel="stylesheet" href="./css/profile-card-deck.css?v=4-clean-profile-controls">
     <link rel="stylesheet" href="./css/music-title-effects.css?v=2-stable-renderer">
     <link rel="stylesheet" href="./css/music-lyric-type.css?v=3-owner-font-size">
     <link rel="stylesheet" href="./css/focus-stability.css?v=1-stable-status-row">
@@ -288,7 +288,7 @@
                     <span><i class="fas fa-headphones" aria-hidden="true"></i> <span data-vi="Đang phát" data-en="Now playing">Đang phát</span></span>
                     <div class="overview-music-actions">
                         <span class="overview-music-live" aria-hidden="true"></span>
-                        <button class="profile-music-layout-toggle profile-music-toggle-style" type="button" aria-controls="overview-music-slot" aria-pressed="false"><i class="fas fa-record-vinyl" aria-hidden="true"></i><span>Bìa lớn</span></button>
+                        <button class="profile-music-layout-toggle profile-music-toggle-style" type="button" aria-controls="overview-music-slot" aria-pressed="false" hidden><i class="fas fa-record-vinyl" aria-hidden="true"></i><span>Bìa lớn</span></button>
                     </div>
                 </div>
                 <div id="overview-music-slot"></div>
@@ -939,8 +939,8 @@
     </button>
 
     <!-- Floating View Counter -->
-    <div class="floating-view-badge" data-vi-title="Lượt mở trên trình duyệt này" data-en-title="Views on this browser"
-        title="Lượt mở trên trình duyệt này">
+    <div class="floating-view-badge" data-vi-title="Số trình duyệt/thiết bị đã truy cập · không cộng lại khi tải trang" data-en-title="Unique browsers/devices · repeat visits count once"
+        title="Số trình duyệt/thiết bị đã truy cập · không cộng lại khi tải trang">
         <i class="fas fa-eye"></i>
         <span id="view-count">...</span>
     </div>
@@ -964,7 +964,8 @@
     <script src="./js/owner-location.js?v=1-owner-area"></script>
     <script src="./js/artwork-effects.js?v=4-spread-textures"></script>
     <script src="./js/profile-music-stage.js?v=14-card-deck-preview"></script>
-    <script src="./js/script.js?v=6-live-playhead-clock"></script>
+    <script src="./js/visitor-counter.js?v=1-unique-browser"></script>
+    <script src="./js/script.js?v=7-unique-device-counter"></script>
     <script src="./js/dock.js?v=6-skip-arrival"></script>
     <script src="./js/music-motion.js?v=2-floating-controller"></script>
     <script src="./js/music-select.js?v=1-themed-playlists"></script>

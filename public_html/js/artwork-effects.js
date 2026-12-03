@@ -53,8 +53,10 @@
                 vec2 cover(vec2 q,vec2 size){float a=view.x/view.y;float b=size.x/size.y;return(q-.5)*vec2(min(1.,a/b),min(1.,b/a))+.5;}
                 float light(vec4 c){return max(0.,(c.r-.035)/.965);}
                 void main(){
-                    float nl=light(texture2D(neb,cover((uv-.5)/beat+.5,nebSize)));
-                    float n=nl*(1.25-.25*nl)*.42*(1.-.4*uv.x)*loaded.x;
+                    // Lift nebula midtones and highlights in the existing pass.
+                    // Keep empty source pixels transparent and the network unchanged.
+                    float nl=pow(light(texture2D(neb,cover((uv-.5)/beat+.5,nebSize))),.82);
+                    float n=nl*(1.25-.25*nl)*.64*(1.-.4*uv.x)*loaded.x;
                     vec2 q=(uv-netRect.xy)/netRect.zw;float h=0.;
                     // Crop empty source margins so the network extends past
                     // the cover. Black source pixels contribute zero alpha.
@@ -66,7 +68,7 @@
                     float alpha=1.-(1.-n)*(1.-h);
                     // Keep bright details visible in red/purple themes while
                     // the softer surrounding light carries the chosen hue.
-                    vec3 nc=mix(tint,vec3(1.),.56+.24*nl);
+                    vec3 nc=mix(tint,vec3(1.),.62+.24*nl);
                     vec3 hc=mix(tint,vec3(1.),.40);
                     vec3 color=(nc*n+hc*h)/max(.001,n+h);
                     gl_FragColor=vec4(color,alpha);
@@ -116,7 +118,7 @@
             ctx.globalCompositeOperation = 'screen';
             videos.forEach((video,index) => {
                 if (video.readyState < 2) return;
-                ctx.globalAlpha = [.40,.82][index] * layerFade(index, now);
+                ctx.globalAlpha = [.62,.82][index] * layerFade(index, now);
                 if (index === 1) { const w=rect[2]*width*beat,h=rect[3]*height*beat; ctx.drawImage(video,video.videoWidth*.21,video.videoHeight*.21,video.videoWidth*.58,video.videoHeight*.58,rect[0]*width-w/2,rect[1]*height-h/2,w,h); }
                 else { const ratio=Math.max(width/video.videoWidth,height/video.videoHeight)*beat,w=video.videoWidth*ratio,h=video.videoHeight*ratio;ctx.drawImage(video,(width-w)/2,(height-h)/2,w,h); }
             });

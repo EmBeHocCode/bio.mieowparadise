@@ -1,0 +1,33 @@
+[Unit]
+Description=Meow Bio Admin API
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=meow-bio-admin
+Group=meow-bio-admin
+WorkingDirectory=/opt/meow-bio-admin/current
+Environment=BIO_ADMIN_DATA=/var/lib/meow-bio-admin
+Environment=BIO_ADMIN_ORIGIN=https://bio-admin.mieowparadise.io.vn
+Environment=BIO_PUBLIC_BASE=https://bio.mieowparadise.io.vn/
+Environment=BIO_ADMIN_PORT=9108
+# A relative entrypoint resolves through WorkingDirectory to the real release.
+# This also keeps server.mjs's direct-entry guard valid across the current symlink.
+ExecStart=/usr/local/bin/node server/admin/server.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=200
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/meow-bio-admin
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=meow-bio-admin
+
+[Install]
+WantedBy=multi-user.target

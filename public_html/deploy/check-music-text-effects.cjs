@@ -41,7 +41,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                     }, mode);
                     await page.waitForFunction(() => !document.documentElement.classList.contains('profile-layout-moving'));
                     await page.locator('#music-title').evaluate(el => el.scrollIntoView({block:'nearest', inline:'nearest'}));
-                    if (mode === 'album') await page.waitForFunction(() => document.querySelector('.artwork-effects-canvas,.artwork-effects-still'));
+                    if (mode === 'album') await page.waitForFunction(() => document.querySelector('.artwork-effects-canvas,.artwork-network-still'));
                     const lite = await page.evaluate(() => MeowMotionProfile.lite);
                     if (!lite) {
                         try { await page.waitForFunction(() => document.querySelector('.music-title-shards')?.width > 1); }
@@ -62,7 +62,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                         return { text: title.textContent, titleFont: getComputedStyle(title).fontFamily, lyricFont: getComputedStyle(document.querySelector('.music-lyric-current')).fontFamily,
                             rows: rows.length, inkPerRow, layers: document.querySelectorAll('.music-title-shards').length, directChildren: title.children.length, phrases: spans.length,
                             canvasHeight: canvas?.height || 0, canvasWidth: canvas?.width || 0, overflow: document.documentElement.scrollWidth > innerWidth+1,
-                            network: getComputedStyle(document.querySelector('.artwork-effects-canvas,.artwork-effects-still')).zIndex,
+                            network: getComputedStyle(document.querySelector('.artwork-effects-canvas,.artwork-cover-halo')).zIndex,
                             foreground: getComputedStyle(document.getElementById('overview-music-slot')).zIndex, originalName: document.querySelector('.shiny-text--identity').textContent };
                     });
                     assert.equal(sample.text, title); assert.equal(sample.layers, lite ? 0 : 1); assert.equal(sample.directChildren, sample.phrases);

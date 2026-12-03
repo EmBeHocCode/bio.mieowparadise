@@ -9,11 +9,6 @@
 }
 .artwork-effects-canvas.is-ready { opacity: 1; }
 .artwork-effects-canvas[hidden] { display: none !important; }
-.artwork-effects-still {
-    position: absolute; inset: 1px; border-radius: inherit; pointer-events: none; z-index: -1;
-    background: var(--effect-accent-color) url('../assets/musiceffect/bg-fx-poster.jpg') center / cover no-repeat;
-    background-blend-mode: luminosity; mix-blend-mode: screen; opacity: .32; contain: paint;
-}
 .artwork-network-still {
     position: absolute; left: 50%; top: 50%; width: var(--artwork-network-size, 300px); height: var(--artwork-network-size, 300px);
     transform: translate(-50%, -50%); pointer-events: none;
@@ -22,7 +17,7 @@
     mask: url('../assets/musiceffect/network-fx-still.svg') center / 172.4% 172.4% no-repeat;
     opacity: .6;
 }
-.artwork-effects-still[hidden], .artwork-network-still[hidden] { display: none !important; }
+.artwork-network-still[hidden] { display: none !important; }
 html[data-motion-profile="lite"] :is(.shiny-text, .music-title-effects) {
     animation: none !important; background-image: none !important; color: #f7f7fb; -webkit-text-fill-color: #f7f7fb;
 }

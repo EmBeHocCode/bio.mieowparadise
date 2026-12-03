@@ -21,9 +21,9 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
             };
             const play = HTMLMediaElement.prototype.play;
             HTMLMediaElement.prototype.play = function (...args) { if (this instanceof HTMLVideoElement && !fxVideos.includes(this)) fxVideos.push(this); return play.apply(this, args); };
-            const names = new WeakMap(), get = WebGLRenderingContext.prototype.getUniformLocation, uniform = WebGLRenderingContext.prototype.uniform3fv, draw = WebGLRenderingContext.prototype.drawArrays;
+            const names = new WeakMap(), get = WebGLRenderingContext.prototype.getUniformLocation, uniform = WebGLRenderingContext.prototype.uniform2fv, draw = WebGLRenderingContext.prototype.drawArrays;
             WebGLRenderingContext.prototype.getUniformLocation = function (program, name) { const location = get.call(this, program, name); if (location) names.set(location, name); return location; };
-            WebGLRenderingContext.prototype.uniform3fv = function (location, value) {
+            WebGLRenderingContext.prototype.uniform2fv = function (location, value) {
                 if (names.get(location) === 'loaded') {
                     fxFades.push({ time: performance.now(), values: [...value] });
                     if (fxOnly >= 0) value = [...value].map((v, i) => i === fxOnly ? v : 0);
@@ -45,13 +45,14 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         });
         await page.addScriptTag({ content: await fs.readFile(path.join(root, 'js/artwork-effects.js'), 'utf8') });
         assert.ok(await page.evaluate(() => { window.effects = createArtworkEffects({ card: document.getElementById('card'), host: document.getElementById('host'), halo: document.getElementById('halo') }); effects.setVisible(true); effects.setRunning(true); return !!document.querySelector('canvas').getContext('webgl'); }));
-        await page.waitForFunction(() => fxVideos.length === 3 && fxFades.some(f => f.values.every(v => v === 1)));
+        await page.waitForFunction(() => fxVideos.length === 2 && fxFades.some(f => f.values.every(v => v === 1)));
+        assert.ok(await page.evaluate(() => fxVideos.every(v => !v.src.includes('bg-fx'))));
         const maxUploadsPerPaint = await page.evaluate(() => {
             const counts = new Map(); fxUploads.forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
             return Math.max(0, ...counts.values());
         });
         assert.equal(maxUploadsPerPaint, 1, 'Decorative video uploads must not bunch into one browser paint');
-        const fades = await page.evaluate(() => [0,1,2].map(index => {
+        const fades = await page.evaluate(() => [0,1].map(index => {
             const frames = fxFades.filter(f => f.values[index] > 0 && f.values[index] < 1), full = fxFades.find(f => f.values[index] === 1);
             return { steps: new Set(frames.map(f => f.values[index])).size, duration: full.time - frames[0].time, monotonic: frames.every((f, i) => !i || f.values[index] >= frames[i-1].values[index]) };
         }));
@@ -76,7 +77,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
         for (const color of ['#ffffff', '#8b155b', '#b00000', '#63126a']) {
             await page.evaluate(color => document.documentElement.style.setProperty('--effect-accent-color', color), color);
             await page.waitForTimeout(90);
-            for (const layer of [0,1,2]) {
+            for (const layer of [0,1]) {
                 await page.evaluate(layer => { fxOnly = layer; fxPixelResult = null; fxCapture = true; }, layer);
                 await page.waitForFunction(() => fxPixelResult);
                 const pixels = await page.evaluate(() => fxPixelResult);
@@ -84,7 +85,7 @@ const root = path.resolve(__dirname, '..'), preview = process.env.BIO_PREVIEW ||
                 colors.push({ color, layer, ...pixels });
             }
         }
-        for (const sample of colors.filter(s => s.color !== '#ffffff' && s.layer !== 2)) assert.ok(sample.peak >= colors.find(s => s.color === '#ffffff' && s.layer === sample.layer).peak * .6, JSON.stringify(sample));
+        for (const sample of colors.filter(s => s.color !== '#ffffff' && s.layer !== 1)) assert.ok(sample.peak >= colors.find(s => s.color === '#ffffff' && s.layer === sample.layer).peak * .6, JSON.stringify(sample));
         await page.evaluate(() => { fxOnly = -1; effects.setRunning(false); });
         const count = await page.evaluate(() => fxFades.length); await page.waitForTimeout(220);
         assert.equal(await page.evaluate(() => fxFades.length), count);

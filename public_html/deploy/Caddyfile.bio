@@ -1,0 +1,19 @@
+# Import alongside the existing sites. The public root contains only build-pages
+# output; account.json, backend source, revisions and uploads stay outside it.
+bio.mieowparadise.io.vn {
+    root * C:/Apps/MeowBio/current/public
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Access-Control-Allow-Origin *
+        Cache-Control "public, max-age=0, must-revalidate"
+    }
+    file_server
+}
+
+bio-admin.mieowparadise.io.vn {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:9108 {
+        flush_interval -1
+    }
+}

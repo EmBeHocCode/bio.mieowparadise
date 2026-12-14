@@ -1,8 +1,8 @@
-# Quản trị Meow Bio trên AWS
+# Meow Bio và trang quản trị trên Azure
 
 Trang quản trị: https://bio-admin.mieowparadise.io.vn/
 
-Frontend giữ GitHub Pages. Từ ngày 03/12/2026, Admin/API và dữ liệu chạy trên AWS (`ssh meow-aws`), không chạy workflow Pages mỗi lần sửa nội dung. Mã chức năng vẫn commit/push/deploy.
+Từ ngày 14/12/2026, cả trang Bio lẫn Admin/API và dữ liệu chạy trên Azure (`ssh vynx-azure`, Windows Server 2022). GitHub giữ mã nguồn và bản Pages dự phòng. Nội dung sửa trong panel áp dụng trực tiếp, không phải chờ workflow. Sau khi sửa mã vẫn commit/push và triển khai lên Azure; workflow Pages không tự cập nhật thư mục đang phục vụ trên Azure.
 
 ## Tài khoản
 
@@ -20,33 +20,34 @@ Giữ nguyên tài khoản và mật khẩu trước khi chuyển máy. Phiên �
 
 | Thành phần | Vị trí |
 |---|---|
-| Mã backend/admin | `/opt/meow-bio-admin/current` → release riêng |
-| Dữ liệu/tài khoản/media/revision | `/var/lib/meow-bio-admin`, chỉ user dịch vụ được ghi |
-| Log | `sudo journalctl -u meow-bio-admin` |
-| Dịch vụ riêng | `meow-bio-admin.service`, systemd, tự chạy khi boot |
+| Trang Bio công khai | `C:\Apps\MeowBio\current\public`, junction trỏ tới release |
+| Mã backend/admin | `C:\Apps\MeowBioAdmin\current` |
+| Dữ liệu/tài khoản/media/revision | `C:\ProgramData\MeowBioAdmin`, tách khỏi public root |
+| Log backend | `C:\ProgramData\MeowBioAdmin\service.log` |
+| Dịch vụ riêng | Scheduled Task `MeowBioAdmin`, Local Service, tự chạy khi boot |
 | Backend | `127.0.0.1:9108`, không mở ra Internet |
-| Reverse proxy | `/etc/nginx/sites-available/bio-admin.mieowparadise.io.vn` |
-| HTTPS | `/etc/letsencrypt/live/bio-admin.mieowparadise.io.vn`, Certbot webroot |
+| Web server / reverse proxy | Hai block Bio trong `C:\Caddy\Caddyfile` |
+| HTTPS | Caddy tự cấp/gia hạn chứng chỉ cho cả hai hostname |
 
-Mỗi lần lưu có snapshot cấu hình + LRC trước đó, khôi phục trong Tổng quan. Gỡ file là thùng rác, chưa xoá vật lý. Snapshot không thay bản sao lưu toàn bộ dữ liệu: muốn phục hồi sang máy khác phải sao chép cả `/var/lib/meow-bio-admin`, gồm media, visitors và `account.json`, giữ riêng tư. Bản xuất JSON trong admin chỉ có cấu hình, không gồm media/mật khẩu/toàn bộ LRC. Không đưa dữ liệu server vào GitHub.
+Mỗi lần lưu có snapshot cấu hình + LRC trước đó, khôi phục trong Tổng quan. Gỡ file là thùng rác, chưa xoá vật lý. Snapshot không thay bản sao lưu toàn bộ dữ liệu: muốn phục hồi sang máy khác phải sao chép cả `C:\ProgramData\MeowBioAdmin`, gồm media, visitors và `account.json`, giữ riêng tư. Bản xuất JSON trong admin chỉ có cấu hình, không gồm media/mật khẩu/toàn bộ LRC. Không đưa dữ liệu server vào GitHub hay public root.
 
-Deploy mã không ghi đè thư mục dữ liệu. Tạo release mới trong `/opt/meow-bio-admin/releases`, giữ code cũ để rollback, đổi symlink `current`, rồi chỉ restart `meow-bio-admin`. `ExecStart` dùng đường dẫn tương đối theo WorkingDirectory để bộ kiểm tra entrypoint của Node không bị sai do symlink. Kiểm tra `/health`, API public, media Range/CORS và đăng nhập sau deploy. User `meow-bio-admin` không có shell, chỉ ghi data; code chỉ đọc. Không restart dịch vụ khác.
+Deploy mã không ghi đè thư mục dữ liệu. Frontend phải được đóng gói bằng `deploy/build-pages.mjs` từ bản Git đã review; chỉ đưa nội dung artifact vào `public`. Không trỏ Caddy vào nguyên source `public_html`, vì source có server/admin và công cụ triển khai. Tạo release mới trong `C:\Apps\MeowBio\releases`, kiểm tra rồi đổi junction `current`; giữ release cũ để rollback.
 
-DNS `bio-admin`: A → `32.237.81.242`, DNS only. DNS trang Bio vẫn CNAME `embehoccode.github.io`. Nginx nhận 80/443, chuyển tiếp tới loopback 9108; không mở port Node ra Internet. Chỉ vhost Admin đặt giới hạn upload 200 MiB, tắt buffering cho nhạc/upload/SSE và giữ timeout dài. Cấu hình mẫu: `deploy/meow-bio-admin.service`, `deploy/nginx-bio-admin.conf`.
+Backend dùng `deploy/run-admin.ps1`; Local Service chỉ đọc code và có Modify trên data. Cập nhật backend phải sao lưu code, chỉ dừng task `MeowBioAdmin`, thay code rồi chạy lại task, kiểm tra readiness trên `127.0.0.1:9108` trước khi công bố. Không restart Caddy hay dịch vụ khác. Chỉ reload Caddy khi cấu hình web thay đổi và sau khi `caddy validate` đạt.
 
-Certbot dùng webroot `/var/lib/letsencrypt`; `certbot.timer` tự gia hạn. Hook `/etc/letsencrypt/renewal-hooks/deploy/50-meow-bio-admin` (nguồn `deploy/renew-bio-admin-certificate.sh`) chỉ kiểm tra/reload Nginx khi chứng chỉ Admin được gia hạn. Không cần Cloudflare API token. Có thể kiểm tra riêng bằng `sudo certbot renew --cert-name bio-admin.mieowparadise.io.vn --dry-run --run-deploy-hooks`.
+DNS Cloudflare của `bio` và `bio-admin` đều là A → `4.193.101.70`, bật proxy Cloudflare. Caddy nhận HTTPS 443, phục vụ artifact cho Bio và proxy Admin tới loopback 9108; không mở port Node ra Internet. Upload giữ giới hạn của backend: nhạc 200 MiB, ảnh 20 MiB. `flush_interval -1` giữ SSE cập nhật trực tiếp. Cấu hình hai site mẫu ở `deploy/Caddyfile.bio`; Caddy quản lý HTTPS, không dùng Certbot trên Windows. Cloudflare giữ SSL/TLS Full (strict); file lớn qua proxy chịu giới hạn upload của gói Cloudflare ngoài giới hạn backend. NSG Azure chỉ cho phép dải IP Cloudflare vào 80/443; giữ quy tắc chặn Internet trực tiếp. Relay tạm từ AWS đi qua Tailscale và kiểm tra TLS theo hostname.
 
-### Bản chuyển Azure → AWS ngày 03/12/2026
+### Chuyển cả Bio và Admin/API về Azure ngày 14/12/2026
 
-Đã sao lưu toàn bộ code/data, dừng writer Azure, đối chiếu SHA-256 cả 125 file dữ liệu trước khi bật writer AWS. Giữ nguyên ID, revision, URL media/LRC, password hash và lượt truy cập. Chỉ một backend được phép ghi dữ liệu.
+Dữ liệu mới nhất lấy từ `/var/lib/meow-bio-admin` trên AWS; bản Azure cũ được cất riêng, không ghi đè lên dữ liệu mới. Dừng writer AWS trong lúc đồng bộ cuối, đối chiếu SHA-256 toàn bộ file, rồi mới bật writer Azure. Giữ nguyên ID, revision, URL media/LRC, password hash và lượt truy cập. Chỉ một backend được phép ghi dữ liệu.
 
-Task Azure `MeowBioAdmin` đã dừng và tắt tự khởi động. Giữ nguyên code/data/backup cũ, không chạy lại task trong lúc AWS đang phục vụ. Block `bio-admin` trong Caddy Azure tạm chuyển tiếp HTTPS tới AWS để khách còn cache DNS cũ vẫn tới đúng writer; các block khác giữ nguyên. Nginx chỉ tin header IP từ đúng IP relay Azure. DNS đã trỏ thẳng AWS nên khách dùng DNS mới không đi qua Azure.
+Service AWS `meow-bio-admin` được dừng và tắt tự khởi động sau khi chuyển. Vhost Admin cũ trên AWS tạm relay HTTPS về Azure để khách còn cache DNS cũ vẫn tới đúng writer. Bản GitHub Pages vẫn dùng được trong lúc cache DNS của frontend hết hạn. Không bật lại writer AWS từ dữ liệu cũ; muốn rollback phải đồng bộ toàn bộ dữ liệu mới nhất trên Azure trước.
 
-Sao lưu chuyển máy nằm trong thư mục riêng `backups/admin-aws-20261203` ngoài source local, `C:\Apps\MeowBioAdmin\backups\aws-20261203` trên Azure và `/home/ubuntu/bio-admin-migration-20261203` trên AWS, giới hạn quyền truy cập. Đây là bản sao tại thời điểm chuyển máy, không thay cho backup dữ liệu mới trên AWS. Khôi phục phải dừng writer hiện tại trước, đồng bộ toàn bộ data mới nhất rồi mới bật writer thay thế; không bật thẳng bản Azure cũ vì sẽ làm lệch nội dung mới.
+Backup chuyển máy nằm ngoài source local trong `backups/azure-migration-20261214`, trên Azure tại `C:\Apps\MeowBioAdmin\backups\azure-migration-20261214`, và trên AWS tại `/home/ubuntu/bio-azure-migration-20261214`, giới hạn quyền truy cập. Dữ liệu Azure trước chuyển được giữ ở `C:\ProgramData\MeowBioAdmin-before-20261214`. Các bản này chỉ là snapshot tại thời điểm chuyển máy, không thay cho backup định kỳ dữ liệu mới. Cấu hình Linux trong repo giữ làm tài liệu cho lần triển khai AWS trước đó, không phải cấu hình production hiện tại.
 
 ## Giới hạn
 
-Media cũ giữ URL Pages; file tải qua panel nằm AWS và giữ hostname Admin cũ. API mất kết nối: tab đang mở giữ nội dung gần nhất; tải trang mới ưu tiên bản công khai gần nhất đã lưu trên trình duyệt, rồi dùng nội dung dự phòng trong source nếu chưa có cache. Nhạc và thao tác không phải chờ API; ảnh bìa/FX nhường lượt tải đầu cho âm thanh. Bot không chạy JavaScript vẫn đọc SEO tĩnh của bản deploy; metadata trong trình duyệt cập nhật theo admin.
+Media cũ theo đường dẫn tương đối của trang Bio được phục vụ từ Azure; file tải qua panel cũng nằm Azure và giữ hostname Admin cũ. API mất kết nối: tab đang mở giữ nội dung gần nhất; tải trang mới ưu tiên bản công khai gần nhất đã lưu trên trình duyệt, rồi dùng nội dung dự phòng trong source nếu chưa có cache. Nhạc và thao tác không phải chờ API; ảnh bìa/FX nhường lượt tải đầu cho âm thanh. Bot không chạy JavaScript vẫn đọc SEO tĩnh của bản deploy; metadata trong trình duyệt cập nhật theo admin.
 
 ## Kiểm thử
 
@@ -76,7 +77,7 @@ Giao diện → Lời bài hát / Lyrics chỉnh `appearance.musicLyricSize` t�
 
 Badge mắt dùng `/api/public/visits`: GET đọc tổng, POST `{visitorId}` ghi nhận UUID v4 ẩn danh. Mỗi trình duyệt lưu một ID qua localStorage và cookie cùng site; Web Locks đồng bộ lúc tạo ID giữa các tab. Reload, nhiều tab, đóng/mở lại trình duyệt giữ cùng ID nên không tăng tổng. Xóa riêng localStorage khôi phục ID từ cookie. Dùng trình duyệt khác, cửa sổ riêng tư mới hoặc xóa cả cookie lẫn localStorage được tính là trình duyệt mới; không fingerprint thiết bị hoặc dùng IP để gộp khách chung mạng.
 
-Server lưu mỗi hash SHA-256 thành marker rỗng trong `/var/lib/meow-bio-admin/visitors`. Ghi file độc quyền và hàng đợi ngăn request trùng cộng hai lần, khởi động lại đọc tổng marker. Không ghi UUID gốc, IP hay User-Agent vào bộ đếm; IP chỉ nằm tạm trong bộ nhớ để giới hạn đăng ký mới 60/phút. Chỉ nhận POST từ origin Bio/admin hợp lệ. API không trả danh sách ID. Backup toàn bộ dataDir cần gồm thư mục visitors; khôi phục cấu hình Bio không reset bộ đếm.
+Server lưu mỗi hash SHA-256 thành marker rỗng trong `C:\ProgramData\MeowBioAdmin\visitors`. Ghi file độc quyền và hàng đợi ngăn request trùng cộng hai lần, khởi động lại đọc tổng marker. Không ghi UUID gốc, IP hay User-Agent vào bộ đếm; IP chỉ nằm tạm trong bộ nhớ để giới hạn đăng ký mới 60/phút. Chỉ nhận POST từ origin Bio/admin hợp lệ. API không trả danh sách ID. Backup toàn bộ dataDir cần gồm thư mục visitors; khôi phục cấu hình Bio không reset bộ đếm.
 
 Tổng bắt đầu từ các ID được ghi nhận khi áp dụng tính năng, không nhập số mở trang cũ lưu riêng ở `bio_bei_static_views`. Client giữ tổng xác nhận gần nhất khi offline, đọc lại mỗi 60 giây khi tab hiện và khi quay lại tab. Nếu không lưu được ID bền vững, chỉ đọc tổng, không tạo lượt mới cho mỗi reload. Counter chạy sau phần UI chính và không chặn nhạc.
 

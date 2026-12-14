@@ -1,8 +1,9 @@
 # Meow Bio
 
-## GitHub Pages — tự deploy từ main
+## Hosting chính: Azure
 
-- Website tự build và deploy khi commit/push lên `main`; dùng workflow **Deploy Meow Bio** trong tab **Actions**.
+- Từ 14/12/2026, cả Bio và Admin/API chạy trên Azure. Quy trình và đường dẫn: [`public_html/deploy/ADMIN-OPERATIONS.md`](public_html/deploy/ADMIN-OPERATIONS.md).
+- Workflow **Deploy Meow Bio** vẫn build/kiểm thử và cập nhật bản GitHub Pages dự phòng khi push `main`; deploy production phải cập nhật release Azure riêng.
 - Nhánh `codex/github-pages-preview` đã được đồng bộ cấu hình chỉ cho phép deploy từ `main`.
 - Run `node --test public_html/tests/pages-build.test.mjs public_html/tests/music-covers.test.mjs` and `node public_html/tests/music-lrc.test.cjs`.
 - Run `node public_html/deploy/build-pages.mjs` to create `_site/` (the output must not already exist).

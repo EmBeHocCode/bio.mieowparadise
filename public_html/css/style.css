@@ -503,11 +503,37 @@ ul {
     background: url('../assets/depth.webp') center / cover no-repeat;
 }
 
+/* A single soft wave and two smaller echoes, fading into the dark folds. */
+.bg-fx::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse closest-side,
+        transparent 55%,
+        #b5d2ff0a 61%, #d3e5ff19 62%, transparent 64%,
+        #9abfff0a 70%, #cfe1ff24 72%, transparent 73.5%,
+        #05081814 78%, #95b7f212 82%, #c5dcff38 84%, #c5dcff0e 85%,
+        transparent 91%);
+    mask-image: conic-gradient(from 20deg, #0002, #000 16%, #0001 32%, #000a 45%,
+        #0002 56%, #000 69%, #0003 83%, #0009 93%, #0002);
+    opacity: .32;
+}
+
 @media (min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .bg-fx::before {
         inset: -6vmax;
         animation: depth-drift 19s ease-in-out infinite alternate;
     }
+    .bg-fx::after {
+        animation: depth-ripple 9s linear -2s infinite;
+    }
+}
+
+@keyframes depth-ripple {
+    0%   { transform: scale(.49) rotate(-6deg); opacity: 0; }
+    35%  { opacity: .8; }
+    62%  { opacity: .55; }
+    100% { transform: scale(1.63) rotate(5deg); opacity: 0; }
 }
 
 @keyframes depth-drift {

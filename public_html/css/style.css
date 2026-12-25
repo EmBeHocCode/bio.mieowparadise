@@ -410,6 +410,7 @@
 }
 
 html {
+    background: #000;
     scroll-behavior: smooth;
     -webkit-touch-callout: none;
     touch-action: manipulation;
@@ -417,7 +418,7 @@ html {
 
 body {
     isolation: isolate;
-    background-color: var(--bg-base);
+    background-color: #000;
     color: var(--text-main);
     font-family: var(--font-sans);
     line-height: 1.6;
